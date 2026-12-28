@@ -216,6 +216,8 @@
 
 ## 5. 存档信封协议（`SaveManifest`）
 
+> `FileSaveStorage` 默认输出明文缩进 JSON 便于调试；启用 `compressPayloads: true` 时，`manifest.json` 仍保留明文以便 `ListSlots()` 极速扫描，其余数据域（`world`/`entities`/`player`/`history`）以紧凑 JSON 经 `GZipStream` 写入 `*.json.gz`，读档时透明探测并兼容明文与压缩格式。
+
 | 字段 | 类型 | 说明 |
 | ---- | ---- | ---- |
 | `SchemaVersion` | `int` | 存档结构版本号（当前 `1`），供迁移管线识别 |

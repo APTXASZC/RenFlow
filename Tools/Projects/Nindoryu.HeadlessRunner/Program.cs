@@ -65,12 +65,21 @@ namespace Nindoryu.HeadlessRunner
                 return RunDynastyPlaythrough(configDir, repoRoot, years, seed);
             }
 
+            if (HasFlag(args, "--macro-benchmark"))
+            {
+                int historyYears = ParseIntOption(args, "--history", 20);
+                int years = ParseIntOption(args, "--years", 10);
+                int seed = ParseIntOption(args, "--seed", 20261228);
+                return RunMacroBenchmark(configDir, repoRoot, historyYears, years, seed);
+            }
+
             Console.WriteLine("Usage:");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --test");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --simulate [--seed 20261228] [--days 360] [--save-dir <dir>]");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --battle-sim [--count 1000] [--seed 20260401]");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --mvp-playthrough [--years 2] [--seed 20261228]");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --dynasty-playthrough [--years 5] [--seed 20261228]");
+            Console.WriteLine("  Nindoryu.HeadlessRunner.exe --macro-benchmark [--history 20] [--years 10] [--seed 20261228]");
             return 2;
         }
 
@@ -99,6 +108,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M4-01 World Map & Topology", new M4WorldMapTopologyTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M4-02 Diplomacy & War", new M4DiplomacyAndWarTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M4-03 LOD & 20-Year History", new M4LodAndHistoryTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M4-04 Macro Benchmark & GZip", new M4MacroBenchmarkTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 
@@ -280,6 +290,61 @@ namespace Nindoryu.HeadlessRunner
                 {
                     try { Directory.Delete(tempSaveDir, true); } catch { }
                 }
+            }
+        }
+
+        private static int RunMacroBenchmark(string configDir, string repoRoot, int historyYears, int years, int seed)
+        {
+            Console.WriteLine("=== Nindoryu M4 Macro World Benchmark & Acceptance ===");
+            Console.WriteLine("PreGameHistory: " + historyYears + " yrs, LiveSim: " + years + " yrs, Seed: " + seed);
+
+            string plainDir = Path.Combine(repoRoot, "TestArtifacts", "MacroBenchPlain_" + seed);
+            string gzipDir = Path.Combine(repoRoot, "TestArtifacts", "MacroBenchGzip_" + seed);
+            try
+            {
+                FileSaveStorage plainStorage = new FileSaveStorage(plainDir, compressPayloads: false);
+                FileSaveStorage gzipStorage = new FileSaveStorage(gzipDir, compressPayloads: true, compactJson: true);
+
+                MacroWorldBenchmarkService service = new MacroWorldBenchmarkService();
+                MacroWorldBenchmarkReport r = service.RunMacroWorldAcceptance(
+                    new JsonConfigProvider(configDir),
+                    plainStorage,
+                    gzipStorage,
+                    slot => plainStorage.GetSlotSizeBytes(slot),
+                    slot => gzipStorage.GetSlotSizeBytes(slot),
+                    seed,
+                    historyYears,
+                    years);
+
+                Console.WriteLine("WorldScale:    Countries=" + r.CountryCount + ", Regions=" + r.RegionCount +
+                                  ", Links=" + r.RegionLinkCount + ", Villages=" + r.VillageCount +
+                                  ", Clans=" + r.ClanCount);
+                Console.WriteLine("Population:    Named=" + r.NamedCharacterCount +
+                                  " (Tier1=" + r.Tier1Count + ", Tier2=" + r.Tier2Count + ")" +
+                                  ", Tier3Reserve=" + r.Tier3ReserveCount +
+                                  ", TotalNinja=" + r.TotalAliveNinjaPopulation +
+                                  ", Civilians=" + r.TotalCivilianPopulation);
+                Console.WriteLine("History/Wars:  History=" + r.HistoryCount +
+                                  ", TotalWars=" + r.TotalWarsRecorded +
+                                  ", ActiveWars=" + r.ActiveWarsAtEnd);
+                Console.WriteLine("Performance:   Gen+" + r.PreGameHistoryYears + "y=" + r.WorldGenAndHistoryMs + " ms" +
+                                  ", Sim " + r.SimulatedYears + "y=" + r.SimulationElapsedMs + " ms" +
+                                  " (" + r.MsPerSimulatedYear.ToString("F1") + " ms/yr)");
+                Console.WriteLine("SaveStorage:   Plain=" + (r.PlainSaveBytes / 1024.0).ToString("F1") + " KB (" + r.PlainSaveMs + " ms)" +
+                                  ", GZip=" + (r.CompressedSaveBytes / 1024.0).ToString("F1") + " KB (" + r.CompressedSaveMs + " ms / Load " + r.CompressedLoadMs + " ms)" +
+                                  ", Saved=" + (r.CompressionRatio * 100.0).ToString("F1") + "%");
+                Console.WriteLine("Integrity:     Errors=" + r.IntegrityErrorCount +
+                                  ", Connected=" + r.MapStillConnected +
+                                  ", MidReload=" + (r.MidRunReloadMatched ? "OK" : "FAIL") +
+                                  ", GZipReload=" + (r.CompressedReloadMatched ? "OK" : "FAIL"));
+                Console.WriteLine("FinalHash:     " + r.FinalStateHash);
+
+                return (r.IntegrityErrorCount == 0 && r.MapStillConnected && r.MidRunReloadMatched && r.CompressedReloadMatched) ? 0 : 1;
+            }
+            finally
+            {
+                if (Directory.Exists(plainDir)) { try { Directory.Delete(plainDir, true); } catch { } }
+                if (Directory.Exists(gzipDir)) { try { Directory.Delete(gzipDir, true); } catch { } }
             }
         }
 

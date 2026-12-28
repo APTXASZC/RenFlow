@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using Nindoryu.Application.Ports;
 using Nindoryu.Core.Common;
@@ -30,8 +31,14 @@ namespace Nindoryu.Infrastructure.Persistence
 
         private readonly string _savesRootDirectory;
         private readonly SaveMigrationPipeline _migrationPipeline;
+        private readonly bool _compressPayloads;
+        private readonly bool _compactJson;
 
-        public FileSaveStorage(string savesRootDirectory, SaveMigrationPipeline migrationPipeline = null)
+        public FileSaveStorage(
+            string savesRootDirectory,
+            SaveMigrationPipeline migrationPipeline = null,
+            bool compressPayloads = false,
+            bool compactJson = false)
         {
             if (string.IsNullOrWhiteSpace(savesRootDirectory))
             {
@@ -40,6 +47,23 @@ namespace Nindoryu.Infrastructure.Persistence
 
             _savesRootDirectory = savesRootDirectory;
             _migrationPipeline = migrationPipeline ?? new SaveMigrationPipeline();
+            _compressPayloads = compressPayloads;
+            _compactJson = compactJson || compressPayloads;
+        }
+
+        public long GetSlotSizeBytes(string slotName)
+        {
+            ValidateSlotName(slotName);
+            string slotDir = Path.Combine(_savesRootDirectory, slotName);
+            if (!Directory.Exists(slotDir)) return 0L;
+
+            long total = 0L;
+            string[] files = Directory.GetFiles(slotDir, "*", SearchOption.TopDirectoryOnly);
+            for (int i = 0; i < files.Length; i++)
+            {
+                total += new FileInfo(files[i]).Length;
+            }
+            return total;
         }
 
         public SaveManifest Save(string slotName, WorldState world, string gameVersion)
@@ -72,11 +96,11 @@ namespace Nindoryu.Infrastructure.Persistence
             Directory.CreateDirectory(stagingDir);
             try
             {
-                WriteJsonFile(Path.Combine(stagingDir, "manifest.json"), bundle.Manifest);
-                WriteJsonFile(Path.Combine(stagingDir, "world.json"), bundle.World);
-                WriteJsonFile(Path.Combine(stagingDir, "entities.json"), bundle.Entities);
-                WriteJsonFile(Path.Combine(stagingDir, "player.json"), bundle.Player);
-                WriteJsonFile(Path.Combine(stagingDir, "history.json"), bundle.History);
+                WriteJsonFile(Path.Combine(stagingDir, "manifest.json"), bundle.Manifest, prettyPrint: true);
+                WritePayloadFile(stagingDir, "world", bundle.World);
+                WritePayloadFile(stagingDir, "entities", bundle.Entities);
+                WritePayloadFile(stagingDir, "player", bundle.Player);
+                WritePayloadFile(stagingDir, "history", bundle.History);
 
                 bool movedExistingToBackup = false;
                 if (Directory.Exists(targetDir))
@@ -126,10 +150,10 @@ namespace Nindoryu.Infrastructure.Persistence
             SaveDocumentBundle bundle = new SaveDocumentBundle
             {
                 Manifest = ReadJsonFile(Path.Combine(slotDir, "manifest.json")),
-                World = ReadJsonFile(Path.Combine(slotDir, "world.json")),
-                Entities = ReadJsonFile(Path.Combine(slotDir, "entities.json")),
-                Player = ReadJsonFile(Path.Combine(slotDir, "player.json")),
-                History = ReadJsonFile(Path.Combine(slotDir, "history.json"))
+                World = ReadPayloadFile(slotDir, "world"),
+                Entities = ReadPayloadFile(slotDir, "entities"),
+                Player = ReadPayloadFile(slotDir, "player"),
+                History = ReadPayloadFile(slotDir, "history")
             };
 
             int migratedFromVersion = _migrationPipeline.MigrateToCurrent(bundle);
@@ -1218,9 +1242,43 @@ namespace Nindoryu.Infrastructure.Persistence
             return list;
         }
 
-        private static void WriteJsonFile(string path, JsonObject obj)
+        private void WritePayloadFile(string dir, string baseName, JsonObject obj)
         {
-            File.WriteAllText(path, obj.ToJsonString(true), Utf8NoBom);
+            if (_compressPayloads)
+            {
+                string gzPath = Path.Combine(dir, baseName + ".json.gz");
+                byte[] bytes = Utf8NoBom.GetBytes(obj.ToJsonString(false));
+                using (FileStream fs = new FileStream(gzPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (GZipStream gz = new GZipStream(fs, CompressionLevel.Optimal))
+                {
+                    gz.Write(bytes, 0, bytes.Length);
+                }
+            }
+            else
+            {
+                WriteJsonFile(Path.Combine(dir, baseName + ".json"), obj, !_compactJson);
+            }
+        }
+
+        private static JsonObject ReadPayloadFile(string dir, string baseName)
+        {
+            string gzPath = Path.Combine(dir, baseName + ".json.gz");
+            if (File.Exists(gzPath))
+            {
+                using (FileStream fs = new FileStream(gzPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                using (GZipStream gz = new GZipStream(fs, CompressionMode.Decompress))
+                using (StreamReader reader = new StreamReader(gz, Encoding.UTF8))
+                {
+                    return JsonValue.Parse(reader.ReadToEnd()).AsObject();
+                }
+            }
+
+            return ReadJsonFile(Path.Combine(dir, baseName + ".json"));
+        }
+
+        private static void WriteJsonFile(string path, JsonObject obj, bool prettyPrint = true)
+        {
+            File.WriteAllText(path, obj.ToJsonString(prettyPrint), Utf8NoBom);
         }
 
         private static JsonObject ReadJsonFile(string path)

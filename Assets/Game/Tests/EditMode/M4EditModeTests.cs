@@ -61,5 +61,22 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void WorldHistoryGenerator_20Years_SameSeedProduces100PercentIdenticalHash() => _specs.WorldHistoryGenerator_20Years_SameSeedProduces100PercentIdenticalHash();
         [Test] public void WorldWith20YearHistory_SaveLoadRoundtrip_MatchesDeterministicHash100Percent() => _specs.WorldWith20YearHistory_SaveLoadRoundtrip_MatchesDeterministicHash100Percent();
     }
+
+    public sealed class M4MacroBenchmarkEditModeTests
+    {
+        private M4MacroBenchmarkTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M4MacroBenchmarkTests(configDir);
+        }
+
+        [Test] public void FileSaveStorage_CompressedGzipMode_ShrinksMacroSaveSignificantly_AndLoadsIdenticallyToPlain() => _specs.FileSaveStorage_CompressedGzipMode_ShrinksMacroSaveSignificantly_AndLoadsIdenticallyToPlain();
+        [Test] public void FileSaveStorage_TransparentLoader_ReadsBothPlainAndCompressedSlots() => _specs.FileSaveStorage_TransparentLoader_ReadsBothPlainAndCompressedSlots();
+        [Test] public void MacroWorld_20YrHistoryPlus5YrLiveSim_PassesPerformanceIntegrityAndReloadBudgets() => _specs.MacroWorld_20YrHistoryPlus5YrLiveSim_PassesPerformanceIntegrityAndReloadBudgets();
+        [Test] public void MacroWorld_SameSeed_Produces100PercentIdenticalMultiYearHash() => _specs.MacroWorld_SameSeed_Produces100PercentIdenticalMultiYearHash();
+    }
 }
 #endif
