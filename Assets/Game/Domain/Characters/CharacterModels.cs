@@ -7,12 +7,13 @@ using Nindoryu.Domain.NinjaArts;
 namespace Nindoryu.Domain.Characters
 {
     /// <summary>
-    /// 人物模拟 LOD 分级：Tier1 完整每日模拟，Tier2 轻量月度推演。
+    /// 人物模拟 LOD 分级：Tier1 完整每日模拟，Tier2 轻量月度推演，Tier3 统计人口池。
     /// </summary>
     public enum SimulationTier
     {
         Tier1Full = 1,
-        Tier2Light = 2
+        Tier2Light = 2,
+        Tier3Statistical = 3
     }
 
     /// <summary>

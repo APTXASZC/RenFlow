@@ -205,6 +205,19 @@ namespace Nindoryu.Domain.World
             _tier1Characters.Remove(characterId);
         }
 
+        public void SyncCharacterTier(CharacterRecord character)
+        {
+            if (character == null) return;
+            if (character.IsAlive && character.SimulationTier == SimulationTier.Tier1Full)
+            {
+                _tier1Characters.Add(character.Id);
+            }
+            else
+            {
+                _tier1Characters.Remove(character.Id);
+            }
+        }
+
         public void OnCharacterClanChanged(EntityId characterId, EntityId oldClanId, EntityId newClanId)
         {
             if (oldClanId.IsValid) RemoveFromBucket(_clanMembers, oldClanId, characterId);

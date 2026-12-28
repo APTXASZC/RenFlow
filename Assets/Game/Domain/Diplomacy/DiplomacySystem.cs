@@ -322,7 +322,11 @@ namespace Nindoryu.Domain.Diplomacy
             if (milMult < 0.80) milMult = 0.80;
 
             long treasuryBonus = Math.Min(1000L, village.Treasury / 20L);
-            return Math.Max(10, (int)Math.Round((powerSum * milMult) + treasuryBonus, MidpointRounding.AwayFromZero));
+            VillagePopulationPool pool = village.PopulationPool;
+            double reservePower = pool != null
+                ? ((pool.ReserveGenin * 1.0) + (pool.ReserveChunin * 2.5) + (pool.ReserveJonin * 6.0)) * (Math.Max(20, pool.AverageReadiness) / 100.0)
+                : 0.0;
+            return Math.Max(10, (int)Math.Round(((powerSum + reservePower) * milMult) + treasuryBonus, MidpointRounding.AwayFromZero));
         }
 
         public static bool IsVillageAtWar(WorldState world, EntityId villageId)

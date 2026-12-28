@@ -69,7 +69,7 @@
 
 - [x] **M4-01** 国家实体（`CountryRecord`）、100 区域大地图拓扑与交通网络（`world_macro.json`、Voronoi 疆域、单连通桥接、干道升级、Dijkstra 寻路与 `WorldMapDto` 查询，含 6 项单测与存档集成）
 - [x] **M4-02** 外交关系矩阵与战争系统（同盟/停战/宣战/媾和、军力对比、厌战度、边境领土夺取与索引同步，含 6 项单测与存档集成）
-- [ ] **M4-03** 三级 LOD 分级模拟（`Tier1` / `Tier2` / `Tier3`）与 20 年真实历史推演生成器
+- [x] **M4-03** 三级 LOD 分级模拟与 20 年真实历史推演生成器（`Tier3Statistical` 预备役池、守恒晋升、动态焦点迁移、真实史前经济/婚育/战争推演，含 6 项单测与存档集成）
 - [ ] **M4-04** 大世界性能压测、存储优化与 M4 多年动态忍界验收测试
 
 ## 变更日志摘要
@@ -88,3 +88,4 @@
 - **2026-12-29**：完成 **M3-04**（`DelegationSystem` NPC 委任托管与主控切换、`PlayerDashboardDto`、`--dynasty-playthrough` 5 年传代闭环验收），83/83 测试全通且零完整性错误、年中读档哈希 100% 一致，**M3 全部收官**。
 - **2026-12-29**：完成 **M4-01**（`CountryRecord`、`RegionLinkRecord`、`world_macro.json` 5 国 100 区域大地图拓扑、Voronoi 疆域划分、BFS 单连通桥接、Dijkstra 整数寻路及 `WorldMapDto` 查询与存档集成）。
 - **2026-12-29**：完成 **M4-02**（忍村外交矩阵、同盟/宣战/停战/媾和命令、战分与厌战度推演、非驻地边境领土易主及 `VillageDiplomacyDto` 查询与存档集成）。
+- **2026-12-29**：完成 **M4-03**（三级 LOD `VillagePopulationPool` 支撑 3000+ 忍界规模、`WorldLodSystem` 守恒晋升与动态焦点迁移、`WorldHistoryGenerator` 20 年真实历史推演及 `WorldLodSummaryDto` 查询与存档集成）。

@@ -81,4 +81,27 @@ namespace Nindoryu.Domain.Villages
             hasher.Write(UnpaidSalariesCount);
         }
     }
+
+    /// <summary>
+    /// 忍村 Tier 3 统计预备役人口池（低开销支撑 3000~5000 忍界规模，需要时可守恒上浮为具名角色）。
+    /// </summary>
+    public sealed class VillagePopulationPool
+    {
+        public int AcademyStudents { get; set; } = 60;
+        public int ReserveGenin { get; set; } = 180;
+        public int ReserveChunin { get; set; } = 70;
+        public int ReserveJonin { get; set; } = 15;
+        public int AverageReadiness { get; set; } = 65;
+
+        public int TotalReserveNinjas => AcademyStudents + ReserveGenin + ReserveChunin + ReserveJonin;
+
+        public void WriteToHash(DeterministicHasher hasher)
+        {
+            hasher.Write(AcademyStudents);
+            hasher.Write(ReserveGenin);
+            hasher.Write(ReserveChunin);
+            hasher.Write(ReserveJonin);
+            hasher.Write(AverageReadiness);
+        }
+    }
 }

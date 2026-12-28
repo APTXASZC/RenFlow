@@ -402,6 +402,33 @@ namespace Nindoryu.Application.Queries
         public double FacilityTrainingBonus { get; set; }
         public IReadOnlyList<VillageDepartmentDto> Departments { get; set; } = new VillageDepartmentDto[0];
         public IReadOnlyList<VillageLedgerEntryDto> RecentLedger { get; set; } = new VillageLedgerEntryDto[0];
+        public VillagePopulationPoolDto PopulationPool { get; set; }
+    }
+
+    /// <summary>
+    /// 只读忍村 Tier 3 预备役人口池 DTO。
+    /// </summary>
+    public sealed class VillagePopulationPoolDto
+    {
+        public int AcademyStudents { get; set; }
+        public int ReserveGenin { get; set; }
+        public int ReserveChunin { get; set; }
+        public int ReserveJonin { get; set; }
+        public int TotalReserveNinjas { get; set; }
+        public int AverageReadiness { get; set; }
+    }
+
+    /// <summary>
+    /// 只读世界三级 LOD 人口统计 DTO。
+    /// </summary>
+    public sealed class WorldLodSummaryDto
+    {
+        public EntityId FocusVillageId { get; set; }
+        public int Tier1CharacterCount { get; set; }
+        public int Tier2CharacterCount { get; set; }
+        public int Tier3ReserveCount { get; set; }
+        public int TotalAliveNinjaPopulation { get; set; }
+        public long TotalCivilianPopulation { get; set; }
     }
 
     /// <summary>

@@ -42,5 +42,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void DiplomacyQueries_ReturnDetachedVillageDiplomacyAndActiveWarDtos() => _specs.DiplomacyQueries_ReturnDetachedVillageDiplomacyAndActiveWarDtos();
         [Test] public void MacroWorld_ActiveWarSimulation_SaveLoadRoundtrip_MatchesContinuousHash100Percent() => _specs.MacroWorld_ActiveWarSimulation_SaveLoadRoundtrip_MatchesContinuousHash100Percent();
     }
+
+    public sealed class M4LodAndHistoryEditModeTests
+    {
+        private M4LodAndHistoryTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M4LodAndHistoryTests(configDir);
+        }
+
+        [Test] public void Tier3PopulationPool_ScalesMacroWorldTo3000PlusNinjas_AndEvolvesYearlyWithWarAttrition() => _specs.Tier3PopulationPool_ScalesMacroWorldTo3000PlusNinjas_AndEvolvesYearlyWithWarAttrition();
+        [Test] public void WorldLodSystem_RebalanceFocusVillage_MovesTier1AndTier2Dynamically() => _specs.WorldLodSystem_RebalanceFocusVillage_MovesTier1AndTier2Dynamically();
+        [Test] public void WorldLodSystem_PromoteFromTier3Reserve_ConservesHeadcountAndCreatesValidNinja() => _specs.WorldLodSystem_PromoteFromTier3Reserve_ConservesHeadcountAndCreatesValidNinja();
+        [Test] public void WorldHistoryGenerator_20YearsOnMacroWorld_ProducesRealWarsBirthsDeathsAndZeroIntegrityErrors() => _specs.WorldHistoryGenerator_20YearsOnMacroWorld_ProducesRealWarsBirthsDeathsAndZeroIntegrityErrors();
+        [Test] public void WorldHistoryGenerator_20Years_SameSeedProduces100PercentIdenticalHash() => _specs.WorldHistoryGenerator_20Years_SameSeedProduces100PercentIdenticalHash();
+        [Test] public void WorldWith20YearHistory_SaveLoadRoundtrip_MatchesDeterministicHash100Percent() => _specs.WorldWith20YearHistory_SaveLoadRoundtrip_MatchesDeterministicHash100Percent();
+    }
 }
 #endif

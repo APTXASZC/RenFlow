@@ -216,6 +216,11 @@ namespace Nindoryu.Domain.Player
                 world.PlayerProfile.SelectedEntityId = newCharacterId;
             }
 
+            if (target.VillageId.IsValid)
+            {
+                WorldLodSystem.RebalanceSimulationTiers(world, target.VillageId);
+            }
+
             // 如果新主控角色此前代理了某项权限，则自动解除代理避免自己代理自己
             for (int i = 0; i < world.PlayerProfile.Permissions.Count; i++)
             {

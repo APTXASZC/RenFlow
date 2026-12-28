@@ -214,6 +214,7 @@ namespace Nindoryu.Domain.World
                 region.CivilianPopulation += (region.CivilianPopulation * growthPermille) / 1000;
             }
 
+            WorldLodSystem.ProcessYearlyTier3Population(_world, date, _balance);
             LineageSystem.ProcessYearlyLifecycle(
                 _world, date, _balance, _bloodlineCatalog, _skillCatalog, _worldConfig, _eventBus);
 

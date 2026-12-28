@@ -110,7 +110,15 @@ namespace Nindoryu.Domain.World
                     RegionId = regionIds[v],
                     Treasury = world.Rng.NextInt(8000, 15000),
                     Security = world.Rng.NextInt(65, 90),
-                    TaxRatePermille = balance.DefaultTaxRatePermille
+                    TaxRatePermille = balance.DefaultTaxRatePermille,
+                    PopulationPool = new VillagePopulationPool
+                    {
+                        AcademyStudents = world.Rng.NextInt(45, 85),
+                        ReserveGenin = world.Rng.NextInt(150, 240),
+                        ReserveChunin = world.Rng.NextInt(55, 95),
+                        ReserveJonin = world.Rng.NextInt(10, 25),
+                        AverageReadiness = world.Rng.NextInt(55, 78)
+                    }
                 };
                 village.EnsureDepartments();
 
@@ -373,6 +381,12 @@ namespace Nindoryu.Domain.World
                     MissionSystem.GenerateVillageMissions(
                         world, sortedVillageIds[i], balance.MissionBoardTargetPerVillage, missionCatalog, world.Rng);
                 }
+            }
+
+            if (config.InitialHistoryYears > 0)
+            {
+                WorldHistoryGenerator.SimulatePreGameHistory(
+                    world, config.InitialHistoryYears, balance, bloodlineCatalog, skillCatalog, config);
             }
 
             List<string> integrityErrors = world.Index.ValidateIntegrity(world);

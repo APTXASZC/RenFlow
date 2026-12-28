@@ -217,6 +217,7 @@ namespace Nindoryu.Domain.World
         public long IntelligencePoints { get; set; }
         public List<VillageDepartmentState> Departments { get; set; } = new List<VillageDepartmentState>();
         public List<VillageLedgerEntry> MonthlyLedger { get; set; } = new List<VillageLedgerEntry>();
+        public VillagePopulationPool PopulationPool { get; set; } = new VillagePopulationPool();
 
         public void EnsureDepartments()
         {
@@ -292,6 +293,8 @@ namespace Nindoryu.Domain.World
             {
                 ledger[i].WriteToHash(hasher);
             }
+
+            (PopulationPool ?? new VillagePopulationPool()).WriteToHash(hasher);
         }
     }
 

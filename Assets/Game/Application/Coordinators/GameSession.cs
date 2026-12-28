@@ -118,6 +118,32 @@ namespace Nindoryu.Application.Coordinators
             return world;
         }
 
+        public WorldState StartNewWorldWithHistory(
+            int seed,
+            WorldGenerationConfig baseConfig,
+            int historyYears,
+            string customWorldName = null)
+        {
+            WorldGenerationConfig source = baseConfig ?? WorldConfig;
+            WorldGenerationConfig copy = new WorldGenerationConfig
+            {
+                SchemaVersion = source.SchemaVersion,
+                DefaultWorldName = source.DefaultWorldName,
+                CountryCount = source.CountryCount,
+                RegionCount = source.RegionCount,
+                VillageCount = source.VillageCount,
+                ClansPerVillage = source.ClansPerVillage,
+                InitialMembersPerClan = source.InitialMembersPerClan,
+                InitialHistoryYears = Math.Max(0, historyYears),
+                CountryNamePool = new List<string>(source.CountryNamePool),
+                ClanNamePool = new List<string>(source.ClanNamePool),
+                VillageNamePool = new List<string>(source.VillageNamePool),
+                RegionNamePool = new List<string>(source.RegionNamePool),
+                GivenNamePool = new List<string>(source.GivenNamePool)
+            };
+            return StartNewWorld(seed, copy, customWorldName);
+        }
+
         public void AdvanceDays(int days)
         {
             EnsureActiveWorld();

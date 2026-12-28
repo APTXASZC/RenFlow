@@ -158,6 +158,14 @@
 | `WarRecord` | `Id(WAR_xxxxxx)`、`AttackerVillageId`/`DefenderVillageId`、`WarScore(-100..+100)`、`AttackerExhaustion`/`DefenderExhaustion`、占领计数 | 全整数战分与厌战度，支持决定性胜利/厌战自动媾和与守恒赔款 |
 | `ImproveVillageRelationCommand` / `FormVillageAllianceCommand` / `DeclareVillageWarCommand` / `MakeVillagePeaceCommand` | 外交与战争受控命令 | 细分校验 `VillageAdministration` 与 `VillageMilitary`（或 `VillageFull`）权限 |
 
+### 2.13 三级 LOD 模拟与 20 年真实历史推演模型（M4-03）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `SimulationTier` | `Tier1Full` / `Tier2Light` / `Tier3Statistical` | 焦点村与领袖每日完整模拟、远方具名忍者月度轻量推演、预备役统计人口池年度演化 |
+| `VillagePopulationPool` | `AcademyStudents`、`ReserveGenin`、`ReserveChunin`、`ReserveJonin`、`AverageReadiness` | 挂于 `VillageRecord`，低开销支撑 3000~5000 忍界总人口并参与军力估值与战争损耗 |
+| `WorldLodSystem` | `RebalanceSimulationTiers`、`ProcessYearlyTier3Population`、`PromoteFromTier3Reserve` | 切换主控驻地时动态迁移 Tier1/Tier2；从预备役晋升具名忍者时严格扣减统计池保证人口守恒 |
+| `WorldHistoryGenerator` | `SimulatePreGameHistory` / `WorldHistoryReport` | 开局前按月/年真实推演经济、派系、婚育、觉醒、寿终与外交战争，确保全图 0 完整性错误 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |
@@ -204,6 +212,7 @@
 | `WorldQueryService.GetPlayerDashboard()` | 返回 `PlayerDashboardDto`（当前视角、主控角色、各视角权限可达性、托管计数与 `PermissionEntryDto` 列表） |
 | `WorldQueryService.GetWorldMap()` / `GetCountrySummary` / `FindRegionRoute` | 返回 `WorldMapDto`、`CountrySummaryDto` 与 `WorldRouteDto`（大地图节点、邻接边、边境/邻国与最短路线） |
 | `WorldQueryService.GetVillageDiplomacy(EntityId)` / `GetActiveWars()` | 返回 `VillageDiplomacyDto` 与 `WarSummaryDto`（双边立场、军力估值、战分与厌战度） |
+| `WorldQueryService.GetWorldLodSummary()` | 返回 `WorldLodSummaryDto`（Tier1/Tier2/Tier3 人数统计、全忍界总人口与焦点忍村） |
 
 ## 5. 存档信封协议（`SaveManifest`）
 

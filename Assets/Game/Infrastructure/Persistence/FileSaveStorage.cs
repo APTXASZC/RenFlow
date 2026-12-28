@@ -322,6 +322,14 @@ namespace Nindoryu.Infrastructure.Persistence
                         .Set("unpaidSalariesCount", entry.UnpaidSalariesCount)));
                 }
 
+                VillagePopulationPool pool = v.PopulationPool ?? new VillagePopulationPool();
+                JsonObject poolObj = new JsonObject()
+                    .Set("academyStudents", pool.AcademyStudents)
+                    .Set("reserveGenin", pool.ReserveGenin)
+                    .Set("reserveChunin", pool.ReserveChunin)
+                    .Set("reserveJonin", pool.ReserveJonin)
+                    .Set("averageReadiness", pool.AverageReadiness);
+
                 villageArr.Add(new JsonValue(new JsonObject()
                     .Set("id", v.Id.ToString())
                     .Set("name", v.Name)
@@ -334,7 +342,8 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("researchPoints", v.ResearchPoints)
                     .Set("intelligencePoints", v.IntelligencePoints)
                     .Set("departments", deptArr)
-                    .Set("monthlyLedger", ledgerArr)));
+                    .Set("monthlyLedger", ledgerArr)
+                    .Set("populationPool", poolObj)));
             }
 
             List<JsonValue> clanArr = new List<JsonValue>();
@@ -825,6 +834,19 @@ namespace Nindoryu.Infrastructure.Persistence
                             UnpaidSalariesCount = lObj.GetRequiredInt("unpaidSalariesCount")
                         });
                     }
+                }
+
+                if (vObj.TryGetValue("populationPool", out JsonValue poolVal) && !poolVal.IsNull)
+                {
+                    JsonObject pObj = poolVal.AsObject();
+                    v.PopulationPool = new VillagePopulationPool
+                    {
+                        AcademyStudents = pObj.GetRequiredInt("academyStudents"),
+                        ReserveGenin = pObj.GetRequiredInt("reserveGenin"),
+                        ReserveChunin = pObj.GetRequiredInt("reserveChunin"),
+                        ReserveJonin = pObj.GetRequiredInt("reserveJonin"),
+                        AverageReadiness = pObj.GetRequiredInt("averageReadiness")
+                    };
                 }
 
                 world.Villages[v.Id] = v;

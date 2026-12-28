@@ -709,7 +709,63 @@ namespace Nindoryu.Application.Queries
                 AliveResidentCount = aliveResidents,
                 FacilityTrainingBonus = VillageEconomySystem.GetVillageFacilityTrainingBonus(_world, village.Id, _balance),
                 Departments = depts.AsReadOnly(),
-                RecentLedger = recentLedger.AsReadOnly()
+                RecentLedger = recentLedger.AsReadOnly(),
+                PopulationPool = MapPopulationPool(village.PopulationPool)
+            };
+        }
+
+        public WorldLodSummaryDto GetWorldLodSummary()
+        {
+            int tier1 = 0;
+            int tier2 = 0;
+            foreach (CharacterRecord ch in _world.Characters.Values)
+            {
+                if (!ch.IsAlive) continue;
+                if (ch.SimulationTier == SimulationTier.Tier1Full) tier1++;
+                else tier2++;
+            }
+
+            int tier3 = 0;
+            foreach (VillageRecord v in _world.Villages.Values)
+            {
+                if (v.PopulationPool != null) tier3 += v.PopulationPool.TotalReserveNinjas;
+            }
+
+            long civilians = 0;
+            foreach (RegionRecord r in _world.Regions.Values)
+            {
+                civilians += r.CivilianPopulation;
+            }
+
+            EntityId focusVillage = EntityId.None;
+            if (_world.PlayerProfile.ControlledCharacterId.IsValid &&
+                _world.Characters.TryGetValue(_world.PlayerProfile.ControlledCharacterId, out CharacterRecord hero))
+            {
+                focusVillage = hero.VillageId;
+            }
+
+            return new WorldLodSummaryDto
+            {
+                FocusVillageId = focusVillage,
+                Tier1CharacterCount = tier1,
+                Tier2CharacterCount = tier2,
+                Tier3ReserveCount = tier3,
+                TotalAliveNinjaPopulation = tier1 + tier2 + tier3,
+                TotalCivilianPopulation = civilians
+            };
+        }
+
+        private static VillagePopulationPoolDto MapPopulationPool(VillagePopulationPool pool)
+        {
+            VillagePopulationPool p = pool ?? new VillagePopulationPool();
+            return new VillagePopulationPoolDto
+            {
+                AcademyStudents = p.AcademyStudents,
+                ReserveGenin = p.ReserveGenin,
+                ReserveChunin = p.ReserveChunin,
+                ReserveJonin = p.ReserveJonin,
+                TotalReserveNinjas = p.TotalReserveNinjas,
+                AverageReadiness = p.AverageReadiness
             };
         }
 
