@@ -6,6 +6,7 @@ using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Villages;
 
 namespace Nindoryu.Application.Queries
 {
@@ -343,6 +344,61 @@ namespace Nindoryu.Application.Queries
         public string HeirName { get; set; } = string.Empty;
         public IReadOnlyList<CharacterBriefDto> Elders { get; set; } = new CharacterBriefDto[0];
         public IReadOnlyList<ClanFactionSummaryDto> Factions { get; set; } = new ClanFactionSummaryDto[0];
+    }
+
+    /// <summary>
+    /// 只读忍村部门状态 DTO。
+    /// </summary>
+    public sealed class VillageDepartmentDto
+    {
+        public VillageDepartmentType DepartmentType { get; set; }
+        public string DisplayName { get; set; } = string.Empty;
+        public EntityId HeadCharacterId { get; set; }
+        public string HeadName { get; set; } = string.Empty;
+        public int Level { get; set; }
+        public int EfficiencyPercent { get; set; }
+        public long Progress { get; set; }
+        public long NextUpgradeCost { get; set; }
+    }
+
+    /// <summary>
+    /// 只读忍村月度财政账本 DTO。
+    /// </summary>
+    public sealed class VillageLedgerEntryDto
+    {
+        public long RecordedDay { get; set; }
+        public int Year { get; set; }
+        public int Month { get; set; }
+        public long TaxIncome { get; set; }
+        public long TradeIncome { get; set; }
+        public long SalaryExpense { get; set; }
+        public long DepartmentUpkeepExpense { get; set; }
+        public long NetBalance { get; set; }
+        public long EndingTreasury { get; set; }
+        public int UnpaidSalariesCount { get; set; }
+    }
+
+    /// <summary>
+    /// 只读忍村仪表盘 DTO（五部门、科研加成与近期收支账本）。
+    /// </summary>
+    public sealed class VillageDashboardDto
+    {
+        public EntityId VillageId { get; set; }
+        public string VillageName { get; set; } = string.Empty;
+        public EntityId RegionId { get; set; }
+        public string RegionName { get; set; } = string.Empty;
+        public EntityId LeaderCharacterId { get; set; }
+        public string LeaderName { get; set; } = string.Empty;
+        public long Treasury { get; set; }
+        public int Security { get; set; }
+        public int TaxRatePermille { get; set; }
+        public long ResearchPoints { get; set; }
+        public long IntelligencePoints { get; set; }
+        public int ClanCount { get; set; }
+        public int AliveResidentCount { get; set; }
+        public double FacilityTrainingBonus { get; set; }
+        public IReadOnlyList<VillageDepartmentDto> Departments { get; set; } = new VillageDepartmentDto[0];
+        public IReadOnlyList<VillageLedgerEntryDto> RecentLedger { get; set; } = new VillageLedgerEntryDto[0];
     }
 
     /// <summary>

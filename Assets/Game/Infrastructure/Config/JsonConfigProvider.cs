@@ -180,7 +180,15 @@ namespace Nindoryu.Infrastructure.Config
                 CoupLoyaltyThreshold = root.GetRequiredInt("coupLoyaltyThreshold"),
                 CoupStabilityThreshold = root.GetRequiredInt("coupStabilityThreshold"),
                 AllowanceLoyaltyPer100Wealth = root.GetRequiredInt("allowanceLoyaltyPer100Wealth"),
-                ElderVoteWeight = root.GetRequiredInt("elderVoteWeight")
+                ElderVoteWeight = root.GetRequiredInt("elderVoteWeight"),
+                MinTaxRatePermille = root.GetRequiredInt("minTaxRatePermille"),
+                MaxTaxRatePermille = root.GetRequiredInt("maxTaxRatePermille"),
+                DefaultTaxRatePermille = root.GetRequiredInt("defaultTaxRatePermille"),
+                HighTaxSecurityPenaltyThreshold = root.GetRequiredInt("highTaxSecurityPenaltyThreshold"),
+                BaseDepartmentUpkeepPerLevel = root.GetRequiredLong("baseDepartmentUpkeepPerLevel"),
+                DepartmentUpgradeBaseCost = root.GetRequiredLong("departmentUpgradeBaseCost"),
+                MaxDepartmentLevel = root.GetRequiredInt("maxDepartmentLevel"),
+                BaseTradeIncomePerLevel = root.GetRequiredLong("baseTradeIncomePerLevel")
             };
 
             config.Validate();

@@ -175,6 +175,16 @@ namespace Nindoryu.Domain.Configs
         public int AllowanceLoyaltyPer100Wealth { get; set; } = 4;
         public int ElderVoteWeight { get; set; } = 2;
 
+        // 忍村五部门与经济收支参数（M3-03）
+        public int MinTaxRatePermille { get; set; } = 50;
+        public int MaxTaxRatePermille { get; set; } = 250;
+        public int DefaultTaxRatePermille { get; set; } = 100;
+        public int HighTaxSecurityPenaltyThreshold { get; set; } = 150;
+        public long BaseDepartmentUpkeepPerLevel { get; set; } = 100;
+        public long DepartmentUpgradeBaseCost { get; set; } = 1500;
+        public int MaxDepartmentLevel { get; set; } = 5;
+        public long BaseTradeIncomePerLevel { get; set; } = 300;
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -297,6 +307,14 @@ namespace Nindoryu.Domain.Configs
                 throw new InvalidOperationException("AllowanceLoyaltyPer100Wealth cannot be negative.");
             if (ElderVoteWeight < 1)
                 throw new InvalidOperationException("ElderVoteWeight must be >= 1.");
+            if (MinTaxRatePermille < 0 || MaxTaxRatePermille < MinTaxRatePermille || DefaultTaxRatePermille < MinTaxRatePermille || DefaultTaxRatePermille > MaxTaxRatePermille)
+                throw new InvalidOperationException("Invalid tax rate permille bounds.");
+            if (HighTaxSecurityPenaltyThreshold < 0)
+                throw new InvalidOperationException("HighTaxSecurityPenaltyThreshold cannot be negative.");
+            if (BaseDepartmentUpkeepPerLevel < 0 || DepartmentUpgradeBaseCost < 0 || BaseTradeIncomePerLevel < 0)
+                throw new InvalidOperationException("Village economy amounts cannot be negative.");
+            if (MaxDepartmentLevel < 1)
+                throw new InvalidOperationException("MaxDepartmentLevel must be >= 1.");
         }
     }
 }

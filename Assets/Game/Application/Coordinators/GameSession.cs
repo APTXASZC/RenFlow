@@ -185,6 +185,9 @@ namespace Nindoryu.Application.Coordinators
             Commands.RegisterHandler(new DismissClanElderHandler(EventBus));
             Commands.RegisterHandler(new ChangeSuccessionLawHandler(() => BalanceConfig, EventBus));
             Commands.RegisterHandler(new ConveneClanCouncilHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new AppointDepartmentHeadHandler(EventBus));
+            Commands.RegisterHandler(new SetVillageTaxRateHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new UpgradeVillageDepartmentHandler(() => BalanceConfig, EventBus));
         }
 
         private void BindWorld(WorldState world)

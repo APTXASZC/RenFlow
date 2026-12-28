@@ -129,6 +129,14 @@
 | `ClanCouncilProposalType` | `ApproveHeir` / `ChangeSuccessionLaw` / `DistributeStipend` / `CensureLeader` | 长老会四大表决动议（由 `ClanPoliticsSystem.ConveneElderCouncil` 确定性计票执行） |
 | `AppointClanElderCommand` / `DismissClanElderCommand` / `ChangeSuccessionLawCommand` / `ConveneClanCouncilCommand` | 忍族政治受控命令 | 弹劾族长动议允许本族长老凭 `PersonalControl` 发起，其余需 `ClanManagement` |
 
+### 2.9 忍村五部门与经济收支账本模型（M3-03）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `VillageDepartmentType` / `VillageDepartmentState` | `Administration`/`Military`/`Economy`/`Research`/`Intelligence`；`HeadCharacterId`、`Level`、`EfficiencyPercent(80..180)`、`Progress` | 部门效率与财政全采用整数计算，杜绝浮点漂移；科研部等级驱动全村修炼设施加成 |
+| `VillageLedgerEntry` | `TaxIncome`、`TradeIncome`、`SalaryExpense`、`DepartmentUpkeepExpense`、`NetBalance`、`EndingTreasury`、`UnpaidSalariesCount` | 严格守恒月度账本（保留最新 24 个月） |
+| `VillageRecord` 扩展 | `TaxRatePermille`、`ResearchPoints`、`IntelligencePoints`、`Departments`、`MonthlyLedger` | 角色死亡/迁离时自动清空部长占位并由 `WorldIndex.ValidateIntegrity` 校验 |
+| `AppointDepartmentHeadCommand` / `SetVillageTaxRateCommand` / `UpgradeVillageDepartmentCommand` | 忍村治理受控命令 | 按部门与职能细分校验 `VillageAdministration`/`VillageEconomy`/`VillageMilitary` 或 `VillageFull` |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |
@@ -170,6 +178,7 @@
 | `WorldQueryService.GetRecentHistory(int maxCount)` | 按倒序返回最新 `HistoryEntryDto` 世界历史记录 |
 | `WorldQueryService.GetClanBloodlineArchive(EntityId)` | 返回 `ClanBloodlineArchiveDto`（创族血统、在世/已故人数、觉醒人数、最大世代与 `BloodlineCountDto` 分布） |
 | `WorldQueryService.GetClanPolitics(EntityId)` | 返回 `ClanPoliticsDto`（继承法、稳定度、政变风险标志、在世长老列表及 `ClanFactionSummaryDto` 派系分布） |
+| `WorldQueryService.GetVillageDashboard(EntityId, maxLedgerMonths)` | 返回 `VillageDashboardDto`（五部门状态、科研训练加成、在世居民数及倒序近期收支账本） |
 
 ## 5. 存档信封协议（`SaveManifest`）
 

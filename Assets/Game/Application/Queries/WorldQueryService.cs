@@ -9,6 +9,7 @@ using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Villages;
 using Nindoryu.Domain.World;
 
 namespace Nindoryu.Application.Queries
@@ -630,6 +631,83 @@ namespace Nindoryu.Application.Queries
                 HeirName = ResolveCharacterName(clan.HeirCharacterId),
                 Elders = elders.AsReadOnly(),
                 Factions = factions.AsReadOnly()
+            };
+        }
+
+        public VillageDashboardDto GetVillageDashboard(EntityId villageId, int maxLedgerMonths = 12)
+        {
+            if (!_world.Villages.TryGetValue(villageId, out VillageRecord village))
+            {
+                return null;
+            }
+
+            village.EnsureDepartments();
+            List<VillageDepartmentDto> depts = new List<VillageDepartmentDto>(village.Departments.Count);
+            for (int i = 0; i < village.Departments.Count; i++)
+            {
+                VillageDepartmentState d = village.Departments[i];
+                depts.Add(new VillageDepartmentDto
+                {
+                    DepartmentType = d.DepartmentType,
+                    DisplayName = d.DepartmentType.ToDisplayName(),
+                    HeadCharacterId = d.HeadCharacterId,
+                    HeadName = ResolveCharacterName(d.HeadCharacterId),
+                    Level = d.Level,
+                    EfficiencyPercent = d.EfficiencyPercent,
+                    Progress = d.Progress,
+                    NextUpgradeCost = d.Level >= _balance.MaxDepartmentLevel ? 0L : _balance.DepartmentUpgradeBaseCost * d.Level
+                });
+            }
+
+            List<VillageLedgerEntry> ledgerSrc = village.MonthlyLedger ?? new List<VillageLedgerEntry>();
+            int take = maxLedgerMonths <= 0 ? 0 : Math.Min(maxLedgerMonths, ledgerSrc.Count);
+            List<VillageLedgerEntryDto> recentLedger = new List<VillageLedgerEntryDto>(take);
+            for (int i = ledgerSrc.Count - 1; i >= ledgerSrc.Count - take; i--)
+            {
+                VillageLedgerEntry e = ledgerSrc[i];
+                recentLedger.Add(new VillageLedgerEntryDto
+                {
+                    RecordedDay = e.RecordedDay,
+                    Year = e.Year,
+                    Month = e.Month,
+                    TaxIncome = e.TaxIncome,
+                    TradeIncome = e.TradeIncome,
+                    SalaryExpense = e.SalaryExpense,
+                    DepartmentUpkeepExpense = e.DepartmentUpkeepExpense,
+                    NetBalance = e.NetBalance,
+                    EndingTreasury = e.EndingTreasury,
+                    UnpaidSalariesCount = e.UnpaidSalariesCount
+                });
+            }
+
+            IReadOnlyList<EntityId> residents = _world.Index.GetVillageResidents(village.Id);
+            int aliveResidents = 0;
+            for (int i = 0; i < residents.Count; i++)
+            {
+                if (_world.Characters.TryGetValue(residents[i], out CharacterRecord ch) && ch.IsAlive)
+                {
+                    aliveResidents++;
+                }
+            }
+
+            return new VillageDashboardDto
+            {
+                VillageId = village.Id,
+                VillageName = village.Name,
+                RegionId = village.RegionId,
+                RegionName = ResolveRegionName(village.RegionId),
+                LeaderCharacterId = village.LeaderCharacterId,
+                LeaderName = ResolveCharacterName(village.LeaderCharacterId),
+                Treasury = village.Treasury,
+                Security = village.Security,
+                TaxRatePermille = village.TaxRatePermille,
+                ResearchPoints = village.ResearchPoints,
+                IntelligencePoints = village.IntelligencePoints,
+                ClanCount = _world.Index.GetVillageClans(village.Id).Count,
+                AliveResidentCount = aliveResidents,
+                FacilityTrainingBonus = VillageEconomySystem.GetVillageFacilityTrainingBonus(_world, village.Id, _balance),
+                Departments = depts.AsReadOnly(),
+                RecentLedger = recentLedger.AsReadOnly()
             };
         }
 

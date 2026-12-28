@@ -42,5 +42,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void ClanCoupAgainstPlayerLeader_RevokesClanManagementPermission_AndSwitchesToPersonalView() => _specs.ClanCoupAgainstPlayerLeader_RevokesClanManagementPermission_AndSwitchesToPersonalView();
         [Test] public void ClanPolitics_MonthlySimulation_SaveLoadRoundtrip_MatchesContinuousHash() => _specs.ClanPolitics_MonthlySimulation_SaveLoadRoundtrip_MatchesContinuousHash();
     }
+
+    public sealed class M3VillageEconomyEditModeTests
+    {
+        private M3VillageEconomyTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M3VillageEconomyTests(configDir);
+        }
+
+        [Test] public void VillageDepartments_InitializeAllFive_AppointHeadAndUpgrade_EnforcePermissionsAndTreasury() => _specs.VillageDepartments_InitializeAllFive_AppointHeadAndUpgrade_EnforcePermissionsAndTreasury();
+        [Test] public void VillageTaxRate_ValidatesBounds_AffectsTaxRevenueAndRegionSecurity() => _specs.VillageTaxRate_ValidatesBounds_AffectsTaxRevenueAndRegionSecurity();
+        [Test] public void VillageMonthlyEconomy_RecordsExactConservedLedger_AndTracksDeficitUnpaidSalaries() => _specs.VillageMonthlyEconomy_RecordsExactConservedLedger_AndTracksDeficitUnpaidSalaries();
+        [Test] public void VillageResearchDepartment_UpgradeIncreasesVillageTrainingFacilityBonus() => _specs.VillageResearchDepartment_UpgradeIncreasesVillageTrainingFacilityBonus();
+        [Test] public void VillageEconomy_DeadDepartmentHead_ClearedOnDeathAndValidatesIntegrity() => _specs.VillageEconomy_DeadDepartmentHead_ClearedOnDeathAndValidatesIntegrity();
+        [Test] public void VillageEconomy_MultiMonthSimulation_SaveLoadRoundtrip_MatchesContinuousHash() => _specs.VillageEconomy_MultiMonthSimulation_SaveLoadRoundtrip_MatchesContinuousHash();
+    }
 }
 #endif

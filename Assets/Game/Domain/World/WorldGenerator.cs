@@ -9,6 +9,7 @@ using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Villages;
 
 namespace Nindoryu.Domain.World
 {
@@ -91,8 +92,10 @@ namespace Nindoryu.Domain.World
                     Name = villageName,
                     RegionId = hostRegionId,
                     Treasury = world.Rng.NextInt(8000, 15000),
-                    Security = world.Rng.NextInt(65, 90)
+                    Security = world.Rng.NextInt(65, 90),
+                    TaxRatePermille = balance.DefaultTaxRatePermille
                 };
+                village.EnsureDepartments();
 
                 world.Villages[villageId] = village;
                 world.Regions[hostRegionId].OwnerVillageId = villageId;
@@ -281,6 +284,36 @@ namespace Nindoryu.Domain.World
                 if (clan.LeaderCharacterId.IsValid && clan.HeirCharacterId.IsValid)
                 {
                     RelationshipSystem.EstablishKinBond(world, clan.LeaderCharacterId, clan.HeirCharacterId, 0, initialAffinity: 45);
+                }
+            }
+
+            // 为各忍村确定性任命 5 部门初始部长（避开村长，优先高职级成年忍者）
+            foreach (EntityId vId in WorldState.SortedKeys(world.Villages))
+            {
+                VillageRecord village = world.Villages[vId];
+                village.EnsureDepartments();
+                IReadOnlyList<EntityId> residents = world.Index.GetVillageResidents(vId);
+                List<CharacterRecord> candidates = new List<CharacterRecord>();
+                for (int i = 0; i < residents.Count; i++)
+                {
+                    CharacterRecord ch = world.Characters[residents[i]];
+                    if (!ch.IsAlive || ch.Id == village.LeaderCharacterId) continue;
+                    if (world.CurrentDate.CalculateAgeYears(ch.BirthDay) >= 18)
+                    {
+                        candidates.Add(ch);
+                    }
+                }
+                candidates.Sort((a, b) =>
+                {
+                    int rankCmp = ((int)b.NinjaRank).CompareTo((int)a.NinjaRank);
+                    return rankCmp != 0 ? rankCmp : a.Id.CompareTo(b.Id);
+                });
+
+                for (int d = 0; d < village.Departments.Count && d < candidates.Count; d++)
+                {
+                    VillageDepartmentState dept = village.Departments[d];
+                    dept.HeadCharacterId = candidates[d].Id;
+                    dept.EfficiencyPercent = VillageEconomySystem.ComputeDepartmentEfficiencyPercent(world, dept);
                 }
             }
 

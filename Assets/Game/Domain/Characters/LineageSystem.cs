@@ -9,6 +9,7 @@ using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Villages;
 using Nindoryu.Domain.World;
 
 namespace Nindoryu.Domain.Characters
@@ -288,6 +289,7 @@ namespace Nindoryu.Domain.Characters
             ch.CauseOfDeath = reason;
             ch.TrainingQueue.Clear();
             world.Index.OnCharacterDied(charId);
+            VillageEconomySystem.ClearCharacterFromDepartmentHeads(world, charId);
 
             ch.AddBiography(world.CurrentDay, "Death", "享年 " + ageYears + " 岁，因【" + reason + "】辞世。", ch.ClanId);
             world.AddHistory("Death", ch.Name + " 享年 " + ageYears + " 岁，因【" + reason + "】辞世。", ch.Id, ch.ClanId);

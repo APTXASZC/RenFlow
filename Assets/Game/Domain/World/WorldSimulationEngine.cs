@@ -11,6 +11,7 @@ using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
+using Nindoryu.Domain.Villages;
 
 namespace Nindoryu.Domain.World
 {
@@ -137,8 +138,9 @@ namespace Nindoryu.Domain.World
                     }
                 }
 
+                double facilityBonus = VillageEconomySystem.GetVillageFacilityTrainingBonus(_world, character.VillageId, _balance);
                 DailyTrainingReport report = TrainingSystem.ProcessDailyTraining(
-                    character, _world, date, _balance, _skillCatalog, subRng, bloodlineCatalog: _bloodlineCatalog);
+                    character, _world, date, _balance, _skillCatalog, subRng, facilityBonus: facilityBonus, bloodlineCatalog: _bloodlineCatalog);
 
                 if (report.AttributePointsGained > 0)
                 {
@@ -158,39 +160,8 @@ namespace Nindoryu.Domain.World
 
         private void OnMonthlyTick(GameDate date)
         {
-            // 按确定性顺序结算区域税收与忍村月度薪资
-            List<EntityId> regionIds = WorldState.SortedKeys(_world.Regions);
-            for (int i = 0; i < regionIds.Count; i++)
-            {
-                RegionRecord region = _world.Regions[regionIds[i]];
-                if (region.OwnerVillageId.IsValid && _world.Villages.TryGetValue(region.OwnerVillageId, out VillageRecord village))
-                {
-                    long tax = (region.CivilianPopulation / 25) * Math.Max(1, region.Security) / 50;
-                    village.Treasury += tax;
-                }
-            }
-
             List<EntityId> villageIds = WorldState.SortedKeys(_world.Villages);
-            for (int i = 0; i < villageIds.Count; i++)
-            {
-                VillageRecord village = _world.Villages[villageIds[i]];
-                IReadOnlyList<EntityId> residents = _world.Index.GetVillageResidents(village.Id);
-                for (int r = 0; r < residents.Count; r++)
-                {
-                    CharacterRecord resident = _world.Characters[residents[r]];
-                    if (!resident.IsAlive || resident.SocialRole != SocialIdentity.Ninja)
-                    {
-                        continue;
-                    }
-
-                    long salary = CalculateMonthlySalary(resident.NinjaRank, _balance.BaseMonthlyNinjaSalary);
-                    if (village.Treasury >= salary)
-                    {
-                        village.Treasury -= salary;
-                        resident.Wealth += salary;
-                    }
-                }
-            }
+            VillageEconomySystem.ProcessMonthlyVillageEconomy(_world, date, _balance, _eventBus);
 
             // Tier 2 轻量活跃角色月度抽象成长
             List<EntityId> allCharIds = WorldState.SortedKeys(_world.Characters);
@@ -256,19 +227,6 @@ namespace Nindoryu.Domain.World
                 EntityId.None);
 
             _eventBus.Publish(new YearAdvancedEvent(date));
-        }
-
-        private static long CalculateMonthlySalary(NinjaRank rank, long baseSalary)
-        {
-            switch (rank)
-            {
-                case NinjaRank.Genin: return baseSalary;
-                case NinjaRank.Chunin: return baseSalary * 2;
-                case NinjaRank.SpecialJonin: return baseSalary * 3;
-                case NinjaRank.Jonin: return baseSalary * 4;
-                case NinjaRank.Kage: return baseSalary * 6;
-                default: return 0;
-            }
         }
 
         private static void ApplyAttributePoint(CoreAttributes attrs, int index, int softCap)

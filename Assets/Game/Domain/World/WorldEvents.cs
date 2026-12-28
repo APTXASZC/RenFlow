@@ -6,6 +6,7 @@ using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Villages;
 
 namespace Nindoryu.Domain.World
 {
@@ -338,6 +339,95 @@ namespace Nindoryu.Domain.World
             ChallengerId = challengerId;
             PreviousLeaderId = previousLeaderId;
             Succeeded = succeeded;
+        }
+    }
+
+    public sealed class VillageDepartmentHeadChangedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId VillageId { get; }
+        public VillageDepartmentType Department { get; }
+        public EntityId PreviousHeadId { get; }
+        public EntityId NewHeadId { get; }
+
+        public VillageDepartmentHeadChangedEvent(
+            long occurredDay,
+            EntityId villageId,
+            VillageDepartmentType department,
+            EntityId previousHeadId,
+            EntityId newHeadId)
+        {
+            OccurredDay = occurredDay;
+            VillageId = villageId;
+            Department = department;
+            PreviousHeadId = previousHeadId;
+            NewHeadId = newHeadId;
+        }
+    }
+
+    public sealed class VillageDepartmentUpgradedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId VillageId { get; }
+        public VillageDepartmentType Department { get; }
+        public int NewLevel { get; }
+        public long Cost { get; }
+
+        public VillageDepartmentUpgradedEvent(
+            long occurredDay,
+            EntityId villageId,
+            VillageDepartmentType department,
+            int newLevel,
+            long cost)
+        {
+            OccurredDay = occurredDay;
+            VillageId = villageId;
+            Department = department;
+            NewLevel = newLevel;
+            Cost = cost;
+        }
+    }
+
+    public sealed class VillagePolicyChangedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId VillageId { get; }
+        public int PreviousTaxRatePermille { get; }
+        public int NewTaxRatePermille { get; }
+
+        public VillagePolicyChangedEvent(
+            long occurredDay,
+            EntityId villageId,
+            int previousTaxRatePermille,
+            int newTaxRatePermille)
+        {
+            OccurredDay = occurredDay;
+            VillageId = villageId;
+            PreviousTaxRatePermille = previousTaxRatePermille;
+            NewTaxRatePermille = newTaxRatePermille;
+        }
+    }
+
+    public sealed class VillageMonthlyLedgerRecordedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId VillageId { get; }
+        public long NetBalance { get; }
+        public long EndingTreasury { get; }
+        public int UnpaidSalariesCount { get; }
+
+        public VillageMonthlyLedgerRecordedEvent(
+            long occurredDay,
+            EntityId villageId,
+            long netBalance,
+            long endingTreasury,
+            int unpaidSalariesCount)
+        {
+            OccurredDay = occurredDay;
+            VillageId = villageId;
+            NetBalance = netBalance;
+            EndingTreasury = endingTreasury;
+            UnpaidSalariesCount = unpaidSalariesCount;
         }
     }
 }

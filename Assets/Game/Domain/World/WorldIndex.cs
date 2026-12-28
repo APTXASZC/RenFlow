@@ -271,6 +271,18 @@ namespace Nindoryu.Domain.World
                 {
                     errors.Add("Village " + village.Id + " references missing LeaderCharacterId " + village.LeaderCharacterId);
                 }
+                if (village.Departments != null)
+                {
+                    for (int d = 0; d < village.Departments.Count; d++)
+                    {
+                        EntityId headId = village.Departments[d].HeadCharacterId;
+                        if (headId.IsValid && !world.Characters.ContainsKey(headId))
+                        {
+                            errors.Add("Village " + village.Id + " department " + village.Departments[d].DepartmentType +
+                                       " references missing HeadCharacterId " + headId);
+                        }
+                    }
+                }
             }
 
             foreach (ClanRecord clan in world.Clans.Values)

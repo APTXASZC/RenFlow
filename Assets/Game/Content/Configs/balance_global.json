@@ -113,5 +113,13 @@
   "coupLoyaltyThreshold": 35,
   "coupStabilityThreshold": 40,
   "allowanceLoyaltyPer100Wealth": 4,
-  "elderVoteWeight": 2
+  "elderVoteWeight": 2,
+  "minTaxRatePermille": 50,
+  "maxTaxRatePermille": 250,
+  "defaultTaxRatePermille": 100,
+  "highTaxSecurityPenaltyThreshold": 150,
+  "baseDepartmentUpkeepPerLevel": 100,
+  "departmentUpgradeBaseCost": 1500,
+  "maxDepartmentLevel": 5,
+  "baseTradeIncomePerLevel": 300
 }

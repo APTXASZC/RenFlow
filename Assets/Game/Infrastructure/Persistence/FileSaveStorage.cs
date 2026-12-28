@@ -13,6 +13,7 @@ using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Villages;
 using Nindoryu.Domain.World;
 using Nindoryu.Infrastructure.Serialization;
 
@@ -252,13 +253,49 @@ namespace Nindoryu.Infrastructure.Persistence
             foreach (EntityId id in WorldState.SortedKeys(world.Villages))
             {
                 VillageRecord v = world.Villages[id];
+                v.EnsureDepartments();
+                List<JsonValue> deptArr = new List<JsonValue>(v.Departments.Count);
+                for (int d = 0; d < v.Departments.Count; d++)
+                {
+                    VillageDepartmentState dept = v.Departments[d];
+                    deptArr.Add(new JsonValue(new JsonObject()
+                        .Set("departmentType", dept.DepartmentType.ToString())
+                        .Set("headCharacterId", dept.HeadCharacterId.ToString())
+                        .Set("level", dept.Level)
+                        .Set("efficiencyPercent", dept.EfficiencyPercent)
+                        .Set("progress", dept.Progress)));
+                }
+
+                List<VillageLedgerEntry> ledger = v.MonthlyLedger ?? new List<VillageLedgerEntry>();
+                List<JsonValue> ledgerArr = new List<JsonValue>(ledger.Count);
+                for (int l = 0; l < ledger.Count; l++)
+                {
+                    VillageLedgerEntry entry = ledger[l];
+                    ledgerArr.Add(new JsonValue(new JsonObject()
+                        .Set("recordedDay", entry.RecordedDay)
+                        .Set("year", entry.Year)
+                        .Set("month", entry.Month)
+                        .Set("taxIncome", entry.TaxIncome)
+                        .Set("tradeIncome", entry.TradeIncome)
+                        .Set("salaryExpense", entry.SalaryExpense)
+                        .Set("departmentUpkeepExpense", entry.DepartmentUpkeepExpense)
+                        .Set("netBalance", entry.NetBalance)
+                        .Set("endingTreasury", entry.EndingTreasury)
+                        .Set("unpaidSalariesCount", entry.UnpaidSalariesCount)));
+                }
+
                 villageArr.Add(new JsonValue(new JsonObject()
                     .Set("id", v.Id.ToString())
                     .Set("name", v.Name)
                     .Set("regionId", v.RegionId.ToString())
                     .Set("leaderCharacterId", v.LeaderCharacterId.ToString())
                     .Set("treasury", v.Treasury)
-                    .Set("security", v.Security)));
+                    .Set("security", v.Security)
+                    .Set("taxRatePermille", v.TaxRatePermille)
+                    .Set("researchPoints", v.ResearchPoints)
+                    .Set("intelligencePoints", v.IntelligencePoints)
+                    .Set("departments", deptArr)
+                    .Set("monthlyLedger", ledgerArr)));
             }
 
             List<JsonValue> clanArr = new List<JsonValue>();
@@ -618,8 +655,50 @@ namespace Nindoryu.Infrastructure.Persistence
                     RegionId = EntityId.Parse(vObj.GetRequiredString("regionId")),
                     LeaderCharacterId = EntityId.Parse(vObj.GetRequiredString("leaderCharacterId")),
                     Treasury = vObj.GetRequiredLong("treasury"),
-                    Security = vObj.GetRequiredInt("security")
+                    Security = vObj.GetRequiredInt("security"),
+                    TaxRatePermille = vObj.TryGetValue("taxRatePermille", out JsonValue trVal) && !trVal.IsNull ? trVal.AsInt() : 100,
+                    ResearchPoints = vObj.TryGetValue("researchPoints", out JsonValue rpVal) && !rpVal.IsNull ? rpVal.AsLong() : 0L,
+                    IntelligencePoints = vObj.TryGetValue("intelligencePoints", out JsonValue ipVal) && !ipVal.IsNull ? ipVal.AsLong() : 0L
                 };
+
+                if (vObj.TryGetValue("departments", out JsonValue deptsVal) && !deptsVal.IsNull)
+                {
+                    foreach (JsonValue dItem in deptsVal.AsArray())
+                    {
+                        JsonObject dObj = dItem.AsObject();
+                        v.Departments.Add(new VillageDepartmentState
+                        {
+                            DepartmentType = (VillageDepartmentType)Enum.Parse(typeof(VillageDepartmentType), dObj.GetRequiredString("departmentType"), false),
+                            HeadCharacterId = EntityId.Parse(dObj.GetRequiredString("headCharacterId")),
+                            Level = dObj.GetRequiredInt("level"),
+                            EfficiencyPercent = dObj.GetRequiredInt("efficiencyPercent"),
+                            Progress = dObj.GetRequiredLong("progress")
+                        });
+                    }
+                }
+                v.EnsureDepartments();
+
+                if (vObj.TryGetValue("monthlyLedger", out JsonValue ledgerVal) && !ledgerVal.IsNull)
+                {
+                    foreach (JsonValue lItem in ledgerVal.AsArray())
+                    {
+                        JsonObject lObj = lItem.AsObject();
+                        v.MonthlyLedger.Add(new VillageLedgerEntry
+                        {
+                            RecordedDay = lObj.GetRequiredLong("recordedDay"),
+                            Year = lObj.GetRequiredInt("year"),
+                            Month = lObj.GetRequiredInt("month"),
+                            TaxIncome = lObj.GetRequiredLong("taxIncome"),
+                            TradeIncome = lObj.GetRequiredLong("tradeIncome"),
+                            SalaryExpense = lObj.GetRequiredLong("salaryExpense"),
+                            DepartmentUpkeepExpense = lObj.GetRequiredLong("departmentUpkeepExpense"),
+                            NetBalance = lObj.GetRequiredLong("netBalance"),
+                            EndingTreasury = lObj.GetRequiredLong("endingTreasury"),
+                            UnpaidSalariesCount = lObj.GetRequiredInt("unpaidSalariesCount")
+                        });
+                    }
+                }
+
                 world.Villages[v.Id] = v;
             }
 

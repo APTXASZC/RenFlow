@@ -128,7 +128,17 @@ $$G = B \times I_{\text{intensity}} \times P_{\text{talent}} \times (1 + M_{\tex
 - **月度忠诚漂移与稳定度**：单月忠诚变化限制在 `[-3, +3]`；目标稳定度 = `clamp(avgLoyalty + reputation/10 - challengerCount × 8, 10, 100)`，每月向目标平滑趋近最多 `2` 点。
 - **政变与挑战判定**：仅当 `stability < coupStabilityThreshold (40)`、距上次议会/政变 `>= 90` 日且存在成年在世 `Challenger` 派成员时判定触发，概率 `min(0.45, (40 - stability) × 0.015)`；挑战方实力 > 保皇方实力（含 `stability × 1.5` 基底）则政变成功。
 
-## 8. 经济与实力评价约束
+## 8. 忍村五部门与月度财政平衡规则（M3-03）
+
+所有参数集中在 `balance_global.json`，财务计算严格使用 `long` / `int` 整数防漂移：
+
+- **部门效率**：无在世部长时 `80 + (Level - 1) × 10`；有在世部长时 `clamp(80 + CoreAttr + (Level - 1) × 10, 80, 180)`（各部门核心属性取相关双维均值）。
+- **税收与治安反馈**：单区月税 = `(CivilianPopulation × TaxRatePermille × max(20, Security)) / 20000`；税率允许 `[50‰, 250‰]`（默认 `100‰`），高于 `highTaxSecurityPenaltyThreshold (150‰)` 每月辖区治安 `-2`，不高于 `80‰` 则 `+1`。
+- **贸易收入与维护费**：经济部月贸易收入 = `(Level × baseTradeIncomePerLevel(300) × EfficiencyPercent) / 100`；五部门月维护费 = `Σ Level × baseDepartmentUpkeepPerLevel(100)`；升级费用 = `departmentUpgradeBaseCost(1500) × CurrentLevel`（上限 `maxDepartmentLevel = 5`）。
+- **科研设施修炼加成**：`(ResearchDept.Level - 1) × facilityBonusPerLevel(0.10)`，自动接入 `TrainingSystem.ProcessDailyTraining`。
+- **月度守恒与欠薪**：`NetBalance = (TaxIncome + TradeIncome) - (SalaryExpense + PaidUpkeep)`，村库不足以支付薪资时计入 `UnpaidSalariesCount` 并令对应忍者士气 `-5`。
+
+## 9. 经济与实力评价约束
 
 - **所有金钱/资产严格采用 `long` 整数**，防止浮点舍入误差破坏财务平衡。
 - **综合实力评级（F ~ SSS，`PowerRatingCalculator`）**：仅作为 UI 展示与 AI 威胁初筛的综合评分，战斗结算一律使用实时派生数值：
