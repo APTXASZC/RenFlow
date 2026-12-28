@@ -760,6 +760,113 @@ namespace Nindoryu.Application.Queries
             };
         }
 
+        public WorldMapDto GetWorldMap()
+        {
+            List<EntityId> countryIds = WorldState.SortedKeys(_world.Countries);
+            List<CountrySummaryDto> countries = new List<CountrySummaryDto>(countryIds.Count);
+            for (int i = 0; i < countryIds.Count; i++)
+            {
+                countries.Add(BuildCountrySummary(_world.Countries[countryIds[i]]));
+            }
+
+            List<EntityId> regionIds = WorldState.SortedKeys(_world.Regions);
+            List<RegionMapNodeDto> regions = new List<RegionMapNodeDto>(regionIds.Count);
+            for (int i = 0; i < regionIds.Count; i++)
+            {
+                RegionRecord r = _world.Regions[regionIds[i]];
+                regions.Add(new RegionMapNodeDto
+                {
+                    RegionId = r.Id,
+                    Name = r.Name,
+                    MapX = r.MapX,
+                    MapY = r.MapY,
+                    Terrain = r.Terrain,
+                    Climate = r.Climate,
+                    PrimaryResource = r.PrimaryResource,
+                    ResourceRichness = r.ResourceRichness,
+                    StrategicValue = r.StrategicValue,
+                    TrafficQuality = r.TrafficQuality,
+                    CivilianPopulation = r.CivilianPopulation,
+                    Security = r.Security,
+                    CountryId = r.CountryId,
+                    CountryName = ResolveCountryName(r.CountryId),
+                    OwnerVillageId = r.OwnerVillageId,
+                    OwnerVillageName = ResolveVillageName(r.OwnerVillageId)
+                });
+            }
+
+            List<string> linkKeys = new List<string>(_world.RegionLinks.Keys);
+            linkKeys.Sort(StringComparer.Ordinal);
+            List<RegionLinkDto> links = new List<RegionLinkDto>(linkKeys.Count);
+            for (int i = 0; i < linkKeys.Count; i++)
+            {
+                RegionLinkRecord lk = _world.RegionLinks[linkKeys[i]];
+                links.Add(new RegionLinkDto
+                {
+                    PairKey = lk.PairKey,
+                    RegionAId = lk.RegionAId,
+                    RegionBId = lk.RegionBId,
+                    Distance = lk.Distance,
+                    RoadTier = lk.RoadTier,
+                    IsSeaRoute = lk.IsSeaRoute
+                });
+            }
+
+            return new WorldMapDto
+            {
+                WorldId = _world.WorldId,
+                WorldName = _world.WorldName,
+                IsConnected = WorldMapTopology.IsGraphConnected(_world),
+                Countries = countries.AsReadOnly(),
+                Regions = regions.AsReadOnly(),
+                Links = links.AsReadOnly()
+            };
+        }
+
+        public CountrySummaryDto GetCountrySummary(EntityId countryId)
+        {
+            if (!_world.Countries.TryGetValue(countryId, out CountryRecord country))
+            {
+                return null;
+            }
+            return BuildCountrySummary(country);
+        }
+
+        public WorldRouteDto FindRegionRoute(EntityId fromRegionId, EntityId toRegionId)
+        {
+            WorldRouteResult result = WorldMapTopology.FindShortestRoute(_world, fromRegionId, toRegionId);
+            return new WorldRouteDto
+            {
+                IsReachable = result.IsReachable,
+                RegionPath = new List<EntityId>(result.RegionPath).AsReadOnly(),
+                TotalTravelCost = result.TotalTravelCost,
+                EstimatedTravelDays = result.EstimatedTravelDays,
+                CrossesNationalBorder = result.CrossesNationalBorder
+            };
+        }
+
+        private CountrySummaryDto BuildCountrySummary(CountryRecord c)
+        {
+            List<EntityId> borders = new List<EntityId>(WorldMapTopology.GetBorderRegions(_world, c.Id));
+            List<EntityId> neighborCountries = new List<EntityId>(WorldMapTopology.GetNeighborCountryIds(_world, c.Id));
+            return new CountrySummaryDto
+            {
+                CountryId = c.Id,
+                Name = c.Name,
+                CapitalRegionId = c.CapitalRegionId,
+                CapitalRegionName = ResolveRegionName(c.CapitalRegionId),
+                PrimaryVillageId = c.PrimaryVillageId,
+                PrimaryVillageName = ResolveVillageName(c.PrimaryVillageId),
+                Treasury = c.Treasury,
+                Prosperity = c.Prosperity,
+                MilitaryPower = c.MilitaryPower,
+                RegionCount = _world.Index.GetCountryRegions(c.Id).Count,
+                VillageCount = _world.Index.GetCountryVillages(c.Id).Count,
+                BorderRegionIds = borders.AsReadOnly(),
+                NeighborCountryIds = neighborCountries.AsReadOnly()
+            };
+        }
+
         private int ComputeAgeYears(long birthDay)
         {
             int daysPerYear = _balance.DaysPerMonth * _balance.MonthsPerYear;
@@ -781,6 +888,11 @@ namespace Nindoryu.Application.Queries
         private string ResolveVillageName(EntityId id)
         {
             return id.IsValid && _world.Villages.TryGetValue(id, out VillageRecord village) ? village.Name : string.Empty;
+        }
+
+        private string ResolveCountryName(EntityId id)
+        {
+            return id.IsValid && _world.Countries.TryGetValue(id, out CountryRecord country) ? country.Name : string.Empty;
         }
 
         private string ResolveRegionName(EntityId id)

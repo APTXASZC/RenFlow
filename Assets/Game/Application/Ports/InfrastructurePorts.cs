@@ -15,6 +15,7 @@ namespace Nindoryu.Application.Ports
     public interface IConfigProvider
     {
         WorldGenerationConfig LoadWorldGenerationConfig();
+        WorldGenerationConfig LoadMacroWorldGenerationConfig();
         GlobalBalanceConfig LoadGlobalBalanceConfig();
         SkillCatalog LoadSkillCatalog();
         TerrainCatalog LoadTerrainCatalog();

@@ -27,7 +27,9 @@ namespace Nindoryu.Application.Coordinators
         public string WorldName { get; set; } = string.Empty;
         public int Seed { get; set; }
         public GameDate CurrentDate { get; set; }
+        public int CountryCount { get; set; }
         public int RegionCount { get; set; }
+        public int RegionLinkCount { get; set; }
         public int VillageCount { get; set; }
         public int ClanCount { get; set; }
         public int CharacterCount { get; set; }
@@ -96,9 +98,15 @@ namespace Nindoryu.Application.Coordinators
 
         public WorldState StartNewWorld(int seed, string customWorldName = null)
         {
+            return StartNewWorld(seed, WorldConfig, customWorldName);
+        }
+
+        public WorldState StartNewWorld(int seed, WorldGenerationConfig overrideConfig, string customWorldName = null)
+        {
             DetachSimulation();
 
-            WorldState world = _worldGenerator.Generate(seed, WorldConfig, BalanceConfig, SkillCatalog, MissionCatalog, BloodlineCatalog);
+            WorldGenerationConfig configToUse = overrideConfig ?? WorldConfig;
+            WorldState world = _worldGenerator.Generate(seed, configToUse, BalanceConfig, SkillCatalog, MissionCatalog, BloodlineCatalog);
             if (!string.IsNullOrWhiteSpace(customWorldName))
             {
                 world.WorldName = customWorldName;
@@ -106,7 +114,7 @@ namespace Nindoryu.Application.Coordinators
 
             BindWorld(world);
             EventBus.Publish(new WorldGeneratedEvent(world.WorldId, world.Seed, world.CurrentDay));
-            _logger.Info("Session", "Generated world '" + world.WorldName + "' (Seed=" + seed + ", Characters=" + world.Characters.Count + ").");
+            _logger.Info("Session", "Generated world '" + world.WorldName + "' (Seed=" + seed + ", Countries=" + world.Countries.Count + ", Regions=" + world.Regions.Count + ", Characters=" + world.Characters.Count + ").");
             return world;
         }
 
@@ -153,7 +161,9 @@ namespace Nindoryu.Application.Coordinators
                 WorldName = ActiveWorld.WorldName,
                 Seed = ActiveWorld.Seed,
                 CurrentDate = ActiveWorld.CurrentDate,
+                CountryCount = ActiveWorld.Countries.Count,
                 RegionCount = ActiveWorld.Regions.Count,
+                RegionLinkCount = ActiveWorld.RegionLinks.Count,
                 VillageCount = ActiveWorld.Villages.Count,
                 ClanCount = ActiveWorld.Clans.Count,
                 CharacterCount = ActiveWorld.Characters.Count,

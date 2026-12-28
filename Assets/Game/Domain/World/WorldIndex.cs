@@ -14,6 +14,11 @@ namespace Nindoryu.Domain.World
     public sealed class WorldIndex
     {
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _clanMembers = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _countryVillages = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _countryRegions = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageOwnedRegions = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _regionNeighbors = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<string>> _regionLinks = new Dictionary<EntityId, SortedSet<string>>();
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageResidents = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageClans = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _regionCharacters = new Dictionary<EntityId, SortedSet<EntityId>>();
@@ -30,6 +35,11 @@ namespace Nindoryu.Domain.World
         public void Rebuild(WorldState world)
         {
             _clanMembers.Clear();
+            _countryVillages.Clear();
+            _countryRegions.Clear();
+            _villageOwnedRegions.Clear();
+            _regionNeighbors.Clear();
+            _regionLinks.Clear();
             _villageResidents.Clear();
             _villageClans.Clear();
             _regionCharacters.Clear();
@@ -39,6 +49,31 @@ namespace Nindoryu.Domain.World
             _characterChildren.Clear();
             _characterSpouses.Clear();
             _tier1Characters.Clear();
+
+            foreach (RegionRecord region in world.Regions.Values)
+            {
+                if (region.CountryId.IsValid)
+                {
+                    AddToBucket(_countryRegions, region.CountryId, region.Id);
+                }
+                if (region.OwnerVillageId.IsValid)
+                {
+                    AddToBucket(_villageOwnedRegions, region.OwnerVillageId, region.Id);
+                }
+            }
+
+            foreach (RegionLinkRecord link in world.RegionLinks.Values)
+            {
+                IndexRegionLink(link);
+            }
+
+            foreach (VillageRecord village in world.Villages.Values)
+            {
+                if (village.CountryId.IsValid)
+                {
+                    AddToBucket(_countryVillages, village.CountryId, village.Id);
+                }
+            }
 
             foreach (ClanRecord clan in world.Clans.Values)
             {
@@ -62,6 +97,15 @@ namespace Nindoryu.Domain.World
             {
                 IndexRelationship(rel);
             }
+        }
+
+        public void IndexRegionLink(RegionLinkRecord link)
+        {
+            if (link == null || string.IsNullOrEmpty(link.PairKey)) return;
+            AddToBucket(_regionNeighbors, link.RegionAId, link.RegionBId);
+            AddToBucket(_regionNeighbors, link.RegionBId, link.RegionAId);
+            AddKeyToBucket(_regionLinks, link.RegionAId, link.PairKey);
+            AddKeyToBucket(_regionLinks, link.RegionBId, link.PairKey);
         }
 
         public void IndexRelationship(RelationshipRecord relationship)
@@ -179,6 +223,33 @@ namespace Nindoryu.Domain.World
         }
 
         public IReadOnlyList<EntityId> GetClanMembers(EntityId clanId) => SnapshotBucket(_clanMembers, clanId);
+        public IReadOnlyList<EntityId> GetCountryVillages(EntityId countryId) => SnapshotBucket(_countryVillages, countryId);
+        public IReadOnlyList<EntityId> GetCountryRegions(EntityId countryId) => SnapshotBucket(_countryRegions, countryId);
+        public IReadOnlyList<EntityId> GetVillageOwnedRegions(EntityId villageId) => SnapshotBucket(_villageOwnedRegions, villageId);
+        public IReadOnlyList<EntityId> GetNeighborRegionIds(EntityId regionId) => SnapshotBucket(_regionNeighbors, regionId);
+
+        public bool AreRegionsAdjacent(EntityId a, EntityId b)
+        {
+            return _regionNeighbors.TryGetValue(a, out SortedSet<EntityId> set) && set.Contains(b);
+        }
+
+        public IReadOnlyList<RegionLinkRecord> GetRegionLinks(WorldState world, EntityId regionId)
+        {
+            if (world == null || !_regionLinks.TryGetValue(regionId, out SortedSet<string> keys) || keys.Count == 0)
+            {
+                return new RegionLinkRecord[0];
+            }
+
+            List<RegionLinkRecord> list = new List<RegionLinkRecord>(keys.Count);
+            foreach (string key in keys)
+            {
+                if (world.RegionLinks.TryGetValue(key, out RegionLinkRecord link))
+                {
+                    list.Add(link);
+                }
+            }
+            return list;
+        }
         public IReadOnlyList<EntityId> GetVillageResidents(EntityId villageId) => SnapshotBucket(_villageResidents, villageId);
         public IReadOnlyList<EntityId> GetVillageClans(EntityId villageId) => SnapshotBucket(_villageClans, villageId);
         public IReadOnlyList<EntityId> GetRegionCharacters(EntityId regionId) => SnapshotBucket(_regionCharacters, regionId);
@@ -254,16 +325,48 @@ namespace Nindoryu.Domain.World
         {
             List<string> errors = new List<string>();
 
+            foreach (CountryRecord country in world.Countries.Values)
+            {
+                if (country.CapitalRegionId.IsValid && !world.Regions.ContainsKey(country.CapitalRegionId))
+                {
+                    errors.Add("Country " + country.Id + " references missing CapitalRegionId " + country.CapitalRegionId);
+                }
+                if (country.PrimaryVillageId.IsValid && !world.Villages.ContainsKey(country.PrimaryVillageId))
+                {
+                    errors.Add("Country " + country.Id + " references missing PrimaryVillageId " + country.PrimaryVillageId);
+                }
+            }
+
             foreach (RegionRecord region in world.Regions.Values)
             {
+                if (region.CountryId.IsValid && !world.Countries.ContainsKey(region.CountryId))
+                {
+                    errors.Add("Region " + region.Id + " references missing CountryId " + region.CountryId);
+                }
                 if (region.OwnerVillageId.IsValid && !world.Villages.ContainsKey(region.OwnerVillageId))
                 {
                     errors.Add("Region " + region.Id + " references missing OwnerVillageId " + region.OwnerVillageId);
                 }
             }
 
+            foreach (RegionLinkRecord link in world.RegionLinks.Values)
+            {
+                if (!world.Regions.ContainsKey(link.RegionAId))
+                    errors.Add("RegionLink " + link.PairKey + " references missing RegionAId " + link.RegionAId);
+                if (!world.Regions.ContainsKey(link.RegionBId))
+                    errors.Add("RegionLink " + link.PairKey + " references missing RegionBId " + link.RegionBId);
+                if (link.RegionAId == link.RegionBId)
+                    errors.Add("RegionLink " + link.PairKey + " cannot link region to itself.");
+                if (link.Distance < 1)
+                    errors.Add("RegionLink " + link.PairKey + " has invalid Distance " + link.Distance);
+            }
+
             foreach (VillageRecord village in world.Villages.Values)
             {
+                if (village.CountryId.IsValid && !world.Countries.ContainsKey(village.CountryId))
+                {
+                    errors.Add("Village " + village.Id + " references missing CountryId " + village.CountryId);
+                }
                 if (village.RegionId.IsValid && !world.Regions.ContainsKey(village.RegionId))
                 {
                     errors.Add("Village " + village.Id + " references missing RegionId " + village.RegionId);
@@ -283,6 +386,31 @@ namespace Nindoryu.Domain.World
                                        " references missing HeadCharacterId " + headId);
                         }
                     }
+                }
+            }
+
+            foreach (RegionRecord region in world.Regions.Values)
+            {
+                if (region.CountryId.IsValid)
+                {
+                    AddToBucket(_countryRegions, region.CountryId, region.Id);
+                }
+                if (region.OwnerVillageId.IsValid)
+                {
+                    AddToBucket(_villageOwnedRegions, region.OwnerVillageId, region.Id);
+                }
+            }
+
+            foreach (RegionLinkRecord link in world.RegionLinks.Values)
+            {
+                IndexRegionLink(link);
+            }
+
+            foreach (VillageRecord village in world.Villages.Values)
+            {
+                if (village.CountryId.IsValid)
+                {
+                    AddToBucket(_countryVillages, village.CountryId, village.Id);
                 }
             }
 

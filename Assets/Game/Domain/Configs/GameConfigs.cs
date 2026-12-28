@@ -10,12 +10,14 @@ namespace Nindoryu.Domain.Configs
     {
         public int SchemaVersion { get; set; } = 1;
         public string DefaultWorldName { get; set; } = "苍岚忍界";
+        public int CountryCount { get; set; } = 2;
         public int RegionCount { get; set; } = 6;
         public int VillageCount { get; set; } = 2;
         public int ClansPerVillage { get; set; } = 3;
         public int InitialMembersPerClan { get; set; } = 8;
         public int InitialHistoryYears { get; set; } = 0;
 
+        public List<string> CountryNamePool { get; set; } = new List<string> { "岚之国", "岩之国", "潮之国", "雷之国", "炎之国" };
         public List<string> ClanNamePool { get; set; } = new List<string>();
         public List<string> VillageNamePool { get; set; } = new List<string>();
         public List<string> RegionNamePool { get; set; } = new List<string>();
@@ -27,8 +29,10 @@ namespace Nindoryu.Domain.Configs
             if (string.IsNullOrWhiteSpace(DefaultWorldName)) throw new InvalidOperationException("DefaultWorldName cannot be empty.");
             if (RegionCount < 1) throw new InvalidOperationException("RegionCount must be >= 1.");
             if (VillageCount < 1 || VillageCount > RegionCount) throw new InvalidOperationException("VillageCount must be between 1 and RegionCount.");
+            if (CountryCount < 1 || CountryCount > VillageCount) throw new InvalidOperationException("CountryCount must be between 1 and VillageCount.");
             if (ClansPerVillage < 1) throw new InvalidOperationException("ClansPerVillage must be >= 1.");
             if (InitialMembersPerClan < 1) throw new InvalidOperationException("InitialMembersPerClan must be >= 1.");
+            if (CountryNamePool == null || CountryNamePool.Count == 0) throw new InvalidOperationException("CountryNamePool cannot be empty.");
             if (ClanNamePool == null || ClanNamePool.Count == 0) throw new InvalidOperationException("ClanNamePool cannot be empty.");
             if (VillageNamePool == null || VillageNamePool.Count == 0) throw new InvalidOperationException("VillageNamePool cannot be empty.");
             if (RegionNamePool == null || RegionNamePool.Count == 0) throw new InvalidOperationException("RegionNamePool cannot be empty.");

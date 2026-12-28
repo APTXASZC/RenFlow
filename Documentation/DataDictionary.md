@@ -143,6 +143,14 @@
 | `DelegationSystem` | `DelegatePermission`、`ReclaimDelegatedPermission`、`ClearDeadDelegate`、`SwitchControlledCharacter`、`ProcessMonthlyDelegatedGovernance` | 复用 `PlayerProfile.Permissions` 中的 `IsDelegatedToNpc`/`DelegateCharacterId`（单一事实来源）；受托人按性格驱动族务/村务托管，辞世时自动回收 |
 | `DelegatePermissionCommand` / `ReclaimDelegatedPermissionCommand` / `SwitchControlledCharacterCommand` | 权限委任、收回与主控切换命令 | 仅限受控忍族成员/在世子女/继承人间切换主控；严禁委任 `PersonalControl` 或代管玩家主控角色队列 |
 
+### 2.11 国家实体、大地图区域拓扑与路网模型（M4-01）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `CountryRecord` | `Id`、`Name`、`CapitalRegionId`、`PrimaryVillageId`、`Treasury`、`Prosperity`、`MilitaryPower` | 国家顶层政治单位（存于 `WorldState.Countries`） |
+| `RegionRecord` 大地图扩展 | `CountryId`、`MapX`/`MapY`、`Climate`、`PrimaryResource`、`ResourceRichness`、`StrategicValue`、`TrafficQuality` | 坐标 `[40..960]` 与纬度气候/资源、战略与交通指标 |
+| `RegionLinkRecord` | `PairKey(SmallId\|LargeId)`、`RegionAId`、`RegionBId`、`Distance`、`RoadTier`、`IsSeaRoute` | **单一事实来源**：仅于 `WorldState.RegionLinks` 存储一份无向邻接边 |
+| `WorldMapTopology` | `BuildConnectedTopology`、`ComputeEdgeTravelCost`、`FindShortestRoute`、`IsGraphConnected`、`GetBorderRegions`、`GetNeighborCountryIds` | Voronoi 疆域划分、BFS 单连通桥接、官道/驿道升级与确定性整数 Dijkstra 寻路 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |
@@ -169,6 +177,7 @@
 | `skills_base.json` | `SkillConfigCatalog` | 基础忍术/体术/幻术配置表（M1 填充） |
 | `terrains.json` | `TerrainConfigCatalog` | 战棋与大地图地形移动消耗、防御/隐蔽/元素加成（M1 填充） |
 | `bloodlines.json` | `BloodlineCatalog` | 四层原创血统配置表（遗传率/表现率/隔代率/纯度衰退/觉醒门槛与加成，M3-01） |
+| `world_macro.json` | `WorldGenerationConfig` | 宏观大世界预设（5 国 / 100 区域 / 10 忍村 / 40 忍族，M4-01） |
 
 ## 4. 只读查询服务与视图模型 DTO（`Nindoryu.Application.Queries`）
 
@@ -186,6 +195,7 @@
 | `WorldQueryService.GetClanPolitics(EntityId)` | 返回 `ClanPoliticsDto`（继承法、稳定度、政变风险标志、在世长老列表及 `ClanFactionSummaryDto` 派系分布） |
 | `WorldQueryService.GetVillageDashboard(EntityId, maxLedgerMonths)` | 返回 `VillageDashboardDto`（五部门状态、科研训练加成、在世居民数及倒序近期收支账本） |
 | `WorldQueryService.GetPlayerDashboard()` | 返回 `PlayerDashboardDto`（当前视角、主控角色、各视角权限可达性、托管计数与 `PermissionEntryDto` 列表） |
+| `WorldQueryService.GetWorldMap()` / `GetCountrySummary` / `FindRegionRoute` | 返回 `WorldMapDto`、`CountrySummaryDto` 与 `WorldRouteDto`（大地图节点、邻接边、边境/邻国与最短路线） |
 
 ## 5. 存档信封协议（`SaveManifest`）
 

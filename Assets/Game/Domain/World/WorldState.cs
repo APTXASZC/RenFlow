@@ -23,7 +23,9 @@ namespace Nindoryu.Domain.World
         public IdGenerator IdGenerator { get; } = new IdGenerator();
         public DeterministicRng Rng { get; private set; }
 
+        public Dictionary<EntityId, CountryRecord> Countries { get; } = new Dictionary<EntityId, CountryRecord>();
         public Dictionary<EntityId, RegionRecord> Regions { get; } = new Dictionary<EntityId, RegionRecord>();
+        public Dictionary<string, RegionLinkRecord> RegionLinks { get; } = new Dictionary<string, RegionLinkRecord>(System.StringComparer.Ordinal);
         public Dictionary<EntityId, VillageRecord> Villages { get; } = new Dictionary<EntityId, VillageRecord>();
         public Dictionary<EntityId, ClanRecord> Clans { get; } = new Dictionary<EntityId, ClanRecord>();
         public Dictionary<EntityId, CharacterRecord> Characters { get; } = new Dictionary<EntityId, CharacterRecord>();
@@ -99,10 +101,21 @@ namespace Nindoryu.Domain.World
                 hasher.Write(rngState.S2);
                 hasher.Write(rngState.S3);
 
+                // Countries
+                List<EntityId> countryIds = SortedKeys(Countries);
+                hasher.Write(countryIds.Count);
+                for (int i = 0; i < countryIds.Count; i++) Countries[countryIds[i]].WriteToHash(hasher);
+
                 // Regions
                 List<EntityId> regionIds = SortedKeys(Regions);
                 hasher.Write(regionIds.Count);
                 for (int i = 0; i < regionIds.Count; i++) Regions[regionIds[i]].WriteToHash(hasher);
+
+                // RegionLinks (按 PairKey 排序)
+                List<string> linkKeys = new List<string>(RegionLinks.Keys);
+                linkKeys.Sort(System.StringComparer.Ordinal);
+                hasher.Write(linkKeys.Count);
+                for (int i = 0; i < linkKeys.Count; i++) RegionLinks[linkKeys[i]].WriteToHash(hasher);
 
                 // Villages
                 List<EntityId> villageIds = SortedKeys(Villages);

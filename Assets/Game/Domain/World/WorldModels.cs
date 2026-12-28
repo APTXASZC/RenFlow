@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Nindoryu.Core.Common;
 using Nindoryu.Domain.Clans;
@@ -19,6 +20,151 @@ namespace Nindoryu.Domain.World
         Town = 9
     }
 
+    public enum ClimateType
+    {
+        Temperate = 0,
+        Arid = 1,
+        Subtropical = 2,
+        Alpine = 3,
+        Coastal = 4
+    }
+
+    public enum ResourceKind
+    {
+        Grain = 0,
+        Timber = 1,
+        Ore = 2,
+        Herbs = 3,
+        ChakraCrystal = 4,
+        TradeGoods = 5
+    }
+
+    public enum RoadTier
+    {
+        Wilderness = 0,
+        Trail = 1,
+        Highway = 2,
+        PostRoad = 3
+    }
+
+    public static class WorldGeographyExtensions
+    {
+        public static string ToDisplayName(this ClimateType climate)
+        {
+            switch (climate)
+            {
+                case ClimateType.Temperate: return "温带";
+                case ClimateType.Arid: return "干旱";
+                case ClimateType.Subtropical: return "亚热带";
+                case ClimateType.Alpine: return "高寒";
+                case ClimateType.Coastal: return "滨海";
+                default: return "未知";
+            }
+        }
+
+        public static string ToDisplayName(this ResourceKind resource)
+        {
+            switch (resource)
+            {
+                case ResourceKind.Grain: return "粮产";
+                case ResourceKind.Timber: return "林木";
+                case ResourceKind.Ore: return "矿石";
+                case ResourceKind.Herbs: return "药草";
+                case ResourceKind.ChakraCrystal: return "灵晶";
+                case ResourceKind.TradeGoods: return "商货";
+                default: return "未知";
+            }
+        }
+
+        public static string ToDisplayName(this RoadTier road)
+        {
+            switch (road)
+            {
+                case RoadTier.Wilderness: return "荒野";
+                case RoadTier.Trail: return "山道";
+                case RoadTier.Highway: return "官道";
+                case RoadTier.PostRoad: return "驿道";
+                default: return "未知";
+            }
+        }
+    }
+
+    /// <summary>
+    /// 国家实体记录（大世界政治顶层单位）。
+    /// </summary>
+    public sealed class CountryRecord
+    {
+        public EntityId Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public EntityId CapitalRegionId { get; set; } = EntityId.None;
+        public EntityId PrimaryVillageId { get; set; } = EntityId.None;
+        public long Treasury { get; set; }
+        public int Prosperity { get; set; } = 60;
+        public int MilitaryPower { get; set; } = 60;
+
+        public void WriteToHash(DeterministicHasher hasher)
+        {
+            hasher.Write(Id);
+            hasher.Write(Name);
+            hasher.Write(CapitalRegionId);
+            hasher.Write(PrimaryVillageId);
+            hasher.Write(Treasury);
+            hasher.Write(Prosperity);
+            hasher.Write(MilitaryPower);
+        }
+    }
+
+    /// <summary>
+    /// 单一事实来源的无向区域邻接边记录（仅按规范序 PairKey 存储一份）。
+    /// </summary>
+    public sealed class RegionLinkRecord
+    {
+        public string PairKey { get; set; } = string.Empty;
+        public EntityId RegionAId { get; set; } = EntityId.None;
+        public EntityId RegionBId { get; set; } = EntityId.None;
+        public int Distance { get; set; } = 100;
+        public RoadTier RoadTier { get; set; } = RoadTier.Trail;
+        public bool IsSeaRoute { get; set; }
+
+        public static string BuildPairKey(EntityId a, EntityId b, out EntityId low, out EntityId high)
+        {
+            if (!a.IsValid || !b.IsValid)
+                throw new ArgumentException("RegionLink endpoints must be valid EntityIds.");
+            if (a == b)
+                throw new ArgumentException("Region cannot link to itself: " + a);
+
+            if (a < b)
+            {
+                low = a;
+                high = b;
+            }
+            else
+            {
+                low = b;
+                high = a;
+            }
+
+            return low + "|" + high;
+        }
+
+        public EntityId GetOther(EntityId self)
+        {
+            if (self == RegionAId) return RegionBId;
+            if (self == RegionBId) return RegionAId;
+            return EntityId.None;
+        }
+
+        public void WriteToHash(DeterministicHasher hasher)
+        {
+            hasher.Write(PairKey);
+            hasher.Write(RegionAId);
+            hasher.Write(RegionBId);
+            hasher.Write(Distance);
+            hasher.Write((int)RoadTier);
+            hasher.Write(IsSeaRoute);
+        }
+    }
+
     public sealed class RegionRecord
     {
         public EntityId Id { get; set; }
@@ -27,6 +173,14 @@ namespace Nindoryu.Domain.World
         public long CivilianPopulation { get; set; }
         public int Security { get; set; }
         public EntityId OwnerVillageId { get; set; } = EntityId.None;
+        public EntityId CountryId { get; set; } = EntityId.None;
+        public int MapX { get; set; }
+        public int MapY { get; set; }
+        public ClimateType Climate { get; set; } = ClimateType.Temperate;
+        public ResourceKind PrimaryResource { get; set; } = ResourceKind.Grain;
+        public int ResourceRichness { get; set; } = 50;
+        public int StrategicValue { get; set; } = 50;
+        public int TrafficQuality { get; set; } = 50;
 
         public void WriteToHash(DeterministicHasher hasher)
         {
@@ -36,6 +190,14 @@ namespace Nindoryu.Domain.World
             hasher.Write(CivilianPopulation);
             hasher.Write(Security);
             hasher.Write(OwnerVillageId);
+            hasher.Write(CountryId);
+            hasher.Write(MapX);
+            hasher.Write(MapY);
+            hasher.Write((int)Climate);
+            hasher.Write((int)PrimaryResource);
+            hasher.Write(ResourceRichness);
+            hasher.Write(StrategicValue);
+            hasher.Write(TrafficQuality);
         }
     }
 
@@ -45,6 +207,7 @@ namespace Nindoryu.Domain.World
 
         public EntityId Id { get; set; }
         public string Name { get; set; } = string.Empty;
+        public EntityId CountryId { get; set; } = EntityId.None;
         public EntityId RegionId { get; set; } = EntityId.None;
         public EntityId LeaderCharacterId { get; set; } = EntityId.None;
         public long Treasury { get; set; }
@@ -106,6 +269,7 @@ namespace Nindoryu.Domain.World
         {
             hasher.Write(Id);
             hasher.Write(Name);
+            hasher.Write(CountryId);
             hasher.Write(RegionId);
             hasher.Write(LeaderCharacterId);
             hasher.Write(Treasury);

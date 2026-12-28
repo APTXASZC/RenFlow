@@ -76,7 +76,7 @@ namespace Nindoryu.HeadlessRunner
 
         private static int RunTests(string configDir)
         {
-            Console.WriteLine("=== Nindoryu Headless Automated Test Suite (M0 + M1 + M2 + M3) ===");
+            Console.WriteLine("=== Nindoryu Headless Automated Test Suite (M0 + M1 + M2 + M3 + M4) ===");
             Console.WriteLine("Config Dir: " + configDir);
 
             Stopwatch totalSw = Stopwatch.StartNew();
@@ -96,6 +96,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M3-02 Clan Politics & Council", new M3ClanPoliticsTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M3-03 Village Depts & Economy", new M3VillageEconomyTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M3-04 Multi-View & Delegation", new M3MultiViewDelegationTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M4-01 World Map & Topology", new M4WorldMapTopologyTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

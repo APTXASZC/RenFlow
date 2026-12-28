@@ -1,11 +1,20 @@
 {
   "schemaVersion": 1,
   "defaultWorldName": "苍岚忍界",
+  "countryCount": 2,
   "regionCount": 6,
   "villageCount": 2,
   "clansPerVillage": 3,
   "initialMembersPerClan": 8,
   "initialHistoryYears": 0,
+  "countryNamePool": [
+    "岚之国",
+    "岩之国",
+    "潮之国",
+    "雷之国",
+    "炎之国",
+    "霜之国"
+  ],
   "clanNamePool": [
     "青木",
     "苍羽",

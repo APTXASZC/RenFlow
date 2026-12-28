@@ -236,6 +236,20 @@ namespace Nindoryu.Infrastructure.Persistence
                 .Set("rngState", rngObj);
 
             // Entities 按 EntityId 排序输出，确保存档 JSON 文本完全确定性
+            List<JsonValue> countryArr = new List<JsonValue>();
+            foreach (EntityId id in WorldState.SortedKeys(world.Countries))
+            {
+                CountryRecord co = world.Countries[id];
+                countryArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", co.Id.ToString())
+                    .Set("name", co.Name)
+                    .Set("capitalRegionId", co.CapitalRegionId.ToString())
+                    .Set("primaryVillageId", co.PrimaryVillageId.ToString())
+                    .Set("treasury", co.Treasury)
+                    .Set("prosperity", co.Prosperity)
+                    .Set("militaryPower", co.MilitaryPower)));
+            }
+
             List<JsonValue> regionArr = new List<JsonValue>();
             foreach (EntityId id in WorldState.SortedKeys(world.Regions))
             {
@@ -246,7 +260,30 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("terrain", r.Terrain.ToString())
                     .Set("civilianPopulation", r.CivilianPopulation)
                     .Set("security", r.Security)
-                    .Set("ownerVillageId", r.OwnerVillageId.ToString())));
+                    .Set("ownerVillageId", r.OwnerVillageId.ToString())
+                    .Set("countryId", r.CountryId.ToString())
+                    .Set("mapX", r.MapX)
+                    .Set("mapY", r.MapY)
+                    .Set("climate", r.Climate.ToString())
+                    .Set("primaryResource", r.PrimaryResource.ToString())
+                    .Set("resourceRichness", r.ResourceRichness)
+                    .Set("strategicValue", r.StrategicValue)
+                    .Set("trafficQuality", r.TrafficQuality)));
+            }
+
+            List<string> linkKeys = new List<string>(world.RegionLinks.Keys);
+            linkKeys.Sort(StringComparer.Ordinal);
+            List<JsonValue> regionLinkArr = new List<JsonValue>(linkKeys.Count);
+            for (int i = 0; i < linkKeys.Count; i++)
+            {
+                RegionLinkRecord lk = world.RegionLinks[linkKeys[i]];
+                regionLinkArr.Add(new JsonValue(new JsonObject()
+                    .Set("pairKey", lk.PairKey)
+                    .Set("regionAId", lk.RegionAId.ToString())
+                    .Set("regionBId", lk.RegionBId.ToString())
+                    .Set("distance", lk.Distance)
+                    .Set("roadTier", lk.RoadTier.ToString())
+                    .Set("isSeaRoute", lk.IsSeaRoute)));
             }
 
             List<JsonValue> villageArr = new List<JsonValue>();
@@ -287,6 +324,7 @@ namespace Nindoryu.Infrastructure.Persistence
                 villageArr.Add(new JsonValue(new JsonObject()
                     .Set("id", v.Id.ToString())
                     .Set("name", v.Name)
+                    .Set("countryId", v.CountryId.ToString())
                     .Set("regionId", v.RegionId.ToString())
                     .Set("leaderCharacterId", v.LeaderCharacterId.ToString())
                     .Set("treasury", v.Treasury)
@@ -533,7 +571,9 @@ namespace Nindoryu.Infrastructure.Persistence
             }
 
             JsonObject entitiesObj = new JsonObject()
+                .Set("countries", countryArr)
                 .Set("regions", regionArr)
+                .Set("regionLinks", regionLinkArr)
                 .Set("villages", villageArr)
                 .Set("clans", clanArr)
                 .Set("characters", charArr)
@@ -630,6 +670,25 @@ namespace Nindoryu.Infrastructure.Persistence
 
             JsonObject entitiesObj = bundle.Entities;
 
+            if (entitiesObj.TryGetValue("countries", out JsonValue countriesVal) && !countriesVal.IsNull)
+            {
+                foreach (JsonValue item in countriesVal.AsArray())
+                {
+                    JsonObject coObj = item.AsObject();
+                    CountryRecord co = new CountryRecord
+                    {
+                        Id = EntityId.Parse(coObj.GetRequiredString("id")),
+                        Name = coObj.GetRequiredString("name"),
+                        CapitalRegionId = EntityId.Parse(coObj.GetRequiredString("capitalRegionId")),
+                        PrimaryVillageId = EntityId.Parse(coObj.GetRequiredString("primaryVillageId")),
+                        Treasury = coObj.GetRequiredLong("treasury"),
+                        Prosperity = coObj.GetRequiredInt("prosperity"),
+                        MilitaryPower = coObj.GetRequiredInt("militaryPower")
+                    };
+                    world.Countries[co.Id] = co;
+                }
+            }
+
             foreach (JsonValue item in entitiesObj.GetRequiredArray("regions"))
             {
                 JsonObject rObj = item.AsObject();
@@ -640,9 +699,37 @@ namespace Nindoryu.Infrastructure.Persistence
                     Terrain = (TerrainType)Enum.Parse(typeof(TerrainType), rObj.GetRequiredString("terrain"), false),
                     CivilianPopulation = rObj.GetRequiredLong("civilianPopulation"),
                     Security = rObj.GetRequiredInt("security"),
-                    OwnerVillageId = EntityId.Parse(rObj.GetRequiredString("ownerVillageId"))
+                    OwnerVillageId = EntityId.Parse(rObj.GetRequiredString("ownerVillageId")),
+                    CountryId = rObj.TryGetValue("countryId", out JsonValue cidVal) && !cidVal.IsNull
+                        ? EntityId.Parse(cidVal.AsString())
+                        : EntityId.None,
+                    MapX = rObj.TryGetValue("mapX", out JsonValue mxVal) && !mxVal.IsNull ? mxVal.AsInt() : 0,
+                    MapY = rObj.TryGetValue("mapY", out JsonValue myVal) && !myVal.IsNull ? myVal.AsInt() : 0,
+                    Climate = ParseOptionalEnum(rObj, "climate", ClimateType.Temperate),
+                    PrimaryResource = ParseOptionalEnum(rObj, "primaryResource", ResourceKind.Grain),
+                    ResourceRichness = rObj.TryGetValue("resourceRichness", out JsonValue rrVal) && !rrVal.IsNull ? rrVal.AsInt() : 50,
+                    StrategicValue = rObj.TryGetValue("strategicValue", out JsonValue svVal) && !svVal.IsNull ? svVal.AsInt() : 50,
+                    TrafficQuality = rObj.TryGetValue("trafficQuality", out JsonValue tqVal) && !tqVal.IsNull ? tqVal.AsInt() : 50
                 };
                 world.Regions[r.Id] = r;
+            }
+
+            if (entitiesObj.TryGetValue("regionLinks", out JsonValue linksVal) && !linksVal.IsNull)
+            {
+                foreach (JsonValue item in linksVal.AsArray())
+                {
+                    JsonObject lkObj = item.AsObject();
+                    RegionLinkRecord lk = new RegionLinkRecord
+                    {
+                        PairKey = lkObj.GetRequiredString("pairKey"),
+                        RegionAId = EntityId.Parse(lkObj.GetRequiredString("regionAId")),
+                        RegionBId = EntityId.Parse(lkObj.GetRequiredString("regionBId")),
+                        Distance = lkObj.GetRequiredInt("distance"),
+                        RoadTier = ParseOptionalEnum(lkObj, "roadTier", RoadTier.Trail),
+                        IsSeaRoute = lkObj.TryGetValue("isSeaRoute", out JsonValue srVal) && !srVal.IsNull && srVal.AsBool()
+                    };
+                    world.RegionLinks[lk.PairKey] = lk;
+                }
             }
 
             foreach (JsonValue item in entitiesObj.GetRequiredArray("villages"))
@@ -652,6 +739,9 @@ namespace Nindoryu.Infrastructure.Persistence
                 {
                     Id = EntityId.Parse(vObj.GetRequiredString("id")),
                     Name = vObj.GetRequiredString("name"),
+                    CountryId = vObj.TryGetValue("countryId", out JsonValue vcidVal) && !vcidVal.IsNull
+                        ? EntityId.Parse(vcidVal.AsString())
+                        : EntityId.None,
                     RegionId = EntityId.Parse(vObj.GetRequiredString("regionId")),
                     LeaderCharacterId = EntityId.Parse(vObj.GetRequiredString("leaderCharacterId")),
                     Treasury = vObj.GetRequiredLong("treasury"),

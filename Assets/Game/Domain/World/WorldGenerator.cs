@@ -76,13 +76,28 @@ namespace Nindoryu.Domain.World
                 regionIds.Add(regionId);
             }
 
-            List<EntityId> villageIds = new List<EntityId>(config.VillageCount);
-            int clanNameCursor = 0;
+            List<EntityId> countryIds = new List<EntityId>(config.CountryCount);
+            for (int co = 0; co < config.CountryCount; co++)
+            {
+                EntityId countryId = world.IdGenerator.Next(EntityKind.Country);
+                string baseCountryName = config.CountryNamePool[co % config.CountryNamePool.Count];
+                string countryName = co < config.CountryNamePool.Count ? baseCountryName : baseCountryName + "-" + (co + 1);
+                world.Countries[countryId] = new CountryRecord
+                {
+                    Id = countryId,
+                    Name = countryName,
+                    Treasury = world.Rng.NextInt(25000, 60000),
+                    Prosperity = world.Rng.NextInt(50, 85),
+                    MilitaryPower = world.Rng.NextInt(50, 85)
+                };
+                countryIds.Add(countryId);
+            }
 
+            List<EntityId> villageIds = new List<EntityId>(config.VillageCount);
             for (int v = 0; v < config.VillageCount; v++)
             {
                 EntityId villageId = world.IdGenerator.Next(EntityKind.Village);
-                EntityId hostRegionId = regionIds[v];
+                EntityId ownerCountryId = countryIds[v % countryIds.Count];
                 string baseVillageName = config.VillageNamePool[v % config.VillageNamePool.Count];
                 string villageName = v < config.VillageNamePool.Count ? baseVillageName : baseVillageName + "-" + (v + 1);
 
@@ -90,7 +105,8 @@ namespace Nindoryu.Domain.World
                 {
                     Id = villageId,
                     Name = villageName,
-                    RegionId = hostRegionId,
+                    CountryId = ownerCountryId,
+                    RegionId = regionIds[v],
                     Treasury = world.Rng.NextInt(8000, 15000),
                     Security = world.Rng.NextInt(65, 90),
                     TaxRatePermille = balance.DefaultTaxRatePermille
@@ -98,9 +114,25 @@ namespace Nindoryu.Domain.World
                 village.EnsureDepartments();
 
                 world.Villages[villageId] = village;
-                world.Regions[hostRegionId].OwnerVillageId = villageId;
                 villageIds.Add(villageId);
 
+                CountryRecord ownerCountry = world.Countries[ownerCountryId];
+                if (!ownerCountry.PrimaryVillageId.IsValid)
+                {
+                    ownerCountry.PrimaryVillageId = villageId;
+                }
+            }
+
+            // 构建大地图坐标、气候、资源、Voronoi 疆域、单连通邻接图与主干道
+            WorldMapTopology.BuildConnectedTopology(world, regionIds, countryIds, villageIds);
+
+            int clanNameCursor = 0;
+            for (int v = 0; v < config.VillageCount; v++)
+            {
+                EntityId villageId = villageIds[v];
+                VillageRecord village = world.Villages[villageId];
+                EntityId hostRegionId = village.RegionId;
+                string villageName = village.Name;
                 EntityId firstClanLeaderOfVillage = EntityId.None;
 
                 for (int c = 0; c < config.ClansPerVillage; c++)
@@ -250,13 +282,6 @@ namespace Nindoryu.Domain.World
                 village.LeaderCharacterId = firstClanLeaderOfVillage;
             }
 
-            // 将其余未归属区域确定性分配给忍村作为外围辖区
-            for (int i = config.VillageCount; i < regionIds.Count; i++)
-            {
-                EntityId ownerVillage = villageIds[i % villageIds.Count];
-                world.Regions[regionIds[i]].OwnerVillageId = ownerVillage;
-            }
-
             // 初始化默认玩家档案：扮演第一个忍族的族长（兼个人参战上忍）
             List<EntityId> sortedClanIds = WorldState.SortedKeys(world.Clans);
             if (sortedClanIds.Count > 0)
@@ -271,7 +296,7 @@ namespace Nindoryu.Domain.World
 
             world.AddHistory(
                 "Founding",
-                world.WorldName + "纪元开启，共立" + world.Villages.Count + "座忍村、" + world.Clans.Count + "个忍族。",
+                world.WorldName + "纪元开启，共立" + world.Countries.Count + "国、" + world.Villages.Count + "座忍村、" + world.Clans.Count + "个忍族。",
                 world.WorldId,
                 world.PlayerProfile.ControlledCharacterId);
 

@@ -35,19 +35,37 @@ namespace Nindoryu.Infrastructure.Config
 
         public WorldGenerationConfig LoadWorldGenerationConfig()
         {
-            JsonObject root = ReadJsonObject("world_defaults.json");
+            return LoadWorldGenerationConfigFromFile("world_defaults.json");
+        }
+
+        public WorldGenerationConfig LoadMacroWorldGenerationConfig()
+        {
+            return LoadWorldGenerationConfigFromFile("world_macro.json");
+        }
+
+        private WorldGenerationConfig LoadWorldGenerationConfigFromFile(string fileName)
+        {
+            JsonObject root = ReadJsonObject(fileName);
             int schemaVersion = root.GetRequiredInt("schemaVersion");
-            EnsureSupportedVersion("world_defaults.json", schemaVersion);
+            EnsureSupportedVersion(fileName, schemaVersion);
+
+            int villageCount = root.GetRequiredInt("villageCount");
+            int countryCount = ReadOptionalInt(root, "countryCount", Math.Min(2, villageCount));
+            List<string> countryNamePool = root.TryGetValue("countryNamePool", out JsonValue cnVal) && !cnVal.IsNull
+                ? root.GetRequiredStringList("countryNamePool")
+                : new List<string> { "岚之国", "岩之国", "潮之国", "雷之国", "炎之国" };
 
             WorldGenerationConfig config = new WorldGenerationConfig
             {
                 SchemaVersion = schemaVersion,
                 DefaultWorldName = root.GetRequiredString("defaultWorldName"),
+                CountryCount = countryCount,
                 RegionCount = root.GetRequiredInt("regionCount"),
-                VillageCount = root.GetRequiredInt("villageCount"),
+                VillageCount = villageCount,
                 ClansPerVillage = root.GetRequiredInt("clansPerVillage"),
                 InitialMembersPerClan = root.GetRequiredInt("initialMembersPerClan"),
                 InitialHistoryYears = root.GetRequiredInt("initialHistoryYears"),
+                CountryNamePool = countryNamePool,
                 ClanNamePool = root.GetRequiredStringList("clanNamePool"),
                 VillageNamePool = root.GetRequiredStringList("villageNamePool"),
                 RegionNamePool = root.GetRequiredStringList("regionNamePool"),

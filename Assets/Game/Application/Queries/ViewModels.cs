@@ -8,6 +8,7 @@ using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
 using Nindoryu.Domain.Villages;
+using Nindoryu.Domain.World;
 
 namespace Nindoryu.Application.Queries
 {
@@ -430,6 +431,87 @@ namespace Nindoryu.Application.Queries
         public EntityId ManagedVillageId { get; set; }
         public int ActiveDelegationCount { get; set; }
         public IReadOnlyList<PermissionEntryDto> Permissions { get; set; } = new PermissionEntryDto[0];
+    }
+
+    /// <summary>
+    /// 只读国家摘要 DTO。
+    /// </summary>
+    public sealed class CountrySummaryDto
+    {
+        public EntityId CountryId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public EntityId CapitalRegionId { get; set; }
+        public string CapitalRegionName { get; set; } = string.Empty;
+        public EntityId PrimaryVillageId { get; set; }
+        public string PrimaryVillageName { get; set; } = string.Empty;
+        public long Treasury { get; set; }
+        public int Prosperity { get; set; }
+        public int MilitaryPower { get; set; }
+        public int RegionCount { get; set; }
+        public int VillageCount { get; set; }
+        public IReadOnlyList<EntityId> BorderRegionIds { get; set; } = new EntityId[0];
+        public IReadOnlyList<EntityId> NeighborCountryIds { get; set; } = new EntityId[0];
+    }
+
+    /// <summary>
+    /// 只读大地图区域节点 DTO。
+    /// </summary>
+    public sealed class RegionMapNodeDto
+    {
+        public EntityId RegionId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public int MapX { get; set; }
+        public int MapY { get; set; }
+        public TerrainType Terrain { get; set; }
+        public ClimateType Climate { get; set; }
+        public ResourceKind PrimaryResource { get; set; }
+        public int ResourceRichness { get; set; }
+        public int StrategicValue { get; set; }
+        public int TrafficQuality { get; set; }
+        public long CivilianPopulation { get; set; }
+        public int Security { get; set; }
+        public EntityId CountryId { get; set; }
+        public string CountryName { get; set; } = string.Empty;
+        public EntityId OwnerVillageId { get; set; }
+        public string OwnerVillageName { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 只读区域交通连接边 DTO。
+    /// </summary>
+    public sealed class RegionLinkDto
+    {
+        public string PairKey { get; set; } = string.Empty;
+        public EntityId RegionAId { get; set; }
+        public EntityId RegionBId { get; set; }
+        public int Distance { get; set; }
+        public RoadTier RoadTier { get; set; }
+        public bool IsSeaRoute { get; set; }
+    }
+
+    /// <summary>
+    /// 只读世界大地图拓扑快照 DTO。
+    /// </summary>
+    public sealed class WorldMapDto
+    {
+        public EntityId WorldId { get; set; }
+        public string WorldName { get; set; } = string.Empty;
+        public bool IsConnected { get; set; }
+        public IReadOnlyList<CountrySummaryDto> Countries { get; set; } = new CountrySummaryDto[0];
+        public IReadOnlyList<RegionMapNodeDto> Regions { get; set; } = new RegionMapNodeDto[0];
+        public IReadOnlyList<RegionLinkDto> Links { get; set; } = new RegionLinkDto[0];
+    }
+
+    /// <summary>
+    /// 只读跨区域行军/旅行路线 DTO。
+    /// </summary>
+    public sealed class WorldRouteDto
+    {
+        public bool IsReachable { get; set; }
+        public IReadOnlyList<EntityId> RegionPath { get; set; } = new EntityId[0];
+        public int TotalTravelCost { get; set; }
+        public int EstimatedTravelDays { get; set; }
+        public bool CrossesNationalBorder { get; set; }
     }
 
     /// <summary>
