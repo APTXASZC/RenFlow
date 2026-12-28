@@ -290,6 +290,7 @@ namespace Nindoryu.Domain.Characters
             ch.TrainingQueue.Clear();
             world.Index.OnCharacterDied(charId);
             VillageEconomySystem.ClearCharacterFromDepartmentHeads(world, charId);
+            DelegationSystem.ClearDeadDelegate(world, charId, eventBus);
 
             ch.AddBiography(world.CurrentDay, "Death", "享年 " + ageYears + " 岁，因【" + reason + "】辞世。", ch.ClanId);
             world.AddHistory("Death", ch.Name + " 享年 " + ageYears + " 岁，因【" + reason + "】辞世。", ch.Id, ch.ClanId);

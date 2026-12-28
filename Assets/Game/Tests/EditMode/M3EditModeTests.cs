@@ -61,5 +61,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void VillageEconomy_DeadDepartmentHead_ClearedOnDeathAndValidatesIntegrity() => _specs.VillageEconomy_DeadDepartmentHead_ClearedOnDeathAndValidatesIntegrity();
         [Test] public void VillageEconomy_MultiMonthSimulation_SaveLoadRoundtrip_MatchesContinuousHash() => _specs.VillageEconomy_MultiMonthSimulation_SaveLoadRoundtrip_MatchesContinuousHash();
     }
+
+    public sealed class M3MultiViewDelegationEditModeTests
+    {
+        private M3MultiViewDelegationTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M3MultiViewDelegationTests(configDir);
+        }
+
+        [Test] public void MultiView_SeamlessSwitching_BetweenPersonalClanVillageAndObserver_EnforcesPermissions() => _specs.MultiView_SeamlessSwitching_BetweenPersonalClanVillageAndObserver_EnforcesPermissions();
+        [Test] public void Delegation_AssignAndReclaim_EnforcesOwnership_AndAutoReclaimsOnDelegateDeath() => _specs.Delegation_AssignAndReclaim_EnforcesOwnership_AndAutoReclaimsOnDelegateDeath();
+        [Test] public void NpcDelegate_ClanSteward_AutonomouslyTrainsDispatchesAndSkimsWhenSelfish() => _specs.NpcDelegate_ClanSteward_AutonomouslyTrainsDispatchesAndSkimsWhenSelfish();
+        [Test] public void NpcDelegate_VillageRegent_AutonomouslyAdjustsTaxFillsVacantHeadsAndUpgrades() => _specs.NpcDelegate_VillageRegent_AutonomouslyAdjustsTaxFillsVacantHeadsAndUpgrades();
+        [Test] public void SwitchControlledCharacter_TransfersPersonalControlToHeir_AndUpdatesPlayerDashboardDto() => _specs.SwitchControlledCharacter_TransfersPersonalControlToHeir_AndUpdatesPlayerDashboardDto();
+        [Test] public void M3DynastyPlaythrough_FiveYears_ExercisesBloodlinePoliticsVillageDelegationAndExactReloadHash() => _specs.M3DynastyPlaythrough_FiveYears_ExercisesBloodlinePoliticsVillageDelegationAndExactReloadHash();
+    }
 }
 #endif

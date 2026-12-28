@@ -188,6 +188,9 @@ namespace Nindoryu.Application.Coordinators
             Commands.RegisterHandler(new AppointDepartmentHeadHandler(EventBus));
             Commands.RegisterHandler(new SetVillageTaxRateHandler(() => BalanceConfig, EventBus));
             Commands.RegisterHandler(new UpgradeVillageDepartmentHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new DelegatePermissionHandler(EventBus));
+            Commands.RegisterHandler(new ReclaimDelegatedPermissionHandler(EventBus));
+            Commands.RegisterHandler(new SwitchControlledCharacterHandler(EventBus));
         }
 
         private void BindWorld(WorldState world)

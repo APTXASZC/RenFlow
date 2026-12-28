@@ -137,6 +137,12 @@
 | `VillageRecord` 扩展 | `TaxRatePermille`、`ResearchPoints`、`IntelligencePoints`、`Departments`、`MonthlyLedger` | 角色死亡/迁离时自动清空部长占位并由 `WorldIndex.ValidateIntegrity` 校验 |
 | `AppointDepartmentHeadCommand` / `SetVillageTaxRateCommand` / `UpgradeVillageDepartmentCommand` | 忍村治理受控命令 | 按部门与职能细分校验 `VillageAdministration`/`VillageEconomy`/`VillageMilitary` 或 `VillageFull` |
 
+### 2.10 多视角切换与 NPC 委任托管模型（M3-04）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `DelegationSystem` | `DelegatePermission`、`ReclaimDelegatedPermission`、`ClearDeadDelegate`、`SwitchControlledCharacter`、`ProcessMonthlyDelegatedGovernance` | 复用 `PlayerProfile.Permissions` 中的 `IsDelegatedToNpc`/`DelegateCharacterId`（单一事实来源）；受托人按性格驱动族务/村务托管，辞世时自动回收 |
+| `DelegatePermissionCommand` / `ReclaimDelegatedPermissionCommand` / `SwitchControlledCharacterCommand` | 权限委任、收回与主控切换命令 | 仅限受控忍族成员/在世子女/继承人间切换主控；严禁委任 `PersonalControl` 或代管玩家主控角色队列 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |
@@ -179,6 +185,7 @@
 | `WorldQueryService.GetClanBloodlineArchive(EntityId)` | 返回 `ClanBloodlineArchiveDto`（创族血统、在世/已故人数、觉醒人数、最大世代与 `BloodlineCountDto` 分布） |
 | `WorldQueryService.GetClanPolitics(EntityId)` | 返回 `ClanPoliticsDto`（继承法、稳定度、政变风险标志、在世长老列表及 `ClanFactionSummaryDto` 派系分布） |
 | `WorldQueryService.GetVillageDashboard(EntityId, maxLedgerMonths)` | 返回 `VillageDashboardDto`（五部门状态、科研训练加成、在世居民数及倒序近期收支账本） |
+| `WorldQueryService.GetPlayerDashboard()` | 返回 `PlayerDashboardDto`（当前视角、主控角色、各视角权限可达性、托管计数与 `PermissionEntryDto` 列表） |
 
 ## 5. 存档信封协议（`SaveManifest`）
 

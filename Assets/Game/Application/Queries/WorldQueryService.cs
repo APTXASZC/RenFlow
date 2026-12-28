@@ -8,6 +8,7 @@ using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
+using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
 using Nindoryu.Domain.Villages;
 using Nindoryu.Domain.World;
@@ -708,6 +709,54 @@ namespace Nindoryu.Application.Queries
                 FacilityTrainingBonus = VillageEconomySystem.GetVillageFacilityTrainingBonus(_world, village.Id, _balance),
                 Departments = depts.AsReadOnly(),
                 RecentLedger = recentLedger.AsReadOnly()
+            };
+        }
+
+        public PlayerDashboardDto GetPlayerDashboard()
+        {
+            PlayerProfile profile = _world.PlayerProfile;
+            List<PermissionEntryDto> permissions = new List<PermissionEntryDto>(profile.Permissions.Count);
+            EntityId managedClanId = EntityId.None;
+            EntityId managedVillageId = EntityId.None;
+            int activeDelegations = 0;
+
+            for (int i = 0; i < profile.Permissions.Count; i++)
+            {
+                ManagementPermission p = profile.Permissions[i];
+                if (p.IsDelegatedToNpc) activeDelegations++;
+                if (!managedClanId.IsValid && p.Scope == PermissionScope.ClanManagement)
+                {
+                    managedClanId = p.TargetEntityId;
+                }
+                if (!managedVillageId.IsValid &&
+                    (p.Scope == PermissionScope.VillageAdministration || p.Scope == PermissionScope.VillageFull))
+                {
+                    managedVillageId = p.TargetEntityId;
+                }
+
+                permissions.Add(new PermissionEntryDto
+                {
+                    TargetEntityId = p.TargetEntityId,
+                    Scope = p.Scope,
+                    IsDelegatedToNpc = p.IsDelegatedToNpc,
+                    DelegateCharacterId = p.DelegateCharacterId,
+                    DelegateName = ResolveCharacterName(p.DelegateCharacterId)
+                });
+            }
+
+            return new PlayerDashboardDto
+            {
+                CurrentViewMode = profile.CurrentViewMode,
+                ControlledCharacterId = profile.ControlledCharacterId,
+                ControlledCharacterName = ResolveCharacterName(profile.ControlledCharacterId),
+                SelectedEntityId = profile.SelectedEntityId,
+                CanAccessPersonalView = profile.ControlledCharacterId.IsValid,
+                CanAccessClanView = managedClanId.IsValid,
+                ManagedClanId = managedClanId,
+                CanAccessVillageView = managedVillageId.IsValid,
+                ManagedVillageId = managedVillageId,
+                ActiveDelegationCount = activeDelegations,
+                Permissions = permissions.AsReadOnly()
             };
         }
 

@@ -5,6 +5,7 @@ using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
+using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
 using Nindoryu.Domain.Villages;
 
@@ -399,6 +400,36 @@ namespace Nindoryu.Application.Queries
         public double FacilityTrainingBonus { get; set; }
         public IReadOnlyList<VillageDepartmentDto> Departments { get; set; } = new VillageDepartmentDto[0];
         public IReadOnlyList<VillageLedgerEntryDto> RecentLedger { get; set; } = new VillageLedgerEntryDto[0];
+    }
+
+    /// <summary>
+    /// 只读玩家管理权限条目 DTO。
+    /// </summary>
+    public sealed class PermissionEntryDto
+    {
+        public EntityId TargetEntityId { get; set; }
+        public PermissionScope Scope { get; set; }
+        public bool IsDelegatedToNpc { get; set; }
+        public EntityId DelegateCharacterId { get; set; }
+        public string DelegateName { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 只读玩家多视角与托管仪表盘 DTO。
+    /// </summary>
+    public sealed class PlayerDashboardDto
+    {
+        public PlayerViewMode CurrentViewMode { get; set; }
+        public EntityId ControlledCharacterId { get; set; }
+        public string ControlledCharacterName { get; set; } = string.Empty;
+        public EntityId SelectedEntityId { get; set; }
+        public bool CanAccessPersonalView { get; set; }
+        public bool CanAccessClanView { get; set; }
+        public EntityId ManagedClanId { get; set; }
+        public bool CanAccessVillageView { get; set; }
+        public EntityId ManagedVillageId { get; set; }
+        public int ActiveDelegationCount { get; set; }
+        public IReadOnlyList<PermissionEntryDto> Permissions { get; set; } = new PermissionEntryDto[0];
     }
 
     /// <summary>

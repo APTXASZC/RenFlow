@@ -58,11 +58,19 @@ namespace Nindoryu.HeadlessRunner
                 return RunMvpPlaythrough(configDir, repoRoot, years, seed);
             }
 
+            if (HasFlag(args, "--dynasty-playthrough"))
+            {
+                int years = ParseIntOption(args, "--years", 5);
+                int seed = ParseIntOption(args, "--seed", 20261228);
+                return RunDynastyPlaythrough(configDir, repoRoot, years, seed);
+            }
+
             Console.WriteLine("Usage:");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --test");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --simulate [--seed 20261228] [--days 360] [--save-dir <dir>]");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --battle-sim [--count 1000] [--seed 20260401]");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --mvp-playthrough [--years 2] [--seed 20261228]");
+            Console.WriteLine("  Nindoryu.HeadlessRunner.exe --dynasty-playthrough [--years 5] [--seed 20261228]");
             return 2;
         }
 
@@ -87,6 +95,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M3-01 Bloodline & Lineage", new M3BloodlineAndLineageTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M3-02 Clan Politics & Council", new M3ClanPoliticsTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M3-03 Village Depts & Economy", new M3VillageEconomyTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M3-04 Multi-View & Delegation", new M3MultiViewDelegationTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 
@@ -215,6 +224,48 @@ namespace Nindoryu.HeadlessRunner
                 Console.WriteLine("World Stats:   History=" + report.WorldHistoryCount +
                                   ", Relationships=" + report.WorldRelationshipCount +
                                   ", IntegrityErrors=" + report.IntegrityErrorCount);
+                Console.WriteLine("MidReload:     " + (report.MidRunSaveReloadMatched ? "OK (100% IDENTICAL)" : "MISMATCH!"));
+                Console.WriteLine("FinalHash:     " + report.FinalStateHash);
+
+                return (report.IntegrityErrorCount == 0 && report.MidRunSaveReloadMatched) ? 0 : 1;
+            }
+            finally
+            {
+                if (Directory.Exists(tempSaveDir))
+                {
+                    try { Directory.Delete(tempSaveDir, true); } catch { }
+                }
+            }
+        }
+
+        private static int RunDynastyPlaythrough(string configDir, string repoRoot, int years, int seed)
+        {
+            Console.WriteLine("=== Nindoryu M3 Multi-Year Dynasty Playthrough ===");
+            Console.WriteLine("Years: " + years + ", Seed: " + seed);
+
+            string tempSaveDir = Path.Combine(repoRoot, "TestArtifacts", "DynastySaves_" + seed);
+            try
+            {
+                DynastyPlaythroughService service = new DynastyPlaythroughService();
+                DynastyPlaythroughReport report = service.RunDynastyPlaythrough(
+                    new JsonConfigProvider(configDir),
+                    new FileSaveStorage(tempSaveDir),
+                    seed,
+                    years,
+                    verifyMidSaveReload: true);
+
+                Console.WriteLine("FinalDate:     " + report.FinalDate + " (Days=" + report.DaysSimulated + ")");
+                Console.WriteLine("Elapsed:       " + report.ElapsedMs + " ms");
+                Console.WriteLine("HeroSwitch:    " + report.InitialHeroId + " -> " + report.FinalHeroId +
+                                  ", MaxGen=" + report.GenerationsReached);
+                Console.WriteLine("Lifecycle:     Born=" + report.OffspringBorn + ", Deaths=" + report.DeathsRecorded);
+                Console.WriteLine("Governance:    Council=" + report.CouncilMeetingsHeld +
+                                  ", Upgrades=" + report.VillageUpgradesCompleted +
+                                  ", DelegatedActions=" + report.DelegatedActionsExecuted +
+                                  ", LedgerMonths=" + report.VillageLedgerMonthsRecorded);
+                Console.WriteLine("Economy:       ClanWealth=" + report.ClanEndWealth +
+                                  ", VillageTreasury=" + report.VillageEndTreasury);
+                Console.WriteLine("IntegrityErr:  " + report.IntegrityErrorCount);
                 Console.WriteLine("MidReload:     " + (report.MidRunSaveReloadMatched ? "OK (100% IDENTICAL)" : "MISMATCH!"));
                 Console.WriteLine("FinalHash:     " + report.FinalStateHash);
 

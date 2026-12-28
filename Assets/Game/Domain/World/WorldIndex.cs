@@ -3,6 +3,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
+using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
 
 namespace Nindoryu.Domain.World
@@ -335,6 +336,16 @@ namespace Nindoryu.Domain.World
                 !world.Characters.ContainsKey(world.PlayerProfile.ControlledCharacterId))
             {
                 errors.Add("PlayerProfile references missing ControlledCharacterId " + world.PlayerProfile.ControlledCharacterId);
+            }
+
+            for (int i = 0; i < world.PlayerProfile.Permissions.Count; i++)
+            {
+                ManagementPermission perm = world.PlayerProfile.Permissions[i];
+                if (perm.DelegateCharacterId.IsValid && !world.Characters.ContainsKey(perm.DelegateCharacterId))
+                {
+                    errors.Add("PlayerProfile permission " + perm.TargetEntityId + "/" + perm.Scope +
+                               " references missing DelegateCharacterId " + perm.DelegateCharacterId);
+                }
             }
 
             foreach (MissionRecord mission in world.Missions.Values)

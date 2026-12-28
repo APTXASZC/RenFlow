@@ -430,4 +430,87 @@ namespace Nindoryu.Domain.World
             UnpaidSalariesCount = unpaidSalariesCount;
         }
     }
+
+    public sealed class PermissionDelegatedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId TargetEntityId { get; }
+        public PermissionScope Scope { get; }
+        public EntityId DelegateCharacterId { get; }
+
+        public PermissionDelegatedEvent(
+            long occurredDay,
+            EntityId targetEntityId,
+            PermissionScope scope,
+            EntityId delegateCharacterId)
+        {
+            OccurredDay = occurredDay;
+            TargetEntityId = targetEntityId;
+            Scope = scope;
+            DelegateCharacterId = delegateCharacterId;
+        }
+    }
+
+    public sealed class PermissionReclaimedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId TargetEntityId { get; }
+        public PermissionScope Scope { get; }
+        public EntityId PreviousDelegateId { get; }
+        public string Reason { get; }
+
+        public PermissionReclaimedEvent(
+            long occurredDay,
+            EntityId targetEntityId,
+            PermissionScope scope,
+            EntityId previousDelegateId,
+            string reason)
+        {
+            OccurredDay = occurredDay;
+            TargetEntityId = targetEntityId;
+            Scope = scope;
+            PreviousDelegateId = previousDelegateId;
+            Reason = reason ?? string.Empty;
+        }
+    }
+
+    public sealed class DelegatedActionExecutedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId DelegateCharacterId { get; }
+        public EntityId TargetEntityId { get; }
+        public PermissionScope Scope { get; }
+        public string ActionSummary { get; }
+
+        public DelegatedActionExecutedEvent(
+            long occurredDay,
+            EntityId delegateCharacterId,
+            EntityId targetEntityId,
+            PermissionScope scope,
+            string actionSummary)
+        {
+            OccurredDay = occurredDay;
+            DelegateCharacterId = delegateCharacterId;
+            TargetEntityId = targetEntityId;
+            Scope = scope;
+            ActionSummary = actionSummary ?? string.Empty;
+        }
+    }
+
+    public sealed class ControlledCharacterSwitchedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId PreviousCharacterId { get; }
+        public EntityId NewCharacterId { get; }
+
+        public ControlledCharacterSwitchedEvent(
+            long occurredDay,
+            EntityId previousCharacterId,
+            EntityId newCharacterId)
+        {
+            OccurredDay = occurredDay;
+            PreviousCharacterId = previousCharacterId;
+            NewCharacterId = newCharacterId;
+        }
+    }
 }

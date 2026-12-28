@@ -11,6 +11,7 @@ using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
+using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Villages;
 
 namespace Nindoryu.Domain.World
@@ -196,6 +197,7 @@ namespace Nindoryu.Domain.World
             }
 
             ClanPoliticsSystem.ProcessMonthlyClanPolitics(_world, date, _balance, _eventBus);
+            DelegationSystem.ProcessMonthlyDelegatedGovernance(_world, date, _balance, _missionCatalog, _eventBus);
 
             _eventBus.Publish(new MonthAdvancedEvent(date));
         }
