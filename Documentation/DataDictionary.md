@@ -177,6 +177,17 @@
 | `events.json` 秘境事件链 | `evt_ancient_ruin_discovered` → `evt_ruin_scroll_vault` | 古老秘境残碑与古卷石室双段串联交互事件 |
 | `WorldQueryService` 扩展 | `GetOrganizations()` / `GetBountyBoard()` | 返回只读 `RogueOrganizationDto`、`BountyBoardEntryDto` 并在 `CharacterSheetDto` 中暴露叛忍与组织字段 |
 
+### 2.15 忍术/血统扩充与通灵契约模型（M5-02）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `summons.json` / `SummonConfig` / `SummonCatalog` | `SummonId`、`Name`、`Element`、`Rank`、`DurationTurns`、6 维属性、`RequiredMind`/`RequiredChakraControl`、`ContractFee`、`SkillIds` | 五属性 5 种原创通灵兽契约配置，按 `SummonId` 升序索引 |
+| `SkillConfig` / `SkillEffectConfig` 扩展 | `SkillEffectKind.Summon`、`SummonId`、`RequiredBloodlineId`、`RequiresSummonContract` | 支持血继秘术（觉醒门禁）与通灵召唤术（契约门禁），`skills_base.json` 扩充至 **25** 项（含 5 个 A 级、2 个 S 级禁术/奥义、4 个血继秘术与通灵召唤术） |
+| `bloodlines.json` 扩充 | 5 → **8** 种血统 | 新增 `bl_frost_tide`（冰澜）、`bl_earth_bastion`（磐石）、`bl_thunder_emperor`（鸣雷），完整覆盖五属性 |
+| `CharacterRecord.SummonContractId` | `string` | 记录角色当前缔结的通灵契约 ID，已纳入哈希与存档（可选字段兼容旧档） |
+| `BattleUnit` 通灵运行时扩展 | `SummonContractId`、`IsSummon`、`OwnerUnitId`、`RemainingSummonTurns` | 纯 C# SRPG 战棋支持召唤入场、CT 参战、回合到期退场、禁止套娃召唤与召唤者阵亡同步退场 |
+| `SignSummonContractCommand` / `LearnNinjaSkillCommand` | 签约与学技受控命令 | 签约扣费守恒并自动传授 `sk_summon_contract_beast`；学技严格执行属性/血统觉醒/契约三重门禁 |
+| `WorldQueryService` 扩展 | `GetSummonCatalogSummary()` / `GetLearnableSkills(EntityId)` | 返回 `SummonEntryDto` 与 `LearnableSkillDto`，`CharacterSheetDto` 增加 `SummonContractId`/`SummonContractName` |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |

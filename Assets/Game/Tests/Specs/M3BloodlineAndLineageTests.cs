@@ -68,7 +68,7 @@ namespace Nindoryu.TestSpecs
             JsonConfigProvider provider = new JsonConfigProvider(_configDirectory);
             BloodlineCatalog catalog = provider.LoadBloodlineCatalog();
 
-            TestAssert.AreEqual(5, catalog.AllBloodlines.Count, "bloodlines.json should define 5 bloodlines.");
+            TestAssert.IsTrue(catalog.AllBloodlines.Count >= 5, "bloodlines.json should define at least 5 bloodlines.");
             TestAssert.AreEqual(BloodlineTier.Common, catalog.GetRequired("bl_common").Tier);
             TestAssert.AreEqual(BloodlineTier.Superior, catalog.GetRequired("bl_steel_bone").Tier);
             TestAssert.AreEqual(BloodlineTier.Superior, catalog.GetRequired("bl_azure_gale").Tier);

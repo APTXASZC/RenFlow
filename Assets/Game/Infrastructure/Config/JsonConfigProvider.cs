@@ -414,7 +414,8 @@ namespace Nindoryu.Infrastructure.Config
                         TriggerChance = ReadOptionalDouble(eObj, "triggerChance", 1.0),
                         DurationTurns = ReadOptionalInt(eObj, "durationTurns", 0),
                         Magnitude = ReadOptionalInt(eObj, "magnitude", 0),
-                        TargetTerrain = ReadOptionalEnum(eObj, "targetTerrain", TerrainType.Plain)
+                        TargetTerrain = ReadOptionalEnum(eObj, "targetTerrain", TerrainType.Plain),
+                        SummonId = eObj.GetOptionalString("summonId", string.Empty)
                     });
                 }
 
@@ -438,11 +439,57 @@ namespace Nindoryu.Infrastructure.Config
                     RequiredBody = ReadOptionalInt(sObj, "requiredBody", 0),
                     RequiredMind = ReadOptionalInt(sObj, "requiredMind", 0),
                     RequiredChakraControl = ReadOptionalInt(sObj, "requiredChakraControl", 0),
+                    RequiredBloodlineId = sObj.GetOptionalString("requiredBloodlineId", string.Empty),
+                    RequiresSummonContract = ReadOptionalBool(sObj, "requiresSummonContract", false),
                     Effects = effects
                 });
             }
 
             return new SkillCatalog(schemaVersion, skills);
+        }
+
+        public SummonCatalog LoadSummonCatalog()
+        {
+            JsonObject root = ReadJsonObject("summons.json");
+            int schemaVersion = root.GetRequiredInt("schemaVersion");
+            EnsureSupportedVersion("summons.json", schemaVersion);
+
+            List<JsonValue> nodes = root.GetRequiredArray("summons");
+            List<SummonConfig> summons = new List<SummonConfig>(nodes.Count);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                JsonObject obj = nodes[i].AsObject();
+                List<string> skillIds = new List<string>();
+                if (obj.TryGetValue("skillIds", out JsonValue skillArrVal) && !skillArrVal.IsNull)
+                {
+                    foreach (JsonValue sv in skillArrVal.AsArray())
+                    {
+                        skillIds.Add(sv.AsString());
+                    }
+                }
+
+                summons.Add(new SummonConfig
+                {
+                    SummonId = obj.GetRequiredString("summonId"),
+                    Name = obj.GetRequiredString("name"),
+                    Description = obj.GetOptionalString("description", string.Empty),
+                    Element = ParseEnum<ChakraElement>(obj.GetRequiredString("element")),
+                    Rank = ParseEnum<SkillRank>(obj.GetRequiredString("rank")),
+                    DurationTurns = obj.GetRequiredInt("durationTurns"),
+                    Body = obj.GetRequiredInt("body"),
+                    Agility = obj.GetRequiredInt("agility"),
+                    Mind = obj.GetRequiredInt("mind"),
+                    Perception = obj.GetRequiredInt("perception"),
+                    ChakraPool = obj.GetRequiredInt("chakraPool"),
+                    ChakraControl = obj.GetRequiredInt("chakraControl"),
+                    RequiredMind = ReadOptionalInt(obj, "requiredMind", 0),
+                    RequiredChakraControl = ReadOptionalInt(obj, "requiredChakraControl", 0),
+                    ContractFee = ReadOptionalLong(obj, "contractFee", 0L),
+                    SkillIds = skillIds
+                });
+            }
+
+            return new SummonCatalog(schemaVersion, summons);
         }
 
         private static List<int> ReadRequiredIntList(JsonObject root, string key)

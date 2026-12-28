@@ -639,4 +639,20 @@ namespace Nindoryu.Domain.World
             WealthGained = wealthGained;
         }
     }
+
+    public sealed class SummonContractSignedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId CharacterId { get; }
+        public string SummonId { get; }
+        public long FeePaid { get; }
+
+        public SummonContractSignedEvent(long occurredDay, EntityId characterId, string summonId, long feePaid)
+        {
+            OccurredDay = occurredDay;
+            CharacterId = characterId;
+            SummonId = summonId ?? string.Empty;
+            FeePaid = feePaid;
+        }
+    }
 }

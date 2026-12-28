@@ -198,7 +198,8 @@ namespace Nindoryu.Domain.Missions
             EntityId missionId,
             GlobalBalanceConfig balance,
             SkillCatalog skills,
-            TerrainCatalog terrains)
+            TerrainCatalog terrains,
+            SummonCatalog summons = null)
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
             if (balance == null) throw new ArgumentNullException(nameof(balance));
@@ -289,7 +290,7 @@ namespace Nindoryu.Domain.Missions
                 placements.Add(new BattleUnitPlacement(enemy, BattleTeam.Enemy, ePos));
             }
 
-            return new BattleEngine(grid, placements, mission.BattleSeed ^ 0x1F2E3D4C, balance, skills, terrains);
+            return new BattleEngine(grid, placements, mission.BattleSeed ^ 0x1F2E3D4C, balance, skills, terrains, summons);
         }
 
         public static void SettleMissionBattleOutcome(

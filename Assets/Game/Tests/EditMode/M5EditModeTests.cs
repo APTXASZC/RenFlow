@@ -23,5 +23,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void RogueAndBountyQueries_AndSecretRealmEventChain_WorkEndToEnd() => _specs.RogueAndBountyQueries_AndSecretRealmEventChain_WorkEndToEnd();
         [Test] public void RogueAndRealm_SaveLoadRoundtrip_PreservesDeterministicHash() => _specs.RogueAndRealm_SaveLoadRoundtrip_PreservesDeterministicHash();
     }
+
+    public sealed class M5ContentAndSummonEditModeTests
+    {
+        private M5ContentAndSummonTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M5ContentAndSummonTests(configDir);
+        }
+
+        [Test] public void ContentCatalogs_LoadExpandedSkillsBloodlinesAndSummons_AndValidateAll() => _specs.ContentCatalogs_LoadExpandedSkillsBloodlinesAndSummons_AndValidateAll();
+        [Test] public void BloodlineSecretArts_EnforceAwakenedBloodlineGate_AndLearnThroughCommand() => _specs.BloodlineSecretArts_EnforceAwakenedBloodlineGate_AndLearnThroughCommand();
+        [Test] public void SignSummonContractCommand_ValidatesPrerequisitesFee_AndAutoTeachesSummonSkill() => _specs.SignSummonContractCommand_ValidatesPrerequisitesFee_AndAutoTeachesSummonSkill();
+        [Test] public void BattleEngine_SummonContractBeast_SpawnsActsExpiresAndDismissesOnOwnerDefeat() => _specs.BattleEngine_SummonContractBeast_SpawnsActsExpiresAndDismissesOnOwnerDefeat();
+        [Test] public void BattleEngine_HighTierSkillsAndSummon_Preserve100PercentDeterministicBattleHash() => _specs.BattleEngine_HighTierSkillsAndSummon_Preserve100PercentDeterministicBattleHash();
+        [Test] public void SummonContractAndHighTierSkills_SaveLoadRoundtrip_PreservesDeterministicHash() => _specs.SummonContractAndHighTierSkills_SaveLoadRoundtrip_PreservesDeterministicHash();
+    }
 }
 #endif

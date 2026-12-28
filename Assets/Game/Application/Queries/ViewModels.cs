@@ -117,6 +117,8 @@ namespace Nindoryu.Application.Queries
         public string OrganizationName { get; set; } = string.Empty;
         public bool IsRogue { get; set; }
         public long Bounty { get; set; }
+        public string SummonContractId { get; set; } = string.Empty;
+        public string SummonContractName { get; set; } = string.Empty;
 
         public int Body { get; set; }
         public int Agility { get; set; }
@@ -399,6 +401,8 @@ namespace Nindoryu.Application.Queries
         public string OrganizationName { get; set; } = string.Empty;
         public bool IsRogue { get; set; }
         public long Bounty { get; set; }
+        public string SummonContractId { get; set; } = string.Empty;
+        public string SummonContractName { get; set; } = string.Empty;
         public EntityId LeaderCharacterId { get; set; }
         public string LeaderName { get; set; } = string.Empty;
         public long Treasury { get; set; }
@@ -633,6 +637,38 @@ namespace Nindoryu.Application.Queries
         public string OrganizationName { get; set; } = string.Empty;
         public EntityId CurrentRegionId { get; set; }
         public string CurrentRegionName { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 只读通灵契约目录条目 DTO。
+    /// </summary>
+    public sealed class SummonEntryDto
+    {
+        public string SummonId { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public ChakraElement Element { get; set; }
+        public SkillRank Rank { get; set; }
+        public int DurationTurns { get; set; }
+        public int RequiredMind { get; set; }
+        public int RequiredChakraControl { get; set; }
+        public long ContractFee { get; set; }
+        public IReadOnlyList<string> SkillIds { get; set; } = new string[0];
+    }
+
+    /// <summary>
+    /// 只读可学习技能预览 DTO。
+    /// </summary>
+    public sealed class LearnableSkillDto
+    {
+        public string SkillId { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public SkillRank Rank { get; set; }
+        public SkillType SkillType { get; set; }
+        public ChakraElement Element { get; set; }
+        public string RequiredBloodlineId { get; set; } = string.Empty;
+        public bool RequiresSummonContract { get; set; }
+        public bool CanLearn { get; set; }
     }
 
     /// <summary>

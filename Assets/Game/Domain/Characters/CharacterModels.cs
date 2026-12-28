@@ -97,6 +97,7 @@ namespace Nindoryu.Domain.Characters
         public EntityId OrganizationId { get; set; } = EntityId.None;
         public bool IsRogue { get; set; }
         public long Bounty { get; set; }
+        public string SummonContractId { get; set; } = string.Empty;
 
         public EntityId FatherId { get; set; } = EntityId.None;
         public EntityId MotherId { get; set; } = EntityId.None;
@@ -147,6 +148,7 @@ namespace Nindoryu.Domain.Characters
             hasher.Write(OrganizationId);
             hasher.Write(IsRogue);
             hasher.Write(Bounty);
+            hasher.Write(SummonContractId ?? string.Empty);
             hasher.Write(FatherId);
             hasher.Write(MotherId);
             hasher.Write(DeathDay);

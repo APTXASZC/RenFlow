@@ -51,6 +51,22 @@ namespace Nindoryu.Domain.NinjaArts
         }
     }
 
+    public sealed class SummonRequestRecord
+    {
+        public string SummonId { get; }
+        public EntityId SourceActorId { get; }
+        public string SkillId { get; }
+        public int DurationTurns { get; }
+
+        public SummonRequestRecord(string summonId, EntityId sourceActorId, string skillId, int durationTurns)
+        {
+            SummonId = summonId ?? string.Empty;
+            SourceActorId = sourceActorId;
+            SkillId = skillId ?? string.Empty;
+            DurationTurns = durationTurns;
+        }
+    }
+
     public sealed class SkillExecutionResult
     {
         public bool Success { get; set; }
@@ -59,6 +75,7 @@ namespace Nindoryu.Domain.NinjaArts
         public bool BrokeStealth { get; set; }
         public List<TargetSkillOutcome> Outcomes { get; } = new List<TargetSkillOutcome>();
         public List<TerrainMutationRecord> TerrainMutations { get; } = new List<TerrainMutationRecord>();
+        public List<SummonRequestRecord> SummonRequests { get; } = new List<SummonRequestRecord>();
 
         public static SkillExecutionResult Fail(string reason)
         {
@@ -122,6 +139,7 @@ namespace Nindoryu.Domain.NinjaArts
 
             IReadOnlyList<CombatActorState> targets = request.Targets ?? new CombatActorState[0];
             bool recordedTerrainMutations = false;
+            bool recordedSummonRequests = false;
 
             for (int t = 0; t < targets.Count; t++)
             {
@@ -279,6 +297,16 @@ namespace Nindoryu.Domain.NinjaArts
                             }
                             break;
                         }
+
+                        case SkillEffectKind.Summon:
+                        {
+                            if (!recordedSummonRequests)
+                            {
+                                result.SummonRequests.Add(new SummonRequestRecord(effect.SummonId, caster.ActorId, skill.SkillId, effect.DurationTurns));
+                                recordedSummonRequests = true;
+                            }
+                            break;
+                        }
                     }
                 }
 
@@ -295,7 +323,7 @@ namespace Nindoryu.Domain.NinjaArts
                 }
             }
 
-            // 对空地块施放地形改造技能（如起岩术）也记录 TerrainMutation
+            // 对空地块施放地形改造或通灵召唤技能时同样记录请求
             if (targets.Count == 0)
             {
                 for (int e = 0; e < skill.Effects.Count; e++)
@@ -303,6 +331,11 @@ namespace Nindoryu.Domain.NinjaArts
                     if (skill.Effects[e].Kind == SkillEffectKind.ChangeTerrain)
                     {
                         result.TerrainMutations.Add(new TerrainMutationRecord(skill.Effects[e].TargetTerrain, caster.ActorId, skill.SkillId));
+                    }
+                    else if (skill.Effects[e].Kind == SkillEffectKind.Summon && !recordedSummonRequests)
+                    {
+                        result.SummonRequests.Add(new SummonRequestRecord(skill.Effects[e].SummonId, caster.ActorId, skill.SkillId, skill.Effects[e].DurationTurns));
+                        recordedSummonRequests = true;
                     }
                 }
             }

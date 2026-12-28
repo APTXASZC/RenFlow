@@ -18,6 +18,7 @@ namespace Nindoryu.Application.Ports
         WorldGenerationConfig LoadMacroWorldGenerationConfig();
         GlobalBalanceConfig LoadGlobalBalanceConfig();
         SkillCatalog LoadSkillCatalog();
+        SummonCatalog LoadSummonCatalog();
         TerrainCatalog LoadTerrainCatalog();
         MissionCatalog LoadMissionCatalog();
         WorldEventCatalog LoadWorldEventCatalog();

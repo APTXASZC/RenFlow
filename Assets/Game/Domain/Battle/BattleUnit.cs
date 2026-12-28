@@ -44,6 +44,10 @@ namespace Nindoryu.Domain.Battle
         public GridCoord Position { get; set; }
         public CombatActorState Actor { get; }
         public IReadOnlyList<CharacterSkillState> Skills { get; }
+        public string SummonContractId { get; }
+        public bool IsSummon { get; }
+        public EntityId OwnerUnitId { get; }
+        public int RemainingSummonTurns { get; set; }
 
         public int ChargeTime { get; set; }
         public bool HasMovedThisTurn { get; set; }
@@ -57,12 +61,20 @@ namespace Nindoryu.Domain.Battle
             BattleTeam team,
             GridCoord startPosition,
             CombatActorState actor,
-            IEnumerable<CharacterSkillState> skills)
+            IEnumerable<CharacterSkillState> skills,
+            string summonContractId = null,
+            bool isSummon = false,
+            EntityId ownerUnitId = default,
+            int remainingSummonTurns = 0)
         {
             UnitId = unitId;
             Team = team;
             Position = startPosition;
             Actor = actor ?? throw new ArgumentNullException(nameof(actor));
+            SummonContractId = summonContractId ?? string.Empty;
+            IsSummon = isSummon;
+            OwnerUnitId = ownerUnitId;
+            RemainingSummonTurns = remainingSummonTurns;
 
             List<CharacterSkillState> copy = new List<CharacterSkillState>();
             if (skills != null)
@@ -116,6 +128,10 @@ namespace Nindoryu.Domain.Battle
             hasher.Write(HasMovedThisTurn);
             hasher.Write(HasActedThisTurn);
             hasher.Write(HasUsedFreeActionThisTurn);
+            hasher.Write(IsSummon);
+            hasher.Write(OwnerUnitId);
+            hasher.Write(RemainingSummonTurns);
+            hasher.Write(SummonContractId ?? string.Empty);
 
             hasher.Write(Actor.ActiveStatuses.Count);
             for (int i = 0; i < Actor.ActiveStatuses.Count; i++)

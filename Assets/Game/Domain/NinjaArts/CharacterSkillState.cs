@@ -42,6 +42,21 @@ namespace Nindoryu.Domain.NinjaArts
             if (character == null || skill == null) return false;
             if (HasSkill(character, skill.SkillId)) return false;
 
+            if (!string.IsNullOrEmpty(skill.RequiredBloodlineId))
+            {
+                if (character.Bloodline == null ||
+                    !character.Bloodline.IsAwakened ||
+                    !string.Equals(character.Bloodline.BloodlineId, skill.RequiredBloodlineId, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            if (skill.RequiresSummonContract && string.IsNullOrEmpty(character.SummonContractId))
+            {
+                return false;
+            }
+
             CoreAttributes attrs = character.Attributes;
             return attrs.Body >= skill.RequiredBody &&
                    attrs.Mind >= skill.RequiredMind &&

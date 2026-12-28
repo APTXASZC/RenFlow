@@ -28,6 +28,7 @@ namespace Nindoryu.Application.Queries
         private readonly MissionCatalog _missions;
         private readonly WorldEventCatalog _events;
         private readonly BloodlineCatalog _bloodlines;
+        private readonly SummonCatalog _summons;
 
         public WorldQueryService(
             WorldState world,
@@ -35,7 +36,8 @@ namespace Nindoryu.Application.Queries
             SkillCatalog skills,
             MissionCatalog missions,
             WorldEventCatalog events,
-            BloodlineCatalog bloodlines = null)
+            BloodlineCatalog bloodlines = null,
+            SummonCatalog summons = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _balance = balance ?? throw new ArgumentNullException(nameof(balance));
@@ -43,6 +45,7 @@ namespace Nindoryu.Application.Queries
             _missions = missions;
             _events = events;
             _bloodlines = bloodlines;
+            _summons = summons;
         }
 
         public CharacterSheetDto GetCharacterSheet(EntityId characterId)
@@ -158,6 +161,8 @@ namespace Nindoryu.Application.Queries
                 OrganizationName = ResolveOrganizationName(ch.OrganizationId),
                 IsRogue = ch.IsRogue,
                 Bounty = ch.Bounty,
+                SummonContractId = ch.SummonContractId ?? string.Empty,
+                SummonContractName = ResolveSummonName(ch.SummonContractId),
 
                 Body = ch.Attributes.Body,
                 Agility = ch.Attributes.Agility,
@@ -1084,6 +1089,66 @@ namespace Nindoryu.Application.Queries
             });
 
             return list.AsReadOnly();
+        }
+
+        public IReadOnlyList<SummonEntryDto> GetSummonCatalogSummary()
+        {
+            if (_summons == null) return new SummonEntryDto[0];
+            List<SummonEntryDto> list = new List<SummonEntryDto>(_summons.AllSummons.Count);
+            for (int i = 0; i < _summons.AllSummons.Count; i++)
+            {
+                SummonConfig s = _summons.AllSummons[i];
+                list.Add(new SummonEntryDto
+                {
+                    SummonId = s.SummonId,
+                    Name = s.Name,
+                    Description = s.Description,
+                    Element = s.Element,
+                    Rank = s.Rank,
+                    DurationTurns = s.DurationTurns,
+                    RequiredMind = s.RequiredMind,
+                    RequiredChakraControl = s.RequiredChakraControl,
+                    ContractFee = s.ContractFee,
+                    SkillIds = new List<string>(s.SkillIds).AsReadOnly()
+                });
+            }
+            return list.AsReadOnly();
+        }
+
+        public IReadOnlyList<LearnableSkillDto> GetLearnableSkills(EntityId characterId)
+        {
+            if (_skills == null || !_world.Characters.TryGetValue(characterId, out CharacterRecord ch))
+            {
+                return new LearnableSkillDto[0];
+            }
+
+            List<LearnableSkillDto> list = new List<LearnableSkillDto>();
+            for (int i = 0; i < _skills.AllSkills.Count; i++)
+            {
+                SkillConfig sk = _skills.AllSkills[i];
+                if (SkillLearningService.HasSkill(ch, sk.SkillId)) continue;
+                list.Add(new LearnableSkillDto
+                {
+                    SkillId = sk.SkillId,
+                    Name = sk.Name,
+                    Rank = sk.Rank,
+                    SkillType = sk.SkillType,
+                    Element = sk.Element,
+                    RequiredBloodlineId = sk.RequiredBloodlineId ?? string.Empty,
+                    RequiresSummonContract = sk.RequiresSummonContract,
+                    CanLearn = SkillLearningService.CanLearn(ch, sk)
+                });
+            }
+            return list.AsReadOnly();
+        }
+
+        private string ResolveSummonName(string summonId)
+        {
+            if (!string.IsNullOrEmpty(summonId) && _summons != null && _summons.TryGet(summonId, out SummonConfig cfg))
+            {
+                return cfg.Name;
+            }
+            return string.Empty;
         }
 
         private int ComputeAgeYears(long birthDay)

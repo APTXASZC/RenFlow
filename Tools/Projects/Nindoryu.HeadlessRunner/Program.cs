@@ -110,6 +110,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M4-03 LOD & 20-Year History", new M4LodAndHistoryTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M4-04 Macro Benchmark & GZip", new M4MacroBenchmarkTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M5-01 Rogue & Secret Realm", new M5RogueAndRealmTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M5-02 Skills, Bloodlines & Summons", new M5ContentAndSummonTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

@@ -57,6 +57,7 @@ namespace Nindoryu.Application.Coordinators
         public WorldGenerationConfig WorldConfig { get; private set; }
         public GlobalBalanceConfig BalanceConfig { get; private set; }
         public SkillCatalog SkillCatalog { get; private set; }
+        public SummonCatalog SummonCatalog { get; private set; }
         public TerrainCatalog TerrainCatalog { get; private set; }
         public MissionCatalog MissionCatalog { get; private set; }
         public WorldEventCatalog EventCatalog { get; private set; }
@@ -84,6 +85,7 @@ namespace Nindoryu.Application.Coordinators
             WorldConfig = _configProvider.LoadWorldGenerationConfig();
             BalanceConfig = _configProvider.LoadGlobalBalanceConfig();
             SkillCatalog = _configProvider.LoadSkillCatalog();
+            SummonCatalog = _configProvider.LoadSummonCatalog();
             TerrainCatalog = _configProvider.LoadTerrainCatalog();
             MissionCatalog = _configProvider.LoadMissionCatalog();
             EventCatalog = _configProvider.LoadWorldEventCatalog();
@@ -91,6 +93,7 @@ namespace Nindoryu.Application.Coordinators
             _logger.Info("Session", "Loaded static configs (World v" + WorldConfig.SchemaVersion +
                 ", Balance v" + BalanceConfig.SchemaVersion +
                 ", Skills v" + SkillCatalog.SchemaVersion + " / " + SkillCatalog.AllSkills.Count + " skills" +
+                ", Summons v" + SummonCatalog.SchemaVersion + " / " + SummonCatalog.AllSummons.Count + " summons" +
                 ", Terrains v" + TerrainCatalog.SchemaVersion + " / " + TerrainCatalog.AllTerrains.Count + " terrains" +
                 ", Missions v" + MissionCatalog.SchemaVersion + " / " + MissionCatalog.AllTemplates.Count + " templates" +
                 ", Events v" + EventCatalog.SchemaVersion + " / " + EventCatalog.AllTemplates.Count + " events" +
@@ -205,7 +208,7 @@ namespace Nindoryu.Application.Coordinators
         public BattleEngine CreateBattleForPendingMission(EntityId missionId)
         {
             EnsureActiveWorld();
-            return MissionSystem.CreateMissionBattle(ActiveWorld, missionId, BalanceConfig, SkillCatalog, TerrainCatalog);
+            return MissionSystem.CreateMissionBattle(ActiveWorld, missionId, BalanceConfig, SkillCatalog, TerrainCatalog, SummonCatalog);
         }
 
         private void RegisterBuiltInHandlers()
@@ -236,12 +239,14 @@ namespace Nindoryu.Application.Coordinators
             Commands.RegisterHandler(new DefectCharacterHandler(() => BalanceConfig, EventBus));
             Commands.RegisterHandler(new HuntRogueBountyHandler(() => BalanceConfig, EventBus));
             Commands.RegisterHandler(new ExploreSecretRealmHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new SignSummonContractHandler(() => SummonCatalog, () => SkillCatalog, EventBus));
+            Commands.RegisterHandler(new LearnNinjaSkillHandler(() => SkillCatalog));
         }
 
         private void BindWorld(WorldState world)
         {
             ActiveWorld = world;
-            Queries = new WorldQueryService(world, BalanceConfig, SkillCatalog, MissionCatalog, EventCatalog, BloodlineCatalog);
+            Queries = new WorldQueryService(world, BalanceConfig, SkillCatalog, MissionCatalog, EventCatalog, BloodlineCatalog, SummonCatalog);
             _scheduler = new TickScheduler(world.CurrentDate);
             _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus, SkillCatalog, TerrainCatalog, MissionCatalog, EventCatalog, BloodlineCatalog, WorldConfig);
             _simulationEngine.Attach(_scheduler);

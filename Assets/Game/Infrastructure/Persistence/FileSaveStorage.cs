@@ -499,6 +499,7 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("organizationId", ch.OrganizationId.ToString())
                     .Set("isRogue", ch.IsRogue)
                     .Set("bounty", ch.Bounty)
+                    .Set("summonContractId", ch.SummonContractId ?? string.Empty)
                     .Set("fatherId", ch.FatherId.ToString())
                     .Set("motherId", ch.MotherId.ToString())
                     .Set("deathDay", ch.DeathDay)
@@ -966,6 +967,7 @@ namespace Nindoryu.Infrastructure.Persistence
                     Bounty = chObj.TryGetValue("bounty", out JsonValue bountyVal) && !bountyVal.IsNull
                         ? bountyVal.AsLong()
                         : 0L,
+                    SummonContractId = chObj.GetOptionalString("summonContractId", string.Empty),
                     FatherId = chObj.TryGetValue("fatherId", out JsonValue fatherVal) && !fatherVal.IsNull
                         ? EntityId.Parse(fatherVal.AsString())
                         : EntityId.None,

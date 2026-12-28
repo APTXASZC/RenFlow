@@ -51,7 +51,8 @@ namespace Nindoryu.Domain.NinjaArts
         ApplyStatus = 3,
         DispelDebuffs = 4,
         Knockback = 5,
-        ChangeTerrain = 6
+        ChangeTerrain = 6,
+        Summon = 7
     }
 
     public enum StatusEffectType
@@ -91,6 +92,7 @@ namespace Nindoryu.Domain.NinjaArts
         public int DurationTurns { get; set; }
         public int Magnitude { get; set; }
         public TerrainType TargetTerrain { get; set; } = TerrainType.Plain;
+        public string SummonId { get; set; } = string.Empty;
 
         public void Validate(string skillId)
         {
@@ -134,6 +136,8 @@ namespace Nindoryu.Domain.NinjaArts
         public int RequiredBody { get; set; }
         public int RequiredMind { get; set; }
         public int RequiredChakraControl { get; set; }
+        public string RequiredBloodlineId { get; set; } = string.Empty;
+        public bool RequiresSummonContract { get; set; }
         public List<SkillEffectConfig> Effects { get; set; } = new List<SkillEffectConfig>();
 
         public void Validate()
@@ -227,6 +231,35 @@ namespace Nindoryu.Domain.NinjaArts
             for (int i = 0; i < AllSkills.Count; i++)
             {
                 if (AllSkills[i].Element == element)
+                {
+                    result.Add(AllSkills[i]);
+                }
+            }
+
+            return result;
+        }
+
+        public IReadOnlyList<SkillConfig> GetByRank(SkillRank rank)
+        {
+            List<SkillConfig> result = new List<SkillConfig>();
+            for (int i = 0; i < AllSkills.Count; i++)
+            {
+                if (AllSkills[i].Rank == rank)
+                {
+                    result.Add(AllSkills[i]);
+                }
+            }
+
+            return result;
+        }
+
+        public IReadOnlyList<SkillConfig> GetByBloodline(string bloodlineId)
+        {
+            List<SkillConfig> result = new List<SkillConfig>();
+            if (string.IsNullOrEmpty(bloodlineId)) return result;
+            for (int i = 0; i < AllSkills.Count; i++)
+            {
+                if (string.Equals(AllSkills[i].RequiredBloodlineId, bloodlineId, StringComparison.Ordinal))
                 {
                     result.Add(AllSkills[i]);
                 }

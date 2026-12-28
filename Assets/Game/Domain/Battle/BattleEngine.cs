@@ -57,12 +57,14 @@ namespace Nindoryu.Domain.Battle
         private readonly Dictionary<EntityId, BattleUnit> _unitsById = new Dictionary<EntityId, BattleUnit>();
         private readonly List<EntityId> _sortedUnitIds = new List<EntityId>();
         private readonly List<BattleLogEntry> _logs = new List<BattleLogEntry>();
+        private long _nextSummonSequence = 1L;
 
         public BattleGrid Grid { get; }
         public DeterministicRng Rng { get; }
         public GlobalBalanceConfig Balance { get; }
         public SkillCatalog Skills { get; }
         public TerrainCatalog Terrains { get; }
+        public SummonCatalog Summons { get; }
 
         public BattleOutcome Outcome { get; private set; } = BattleOutcome.InProgress;
         public int CurrentRound { get; private set; } = 1;
@@ -77,7 +79,8 @@ namespace Nindoryu.Domain.Battle
             int seed,
             GlobalBalanceConfig balance,
             SkillCatalog skillCatalog,
-            TerrainCatalog terrainCatalog)
+            TerrainCatalog terrainCatalog,
+            SummonCatalog summonCatalog = null)
         {
             Grid = grid ?? throw new ArgumentNullException(nameof(grid));
             if (placements == null || placements.Count == 0)
@@ -85,6 +88,7 @@ namespace Nindoryu.Domain.Battle
             Balance = balance ?? throw new ArgumentNullException(nameof(balance));
             Skills = skillCatalog ?? throw new ArgumentNullException(nameof(skillCatalog));
             Terrains = terrainCatalog ?? throw new ArgumentNullException(nameof(terrainCatalog));
+            Summons = summonCatalog;
             Rng = new DeterministicRng(seed);
 
             for (int i = 0; i < placements.Count; i++)
@@ -105,7 +109,7 @@ namespace Nindoryu.Domain.Battle
                     throw new InvalidOperationException("Tile " + p.StartPosition + " is already occupied by " + cell.OccupantUnitId);
 
                 CombatActorState actor = CombatActorState.FromCharacter(p.Character, Balance);
-                BattleUnit unit = new BattleUnit(unitId, p.Team, p.StartPosition, actor, p.Character.LearnedSkills);
+                BattleUnit unit = new BattleUnit(unitId, p.Team, p.StartPosition, actor, p.Character.LearnedSkills, p.Character.SummonContractId);
 
                 _unitsById[unitId] = unit;
                 _sortedUnitIds.Add(unitId);
@@ -238,7 +242,36 @@ namespace Nindoryu.Domain.Battle
                 return new GridCoord[0];
             }
 
-            return SkillAreaCalculator.GetCastableTargetTiles(Grid, unit.Position, skill, Terrains, requireLineOfSight: true);
+            IReadOnlyList<GridCoord> raw = SkillAreaCalculator.GetCastableTargetTiles(Grid, unit.Position, skill, Terrains, requireLineOfSight: true);
+            if (!HasSummonEffect(skill))
+            {
+                return raw;
+            }
+
+            List<GridCoord> emptyWalkable = new List<GridCoord>(raw.Count);
+            for (int i = 0; i < raw.Count; i++)
+            {
+                BattleCell cell = Grid.GetCell(raw[i]);
+                TerrainConfig tc = Terrains.GetRequired(cell.Terrain);
+                if (!cell.IsObstacle && tc.IsWalkable && !cell.OccupantUnitId.IsValid)
+                {
+                    emptyWalkable.Add(raw[i]);
+                }
+            }
+            return emptyWalkable;
+        }
+
+        public BattleUnit GetActiveSummonOf(EntityId ownerUnitId)
+        {
+            for (int i = 0; i < _sortedUnitIds.Count; i++)
+            {
+                BattleUnit u = _unitsById[_sortedUnitIds[i]];
+                if (u.IsAlive && u.IsSummon && u.OwnerUnitId == ownerUnitId)
+                {
+                    return u;
+                }
+            }
+            return null;
         }
 
         public IReadOnlyList<GridCoord> GetAffectedCells(EntityId unitId, string skillId, GridCoord targetCell)
@@ -319,6 +352,42 @@ namespace Nindoryu.Domain.Battle
             if (!ContainsCoord(castable, targetCell))
             {
                 return BattleActionResult.Fail("Target tile is out of range or blocked by line of sight.");
+            }
+
+            SummonConfig resolvedSummon = null;
+            int resolvedSummonDuration = 0;
+            if (HasSummonEffect(skill))
+            {
+                if (caster.IsSummon)
+                {
+                    return BattleActionResult.Fail("Summoned beasts cannot summon another beast.");
+                }
+                if (Summons == null)
+                {
+                    return BattleActionResult.Fail("Summon catalog is not configured for this battle.");
+                }
+
+                string summonId = string.Empty;
+                for (int e = 0; e < skill.Effects.Count; e++)
+                {
+                    if (skill.Effects[e].Kind == SkillEffectKind.Summon)
+                    {
+                        summonId = !string.IsNullOrEmpty(skill.Effects[e].SummonId)
+                            ? skill.Effects[e].SummonId
+                            : caster.SummonContractId;
+                        resolvedSummonDuration = skill.Effects[e].DurationTurns;
+                        break;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(summonId) || !Summons.TryGet(summonId, out resolvedSummon))
+                {
+                    return BattleActionResult.Fail("Caster does not have a valid summon contract.");
+                }
+                if (resolvedSummonDuration <= 0)
+                {
+                    resolvedSummonDuration = resolvedSummon.DurationTurns;
+                }
             }
 
             IReadOnlyList<GridCoord> affectedCells = SkillAreaCalculator.GetAffectedCells(Grid, caster.Position, targetCell, skill);
@@ -412,6 +481,12 @@ namespace Nindoryu.Domain.Battle
                 }
             }
 
+            // 4) 处理通灵召唤
+            if (execResult.SummonRequests.Count > 0 && resolvedSummon != null)
+            {
+                SpawnSummonUnit(caster, resolvedSummon, targetCell, resolvedSummonDuration);
+            }
+
             CheckBattleOutcome();
             return BattleActionResult.Ok(execResult, totalCollisionDmg, Outcome != BattleOutcome.InProgress);
         }
@@ -431,6 +506,7 @@ namespace Nindoryu.Domain.Battle
                 hasher.Write(CurrentRound);
                 hasher.Write(TotalTurnsElapsed);
                 hasher.Write(ActiveUnitId);
+                hasher.Write(_nextSummonSequence);
 
                 Grid.WriteToHash(hasher);
 
@@ -494,6 +570,16 @@ namespace Nindoryu.Domain.Battle
                 next.HasActedThisTurn = false;
                 next.HasUsedFreeActionThisTurn = false;
                 ActiveUnitId = next.UnitId;
+
+                if (next.IsSummon)
+                {
+                    if (next.RemainingSummonTurns <= 0)
+                    {
+                        DismissSummon(next, "契约时限已至退场");
+                        continue;
+                    }
+                    next.RemainingSummonTurns--;
+                }
 
                 TurnStartReport report = StatusEffectProcessor.ProcessTurnStart(next.Actor, Balance, Rng);
                 if (report.BurnDamageTaken > 0)
@@ -628,6 +714,79 @@ namespace Nindoryu.Domain.Battle
             }
 
             _logs.Add(new BattleLogEntry(CurrentRound, unit.UnitId, "Defeated", unit.Actor.Name + " 已退出战斗"));
+
+            if (!unit.IsSummon)
+            {
+                DismissSummonsOf(unit.UnitId);
+            }
+        }
+
+        private void SpawnSummonUnit(BattleUnit owner, SummonConfig summonCfg, GridCoord spawnPos, int durationTurns)
+        {
+            DismissSummonsOf(owner.UnitId);
+
+            EntityId summonEntityId = new EntityId(EntityKind.Character, 950000L + _nextSummonSequence++);
+            Nindoryu.Domain.Characters.DerivedCombatStats stats = Nindoryu.Domain.Characters.CharacterStatCalculator.Calculate(
+                summonCfg.ToCoreAttributes(), Balance);
+            CombatActorState actor = new CombatActorState(summonEntityId, "通灵·" + summonCfg.Name, summonCfg.Element, stats);
+
+            List<CharacterSkillState> summonSkills = new List<CharacterSkillState>();
+            if (summonCfg.SkillIds != null)
+            {
+                for (int i = 0; i < summonCfg.SkillIds.Count; i++)
+                {
+                    string sid = summonCfg.SkillIds[i];
+                    if (Skills.TryGet(sid, out _))
+                    {
+                        summonSkills.Add(new CharacterSkillState(sid, 1, 0));
+                    }
+                }
+            }
+
+            BattleUnit summonUnit = new BattleUnit(
+                summonEntityId,
+                owner.Team,
+                spawnPos,
+                actor,
+                summonSkills,
+                summonContractId: summonCfg.SummonId,
+                isSummon: true,
+                ownerUnitId: owner.UnitId,
+                remainingSummonTurns: Math.Max(1, durationTurns));
+
+            _unitsById[summonEntityId] = summonUnit;
+            _sortedUnitIds.Add(summonEntityId);
+            _sortedUnitIds.Sort();
+            Grid.GetCell(spawnPos).OccupantUnitId = summonEntityId;
+
+            _logs.Add(new BattleLogEntry(
+                CurrentRound,
+                owner.UnitId,
+                "Summon",
+                owner.Actor.Name + " 召唤了 " + summonUnit.Actor.Name + " 于 " + spawnPos));
+        }
+
+        private void DismissSummonsOf(EntityId ownerUnitId)
+        {
+            for (int i = 0; i < _sortedUnitIds.Count; i++)
+            {
+                BattleUnit u = _unitsById[_sortedUnitIds[i]];
+                if (u.IsAlive && u.IsSummon && u.OwnerUnitId == ownerUnitId)
+                {
+                    DismissSummon(u, "召唤者离场，契约解除");
+                }
+            }
+        }
+
+        private void DismissSummon(BattleUnit summon, string reason)
+        {
+            summon.Actor.CurrentHp = 0;
+            BattleCell cell = Grid.GetCell(summon.Position);
+            if (cell.OccupantUnitId == summon.UnitId)
+            {
+                cell.OccupantUnitId = EntityId.None;
+            }
+            _logs.Add(new BattleLogEntry(CurrentRound, summon.UnitId, "SummonDismiss", summon.Actor.Name + "：" + reason));
         }
 
         private void CheckBattleOutcome()
@@ -685,6 +844,15 @@ namespace Nindoryu.Domain.Battle
             for (int i = 0; i < skill.Effects.Count; i++)
             {
                 if (skill.Effects[i].Kind == SkillEffectKind.Damage) return true;
+            }
+            return false;
+        }
+
+        private static bool HasSummonEffect(SkillConfig skill)
+        {
+            for (int i = 0; i < skill.Effects.Count; i++)
+            {
+                if (skill.Effects[i].Kind == SkillEffectKind.Summon) return true;
             }
             return false;
         }
