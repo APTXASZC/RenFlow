@@ -173,7 +173,7 @@ namespace Nindoryu.Application.Coordinators
         private void RegisterBuiltInHandlers()
         {
             Commands.RegisterHandler(new SwitchViewModeHandler(EventBus));
-            Commands.RegisterHandler(new GrantClanAllowanceHandler());
+            Commands.RegisterHandler(new GrantClanAllowanceHandler(() => BalanceConfig));
             Commands.RegisterHandler(new EnqueueTrainingHandler(() => BalanceConfig, () => SkillCatalog));
             Commands.RegisterHandler(new ClearTrainingQueueHandler());
             Commands.RegisterHandler(new DispatchMissionHandler(() => MissionCatalog, () => BalanceConfig));
@@ -181,6 +181,10 @@ namespace Nindoryu.Application.Coordinators
             Commands.RegisterHandler(new ResolveWorldEventHandler(() => EventCatalog, () => BalanceConfig, EventBus));
             Commands.RegisterHandler(new ArrangeMarriageHandler(() => BalanceConfig, EventBus));
             Commands.RegisterHandler(new DesignateClanHeirHandler());
+            Commands.RegisterHandler(new AppointClanElderHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new DismissClanElderHandler(EventBus));
+            Commands.RegisterHandler(new ChangeSuccessionLawHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new ConveneClanCouncilHandler(() => BalanceConfig, EventBus));
         }
 
         private void BindWorld(WorldState world)

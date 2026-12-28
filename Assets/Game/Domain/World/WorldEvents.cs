@@ -2,6 +2,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.EventBus;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
@@ -265,6 +266,78 @@ namespace Nindoryu.Domain.World
             PreviousLeaderId = previousLeaderId;
             NewLeaderId = newLeaderId;
             IsPlayerProtagonistSwitch = isPlayerProtagonistSwitch;
+        }
+    }
+
+    public sealed class ClanRoleChangedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId ClanId { get; }
+        public EntityId CharacterId { get; }
+        public ClanRole PreviousRole { get; }
+        public ClanRole NewRole { get; }
+
+        public ClanRoleChangedEvent(
+            long occurredDay,
+            EntityId clanId,
+            EntityId characterId,
+            ClanRole previousRole,
+            ClanRole newRole)
+        {
+            OccurredDay = occurredDay;
+            ClanId = clanId;
+            CharacterId = characterId;
+            PreviousRole = previousRole;
+            NewRole = newRole;
+        }
+    }
+
+    public sealed class ClanCouncilConvenedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId ClanId { get; }
+        public ClanCouncilProposalType ProposalType { get; }
+        public bool Passed { get; }
+        public int VotesFor { get; }
+        public int VotesAgainst { get; }
+
+        public ClanCouncilConvenedEvent(
+            long occurredDay,
+            EntityId clanId,
+            ClanCouncilProposalType proposalType,
+            bool passed,
+            int votesFor,
+            int votesAgainst)
+        {
+            OccurredDay = occurredDay;
+            ClanId = clanId;
+            ProposalType = proposalType;
+            Passed = passed;
+            VotesFor = votesFor;
+            VotesAgainst = votesAgainst;
+        }
+    }
+
+    public sealed class ClanCoupOccurredEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId ClanId { get; }
+        public EntityId ChallengerId { get; }
+        public EntityId PreviousLeaderId { get; }
+        public bool Succeeded { get; }
+
+        public ClanCoupOccurredEvent(
+            long occurredDay,
+            EntityId clanId,
+            EntityId challengerId,
+            EntityId previousLeaderId,
+            bool succeeded)
+        {
+            OccurredDay = occurredDay;
+            ClanId = clanId;
+            ChallengerId = challengerId;
+            PreviousLeaderId = previousLeaderId;
+            Succeeded = succeeded;
         }
     }
 }

@@ -119,7 +119,16 @@ $$G = B \times I_{\text{intensity}} \times P_{\text{talent}} \times (1 + M_{\tex
   - 适婚最小年龄 `minMarriageAge = 16`，适育上限 `maxFertileAge = 45`，单对夫妻子女上限 `maxChildrenPerCouple = 4`，生育冷却 `childbirthCooldownDays = 540`，年生育概率 `annualChildbirthChance = 0.28`。
   - 年自然死亡率（`age >= mortalityStartAge (60)`）：`min(0.95, mortalityBaseAnnualRate (0.03) + (age - 60) × mortalityRatePerYearAfterStart (0.025) + heavyInjuryBonus(0.10))`；达到 `maxLifespanAge (95)` 时必定寿终正寝。
 
-## 7. 经济与实力评价约束
+## 7. 忍族派系、长老会与政变平衡规则（M3-02）
+
+所有参数集中在 `balance_global.json`：
+
+- **长老会规模与票权**：单族在世长老上限 `maxClanElders = 3`、最小任职年龄 `elderMinAge = 22`、长老票权 `elderVoteWeight = 2`（继承人/替补议事成员票权 `1`）；任命长老忠诚 `+12`，罢免忠诚 `-18`、稳定度 `-5`。
+- **忠诚度与津贴**：发放家族津贴每 `100` 资金提升受领人忠诚 `allowanceLoyaltyPer100Wealth = 4`（单次上限 `+25`）。
+- **月度忠诚漂移与稳定度**：单月忠诚变化限制在 `[-3, +3]`；目标稳定度 = `clamp(avgLoyalty + reputation/10 - challengerCount × 8, 10, 100)`，每月向目标平滑趋近最多 `2` 点。
+- **政变与挑战判定**：仅当 `stability < coupStabilityThreshold (40)`、距上次议会/政变 `>= 90` 日且存在成年在世 `Challenger` 派成员时判定触发，概率 `min(0.45, (40 - stability) × 0.015)`；挑战方实力 > 保皇方实力（含 `stability × 1.5` 基底）则政变成功。
+
+## 8. 经济与实力评价约束
 
 - **所有金钱/资产严格采用 `long` 整数**，防止浮点舍入误差破坏财务平衡。
 - **综合实力评级（F ~ SSS，`PowerRatingCalculator`）**：仅作为 UI 展示与 AI 威胁初筛的综合评分，战斗结算一律使用实时派生数值：

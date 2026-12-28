@@ -1,4 +1,5 @@
 using Nindoryu.Core.Common;
+using Nindoryu.Domain.Clans;
 
 namespace Nindoryu.Domain.World
 {
@@ -66,6 +67,9 @@ namespace Nindoryu.Domain.World
         public long Wealth { get; set; }
         public int Reputation { get; set; }
         public string FounderBloodlineId { get; set; } = "bl_common";
+        public ClanSuccessionLaw SuccessionLaw { get; set; } = ClanSuccessionLaw.DesignatedHeir;
+        public int Stability { get; set; } = 75;
+        public long LastCouncilDay { get; set; } = -1;
 
         public void WriteToHash(DeterministicHasher hasher)
         {
@@ -77,6 +81,9 @@ namespace Nindoryu.Domain.World
             hasher.Write(Wealth);
             hasher.Write(Reputation);
             hasher.Write(FounderBloodlineId ?? "bl_common");
+            hasher.Write((int)SuccessionLaw);
+            hasher.Write(Stability);
+            hasher.Write(LastCouncilDay);
         }
     }
 

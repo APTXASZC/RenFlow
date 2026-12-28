@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Relationships;
@@ -80,6 +81,9 @@ namespace Nindoryu.Application.Queries
         public EntityId ActiveMissionId { get; set; }
         public int TrainingQueueCount { get; set; }
         public bool CanTrain { get; set; }
+        public ClanRole ClanRole { get; set; }
+        public ClanFactionType ClanFaction { get; set; }
+        public int ClanLoyalty { get; set; }
     }
 
     /// <summary>
@@ -97,6 +101,9 @@ namespace Nindoryu.Application.Queries
 
         public EntityId ClanId { get; set; }
         public string ClanName { get; set; } = string.Empty;
+        public ClanRole ClanRole { get; set; }
+        public ClanFactionType ClanFaction { get; set; }
+        public int ClanLoyalty { get; set; }
         public EntityId VillageId { get; set; }
         public string VillageName { get; set; } = string.Empty;
         public EntityId RegionId { get; set; }
@@ -186,6 +193,10 @@ namespace Nindoryu.Application.Queries
         public string HeirName { get; set; } = string.Empty;
         public string FounderBloodlineId { get; set; } = string.Empty;
         public string FounderBloodlineName { get; set; } = string.Empty;
+        public ClanSuccessionLaw SuccessionLaw { get; set; }
+        public int Stability { get; set; }
+        public int ElderCount { get; set; }
+        public int ChallengerCount { get; set; }
         public long Wealth { get; set; }
         public int Reputation { get; set; }
         public int MemberCount { get; set; }
@@ -301,6 +312,37 @@ namespace Nindoryu.Application.Queries
         public int AwakenedCount { get; set; }
         public int MaxGeneration { get; set; }
         public IReadOnlyList<BloodlineCountDto> Distribution { get; set; } = new BloodlineCountDto[0];
+    }
+
+    /// <summary>
+    /// 只读忍族派系汇总条目 DTO。
+    /// </summary>
+    public sealed class ClanFactionSummaryDto
+    {
+        public ClanFactionType Faction { get; set; }
+        public string DisplayName { get; set; } = string.Empty;
+        public int MemberCount { get; set; }
+        public double TotalPowerScore { get; set; }
+    }
+
+    /// <summary>
+    /// 只读忍族政治局势 DTO（继承法、稳定度、政变风险、在世长老与派系分布）。
+    /// </summary>
+    public sealed class ClanPoliticsDto
+    {
+        public EntityId ClanId { get; set; }
+        public string ClanName { get; set; } = string.Empty;
+        public ClanSuccessionLaw SuccessionLaw { get; set; }
+        public string SuccessionLawName { get; set; } = string.Empty;
+        public int Stability { get; set; }
+        public bool IsAtCoupRisk { get; set; }
+        public long LastCouncilDay { get; set; }
+        public EntityId LeaderCharacterId { get; set; }
+        public string LeaderName { get; set; } = string.Empty;
+        public EntityId HeirCharacterId { get; set; }
+        public string HeirName { get; set; } = string.Empty;
+        public IReadOnlyList<CharacterBriefDto> Elders { get; set; } = new CharacterBriefDto[0];
+        public IReadOnlyList<ClanFactionSummaryDto> Factions { get; set; } = new ClanFactionSummaryDto[0];
     }
 
     /// <summary>

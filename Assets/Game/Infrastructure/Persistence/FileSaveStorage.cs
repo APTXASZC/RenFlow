@@ -7,6 +7,7 @@ using Nindoryu.Application.Ports;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
@@ -272,7 +273,10 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("heirCharacterId", c.HeirCharacterId.ToString())
                     .Set("wealth", c.Wealth)
                     .Set("reputation", c.Reputation)
-                    .Set("founderBloodlineId", c.FounderBloodlineId ?? BloodlineCatalog.CommonBloodlineId)));
+                    .Set("founderBloodlineId", c.FounderBloodlineId ?? BloodlineCatalog.CommonBloodlineId)
+                    .Set("successionLaw", c.SuccessionLaw.ToString())
+                    .Set("stability", c.Stability)
+                    .Set("lastCouncilDay", c.LastCouncilDay)));
             }
 
             List<JsonValue> charArr = new List<JsonValue>();
@@ -388,6 +392,9 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("causeOfDeath", ch.CauseOfDeath ?? string.Empty)
                     .Set("generation", ch.Generation)
                     .Set("bloodline", bloodlineObj)
+                    .Set("clanRole", ch.ClanRole.ToString())
+                    .Set("clanFaction", ch.ClanFaction.ToString())
+                    .Set("clanLoyalty", ch.ClanLoyalty)
                     .Set("attributes", attrObj)
                     .Set("talents", talentObj)
                     .Set("chakraAffinities", affinityObj)
@@ -628,7 +635,10 @@ namespace Nindoryu.Infrastructure.Persistence
                     HeirCharacterId = EntityId.Parse(cObj.GetRequiredString("heirCharacterId")),
                     Wealth = cObj.GetRequiredLong("wealth"),
                     Reputation = cObj.GetRequiredInt("reputation"),
-                    FounderBloodlineId = cObj.GetOptionalString("founderBloodlineId", BloodlineCatalog.CommonBloodlineId)
+                    FounderBloodlineId = cObj.GetOptionalString("founderBloodlineId", BloodlineCatalog.CommonBloodlineId),
+                    SuccessionLaw = ParseOptionalEnum(cObj, "successionLaw", ClanSuccessionLaw.DesignatedHeir),
+                    Stability = cObj.TryGetValue("stability", out JsonValue stabVal) && !stabVal.IsNull ? stabVal.AsInt() : 75,
+                    LastCouncilDay = cObj.TryGetValue("lastCouncilDay", out JsonValue lcdVal) && !lcdVal.IsNull ? lcdVal.AsLong() : -1L
                 };
                 world.Clans[c.Id] = c;
             }
@@ -689,6 +699,9 @@ namespace Nindoryu.Infrastructure.Persistence
                         ? genVal.AsInt()
                         : 1,
                     Bloodline = ReadBloodline(chObj),
+                    ClanRole = ParseOptionalEnum(chObj, "clanRole", ClanRole.Member),
+                    ClanFaction = ParseOptionalEnum(chObj, "clanFaction", ClanFactionType.None),
+                    ClanLoyalty = chObj.TryGetValue("clanLoyalty", out JsonValue clVal) && !clVal.IsNull ? clVal.AsInt() : 70,
                     Attributes = new CoreAttributes(
                         attrObj.GetRequiredInt("body"),
                         attrObj.GetRequiredInt("agility"),
@@ -872,6 +885,15 @@ namespace Nindoryu.Infrastructure.Persistence
             }
 
             return world;
+        }
+
+        private static TEnum ParseOptionalEnum<TEnum>(JsonObject obj, string key, TEnum fallback) where TEnum : struct
+        {
+            if (obj.TryGetValue(key, out JsonValue val) && !val.IsNull)
+            {
+                return (TEnum)Enum.Parse(typeof(TEnum), val.AsString(), false);
+            }
+            return fallback;
         }
 
         private static CharacterBloodlineState ReadBloodline(JsonObject chObj)

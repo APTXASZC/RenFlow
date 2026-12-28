@@ -23,5 +23,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void MortalityAndSuccession_TransfersWealthClanAndPlayerControl_Seamlessly() => _specs.MortalityAndSuccession_TransfersWealthClanAndPlayerControl_Seamlessly();
         [Test] public void MultiYearGenerationalSimulation_SaveLoadRoundtrip_MatchesContinuousHash() => _specs.MultiYearGenerationalSimulation_SaveLoadRoundtrip_MatchesContinuousHash();
     }
+
+    public sealed class M3ClanPoliticsEditModeTests
+    {
+        private M3ClanPoliticsTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M3ClanPoliticsTests(configDir);
+        }
+
+        [Test] public void ClanElders_AppointAndDismiss_EnforceLimitsAgePermissions_AndUpdateLoyalty() => _specs.ClanElders_AppointAndDismiss_EnforceLimitsAgePermissions_AndUpdateLoyalty();
+        [Test] public void ClanSuccessionLaws_SelectDifferentSuccessors_ForDesignatedMeritocracyAndBloodline() => _specs.ClanSuccessionLaws_SelectDifferentSuccessors_ForDesignatedMeritocracyAndBloodline();
+        [Test] public void ElderCouncil_VotesByFactionAndLoyalty_CanDistributeStipendAndChangeLaw() => _specs.ElderCouncil_VotesByFactionAndLoyalty_CanDistributeStipendAndChangeLaw();
+        [Test] public void ClanPolitics_LowLoyaltyAndStability_TriggersChallengerFactionAndCoupOutcome() => _specs.ClanPolitics_LowLoyaltyAndStability_TriggersChallengerFactionAndCoupOutcome();
+        [Test] public void ClanCoupAgainstPlayerLeader_RevokesClanManagementPermission_AndSwitchesToPersonalView() => _specs.ClanCoupAgainstPlayerLeader_RevokesClanManagementPermission_AndSwitchesToPersonalView();
+        [Test] public void ClanPolitics_MonthlySimulation_SaveLoadRoundtrip_MatchesContinuousHash() => _specs.ClanPolitics_MonthlySimulation_SaveLoadRoundtrip_MatchesContinuousHash();
+    }
 }
 #endif

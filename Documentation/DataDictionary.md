@@ -120,6 +120,15 @@
 | `ClanRecord` 扩展 | `FounderBloodlineId` | 忍族创族血统标识 |
 | `ArrangeMarriageCommand` / `DesignateClanHeirCommand` | 联姻与指定继承人受控命令 | 校验适婚年龄、非近亲、无在世配偶及管理权限 |
 
+### 2.8 忍族派系、长老会与继承法模型（M3-02）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `ClanRole` / `ClanFactionType` / `ClanSuccessionLaw` | `Member`/`Elder`/`Heir`/`Leader`；保皇/保守/改革/夺权；指定继承/实力推举/血统嫡系 | **单一事实来源**：长老与派系统一持久化于 `CharacterRecord`，不冗余保存 `ElderIds` |
+| `ClanRecord` 政治扩展 | `SuccessionLaw`、`Stability(0..100)`、`LastCouncilDay` | 驱动继承择优、月度政治稳态与政变冷却 |
+| `CharacterRecord` 政治扩展 | `ClanRole`、`ClanFaction`、`ClanLoyalty(0..100)` | 参与长老会投票权重、派系演化与挑战实力结算 |
+| `ClanCouncilProposalType` | `ApproveHeir` / `ChangeSuccessionLaw` / `DistributeStipend` / `CensureLeader` | 长老会四大表决动议（由 `ClanPoliticsSystem.ConveneElderCouncil` 确定性计票执行） |
+| `AppointClanElderCommand` / `DismissClanElderCommand` / `ChangeSuccessionLawCommand` / `ConveneClanCouncilCommand` | 忍族政治受控命令 | 弹劾族长动议允许本族长老凭 `PersonalControl` 发起，其余需 `ClanManagement` |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |
@@ -160,6 +169,7 @@
 | `WorldQueryService.GetUnresolvedEvents()` | 返回 `IReadOnlyList<PendingWorldEventDto>`（含各选项 `EventOptionDto` 与后续事件链标识） |
 | `WorldQueryService.GetRecentHistory(int maxCount)` | 按倒序返回最新 `HistoryEntryDto` 世界历史记录 |
 | `WorldQueryService.GetClanBloodlineArchive(EntityId)` | 返回 `ClanBloodlineArchiveDto`（创族血统、在世/已故人数、觉醒人数、最大世代与 `BloodlineCountDto` 分布） |
+| `WorldQueryService.GetClanPolitics(EntityId)` | 返回 `ClanPoliticsDto`（继承法、稳定度、政变风险标志、在世长老列表及 `ClanFactionSummaryDto` 派系分布） |
 
 ## 5. 存档信封协议（`SaveManifest`）
 

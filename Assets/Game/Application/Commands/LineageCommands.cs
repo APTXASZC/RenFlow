@@ -2,6 +2,7 @@ using System;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.EventBus;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.World;
@@ -120,6 +121,7 @@ namespace Nindoryu.Application.Commands
             }
 
             clan.HeirCharacterId = heir.Id;
+            ClanPoliticsSystem.SynchronizeClanRoles(world, clan);
             heir.AddBiography(world.CurrentDay, "Succession", "被立为 " + clan.Name + " 继承人。", clan.Id);
             world.AddHistory("HeirDesignated", heir.Name + " 被立为 " + clan.Name + " 继承人。", clan.Id, heir.Id);
             return CommandResult.Ok("Clan heir designated.");

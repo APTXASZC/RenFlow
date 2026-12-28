@@ -85,6 +85,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M2-03 Social, AI & Events", new M2SocialAndEventsTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M2-04 Vertical Slice & Queries", new M2VerticalSliceTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M3-01 Bloodline & Lineage", new M3BloodlineAndLineageTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M3-02 Clan Politics & Council", new M3ClanPoliticsTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

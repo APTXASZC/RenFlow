@@ -167,6 +167,14 @@ namespace Nindoryu.Domain.Configs
         public double MortalityRatePerYearAfterStart { get; set; } = 0.025;
         public int MaxLifespanAge { get; set; } = 95;
 
+        // 忍族派系、长老会与政变参数（M3-02）
+        public int MaxClanElders { get; set; } = 3;
+        public int ElderMinAge { get; set; } = 22;
+        public int CoupLoyaltyThreshold { get; set; } = 35;
+        public int CoupStabilityThreshold { get; set; } = 40;
+        public int AllowanceLoyaltyPer100Wealth { get; set; } = 4;
+        public int ElderVoteWeight { get; set; } = 2;
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -277,6 +285,18 @@ namespace Nindoryu.Domain.Configs
                 throw new InvalidOperationException("MortalityBaseAnnualRate must be in [0, 1].");
             if (MortalityRatePerYearAfterStart < 0.0)
                 throw new InvalidOperationException("MortalityRatePerYearAfterStart cannot be negative.");
+            if (MaxClanElders < 1)
+                throw new InvalidOperationException("MaxClanElders must be >= 1.");
+            if (ElderMinAge < 12)
+                throw new InvalidOperationException("ElderMinAge must be >= 12.");
+            if (CoupLoyaltyThreshold < 0 || CoupLoyaltyThreshold > 100)
+                throw new InvalidOperationException("CoupLoyaltyThreshold must be in [0, 100].");
+            if (CoupStabilityThreshold < 0 || CoupStabilityThreshold > 100)
+                throw new InvalidOperationException("CoupStabilityThreshold must be in [0, 100].");
+            if (AllowanceLoyaltyPer100Wealth < 0)
+                throw new InvalidOperationException("AllowanceLoyaltyPer100Wealth cannot be negative.");
+            if (ElderVoteWeight < 1)
+                throw new InvalidOperationException("ElderVoteWeight must be >= 1.");
         }
     }
 }

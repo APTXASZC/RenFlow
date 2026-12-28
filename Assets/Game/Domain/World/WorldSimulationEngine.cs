@@ -6,6 +6,7 @@ using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
@@ -222,6 +223,8 @@ namespace Nindoryu.Domain.World
             {
                 WorldEventSystem.TryTriggerPeriodicEvent(_world, date, _eventCatalog, _world.Rng, _eventBus);
             }
+
+            ClanPoliticsSystem.ProcessMonthlyClanPolitics(_world, date, _balance, _eventBus);
 
             _eventBus.Publish(new MonthAdvancedEvent(date));
         }

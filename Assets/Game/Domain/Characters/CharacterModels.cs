@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Nindoryu.Core.Common;
+using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.NinjaArts;
 
 namespace Nindoryu.Domain.Characters
@@ -99,6 +100,9 @@ namespace Nindoryu.Domain.Characters
         public string CauseOfDeath { get; set; } = string.Empty;
         public int Generation { get; set; } = 1;
         public CharacterBloodlineState Bloodline { get; set; } = new CharacterBloodlineState();
+        public ClanRole ClanRole { get; set; } = ClanRole.Member;
+        public ClanFactionType ClanFaction { get; set; } = ClanFactionType.None;
+        public int ClanLoyalty { get; set; } = 70;
 
         public CoreAttributes Attributes { get; set; } = new CoreAttributes();
         public CharacterTalents Talents { get; set; } = new CharacterTalents();
@@ -142,6 +146,9 @@ namespace Nindoryu.Domain.Characters
             hasher.Write(CauseOfDeath ?? string.Empty);
             hasher.Write(Generation);
             (Bloodline ?? new CharacterBloodlineState()).WriteToHash(hasher);
+            hasher.Write((int)ClanRole);
+            hasher.Write((int)ClanFaction);
+            hasher.Write(ClanLoyalty);
             Attributes.WriteToHash(hasher);
             Talents.WriteToHash(hasher);
             ChakraAffinities.WriteToHash(hasher);

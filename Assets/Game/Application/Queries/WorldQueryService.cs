@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
@@ -142,6 +143,9 @@ namespace Nindoryu.Application.Queries
 
                 ClanId = ch.ClanId,
                 ClanName = ResolveClanName(ch.ClanId),
+                ClanRole = ch.ClanRole,
+                ClanFaction = ch.ClanFaction,
+                ClanLoyalty = ch.ClanLoyalty,
                 VillageId = ch.VillageId,
                 VillageName = ResolveVillageName(ch.VillageId),
                 RegionId = ch.RegionId,
@@ -228,6 +232,8 @@ namespace Nindoryu.Application.Queries
             List<CharacterBriefDto> members = new List<CharacterBriefDto>(memberIds.Count);
             int aliveCount = 0;
             int idleHealthyCount = 0;
+            int elderCount = 0;
+            int challengerCount = 0;
             double totalPower = 0.0;
 
             for (int i = 0; i < memberIds.Count; i++)
@@ -244,6 +250,8 @@ namespace Nindoryu.Application.Queries
                 {
                     aliveCount++;
                     totalPower += power.Score;
+                    if (ch.ClanRole == ClanRole.Elder) elderCount++;
+                    if (ch.ClanFaction == ClanFactionType.Challenger) challengerCount++;
                     if (!activeMissionId.IsValid && canTrain && ch.Condition.Fatigue < _balance.FatigueWarningThreshold)
                     {
                         idleHealthyCount++;
@@ -266,7 +274,10 @@ namespace Nindoryu.Application.Queries
                     IsOnMission = activeMissionId.IsValid,
                     ActiveMissionId = activeMissionId,
                     TrainingQueueCount = ch.TrainingQueue.Count,
-                    CanTrain = canTrain
+                    CanTrain = canTrain,
+                    ClanRole = ch.ClanRole,
+                    ClanFaction = ch.ClanFaction,
+                    ClanLoyalty = ch.ClanLoyalty
                 });
             }
 
@@ -297,6 +308,10 @@ namespace Nindoryu.Application.Queries
                 HeirName = ResolveCharacterName(clan.HeirCharacterId),
                 FounderBloodlineId = clan.FounderBloodlineId ?? BloodlineCatalog.CommonBloodlineId,
                 FounderBloodlineName = ResolveBloodlineName(clan.FounderBloodlineId),
+                SuccessionLaw = clan.SuccessionLaw,
+                Stability = clan.Stability,
+                ElderCount = elderCount,
+                ChallengerCount = challengerCount,
                 Wealth = clan.Wealth,
                 Reputation = clan.Reputation,
                 MemberCount = members.Count,
@@ -533,6 +548,88 @@ namespace Nindoryu.Application.Queries
                 AwakenedCount = awakenedCount,
                 MaxGeneration = maxGeneration,
                 Distribution = distribution.AsReadOnly()
+            };
+        }
+
+        public ClanPoliticsDto GetClanPolitics(EntityId clanId)
+        {
+            if (!_world.Clans.TryGetValue(clanId, out ClanRecord clan))
+            {
+                return null;
+            }
+
+            IReadOnlyList<EntityId> memberIds = _world.Index.GetClanMembers(clanId);
+            List<CharacterBriefDto> elders = new List<CharacterBriefDto>();
+            Dictionary<ClanFactionType, ClanFactionSummaryDto> factionMap = new Dictionary<ClanFactionType, ClanFactionSummaryDto>();
+            int challengerCount = 0;
+
+            for (int i = 0; i < memberIds.Count; i++)
+            {
+                if (!_world.Characters.TryGetValue(memberIds[i], out CharacterRecord ch) || !ch.IsAlive) continue;
+
+                int ageYears = ComputeAgeYears(ch.BirthDay);
+                double skillQuality = SkillLearningService.ComputeCharacterSkillQualityScore(ch, _skills, _balance);
+                PowerEvaluation power = PowerRatingCalculator.Evaluate(ch, _balance, skillQuality);
+
+                if (ch.ClanFaction == ClanFactionType.Challenger) challengerCount++;
+
+                if (!factionMap.TryGetValue(ch.ClanFaction, out ClanFactionSummaryDto summary))
+                {
+                    summary = new ClanFactionSummaryDto
+                    {
+                        Faction = ch.ClanFaction,
+                        DisplayName = ch.ClanFaction.ToDisplayName()
+                    };
+                    factionMap[ch.ClanFaction] = summary;
+                }
+                summary.MemberCount++;
+                summary.TotalPowerScore += power.Score;
+
+                if (ch.ClanRole == ClanRole.Elder)
+                {
+                    EntityId activeMissionId = _world.Index.GetActiveMissionForCharacter(ch.Id);
+                    elders.Add(new CharacterBriefDto
+                    {
+                        Id = ch.Id,
+                        Name = ch.Name,
+                        AgeYears = ageYears,
+                        LifeStage = LifeStageRules.ResolveStage(ageYears),
+                        NinjaRank = ch.NinjaRank,
+                        PowerRank = power.Rank,
+                        PowerScore = power.Score,
+                        Fatigue = ch.Condition.Fatigue,
+                        InjurySeverity = ch.Condition.InjurySeverity,
+                        InjuryLevel = ch.Condition.InjuryLevel,
+                        IsAlive = ch.IsAlive,
+                        IsOnMission = activeMissionId.IsValid,
+                        ActiveMissionId = activeMissionId,
+                        TrainingQueueCount = ch.TrainingQueue.Count,
+                        CanTrain = ch.Condition.CanTrain(_balance),
+                        ClanRole = ch.ClanRole,
+                        ClanFaction = ch.ClanFaction,
+                        ClanLoyalty = ch.ClanLoyalty
+                    });
+                }
+            }
+
+            List<ClanFactionSummaryDto> factions = new List<ClanFactionSummaryDto>(factionMap.Values);
+            factions.Sort((a, b) => ((int)a.Faction).CompareTo((int)b.Faction));
+
+            return new ClanPoliticsDto
+            {
+                ClanId = clan.Id,
+                ClanName = clan.Name,
+                SuccessionLaw = clan.SuccessionLaw,
+                SuccessionLawName = clan.SuccessionLaw.ToDisplayName(),
+                Stability = clan.Stability,
+                IsAtCoupRisk = clan.Stability < _balance.CoupStabilityThreshold && challengerCount > 0,
+                LastCouncilDay = clan.LastCouncilDay,
+                LeaderCharacterId = clan.LeaderCharacterId,
+                LeaderName = ResolveCharacterName(clan.LeaderCharacterId),
+                HeirCharacterId = clan.HeirCharacterId,
+                HeirName = ResolveCharacterName(clan.HeirCharacterId),
+                Elders = elders.AsReadOnly(),
+                Factions = factions.AsReadOnly()
             };
         }
 

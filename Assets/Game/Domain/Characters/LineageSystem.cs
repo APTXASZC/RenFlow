@@ -4,6 +4,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.EventBus;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Random;
+using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
@@ -300,6 +301,7 @@ namespace Nindoryu.Domain.Characters
                     newClanLeaderId = SelectClanSuccessor(world, clan, ch.Id, balance);
                     clan.LeaderCharacterId = newClanLeaderId;
                     clan.HeirCharacterId = SelectClanHeir(world, clan, newClanLeaderId, balance);
+                    ClanPoliticsSystem.SynchronizeClanRoles(world, clan);
 
                     if (newClanLeaderId.IsValid)
                     {
@@ -313,6 +315,11 @@ namespace Nindoryu.Domain.Characters
                 else if (clan.HeirCharacterId == ch.Id)
                 {
                     clan.HeirCharacterId = SelectClanHeir(world, clan, clan.LeaderCharacterId, balance);
+                    ClanPoliticsSystem.SynchronizeClanRoles(world, clan);
+                }
+                else
+                {
+                    ClanPoliticsSystem.SynchronizeClanRoles(world, clan);
                 }
             }
 
@@ -555,16 +562,7 @@ namespace Nindoryu.Domain.Characters
 
         private static EntityId SelectClanSuccessor(WorldState world, ClanRecord clan, EntityId deceasedId, GlobalBalanceConfig balance)
         {
-            if (clan.HeirCharacterId.IsValid &&
-                clan.HeirCharacterId != deceasedId &&
-                world.Characters.TryGetValue(clan.HeirCharacterId, out CharacterRecord heir) &&
-                heir.IsAlive &&
-                heir.ClanId == clan.Id)
-            {
-                return heir.Id;
-            }
-
-            return SelectBestChildOrMember(world, clan.Id, deceasedId, balance);
+            return ClanPoliticsSystem.SelectSuccessorByLaw(world, clan, deceasedId, balance);
         }
 
         private static EntityId SelectClanHeir(WorldState world, ClanRecord clan, EntityId currentLeaderId, GlobalBalanceConfig balance)

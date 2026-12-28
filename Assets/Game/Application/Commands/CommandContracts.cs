@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.EventBus;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.World;
 
@@ -174,6 +175,17 @@ namespace Nindoryu.Application.Commands
 
     public sealed class GrantClanAllowanceHandler : ICommandHandler<GrantClanAllowanceCommand>
     {
+        private readonly Func<GlobalBalanceConfig> _balanceProvider;
+
+        public GrantClanAllowanceHandler()
+        {
+        }
+
+        public GrantClanAllowanceHandler(Func<GlobalBalanceConfig> balanceProvider)
+        {
+            _balanceProvider = balanceProvider;
+        }
+
         public CommandResult Handle(WorldState world, GrantClanAllowanceCommand command)
         {
             if (command.Amount <= 0)
@@ -203,6 +215,19 @@ namespace Nindoryu.Application.Commands
 
             clan.Wealth -= command.Amount;
             member.Wealth += command.Amount;
+
+            if (_balanceProvider != null)
+            {
+                GlobalBalanceConfig balance = _balanceProvider();
+                int loyaltyPer100 = balance != null ? balance.AllowanceLoyaltyPer100Wealth : 4;
+                int loyaltyGain = (int)((command.Amount * loyaltyPer100) / 100);
+                if (loyaltyGain > 25) loyaltyGain = 25;
+                if (loyaltyGain > 0)
+                {
+                    member.ClanLoyalty = Math.Min(100, member.ClanLoyalty + loyaltyGain);
+                }
+            }
+
             return CommandResult.Ok("Allowance granted.");
         }
     }

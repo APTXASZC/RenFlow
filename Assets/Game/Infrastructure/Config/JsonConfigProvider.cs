@@ -174,7 +174,13 @@ namespace Nindoryu.Infrastructure.Config
                 MortalityStartAge = root.GetRequiredInt("mortalityStartAge"),
                 MortalityBaseAnnualRate = root.GetRequiredDouble("mortalityBaseAnnualRate"),
                 MortalityRatePerYearAfterStart = root.GetRequiredDouble("mortalityRatePerYearAfterStart"),
-                MaxLifespanAge = root.GetRequiredInt("maxLifespanAge")
+                MaxLifespanAge = root.GetRequiredInt("maxLifespanAge"),
+                MaxClanElders = root.GetRequiredInt("maxClanElders"),
+                ElderMinAge = root.GetRequiredInt("elderMinAge"),
+                CoupLoyaltyThreshold = root.GetRequiredInt("coupLoyaltyThreshold"),
+                CoupStabilityThreshold = root.GetRequiredInt("coupStabilityThreshold"),
+                AllowanceLoyaltyPer100Wealth = root.GetRequiredInt("allowanceLoyaltyPer100Wealth"),
+                ElderVoteWeight = root.GetRequiredInt("elderVoteWeight")
             };
 
             config.Validate();

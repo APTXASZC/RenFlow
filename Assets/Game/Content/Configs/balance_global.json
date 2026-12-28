@@ -107,5 +107,11 @@
   "mortalityStartAge": 60,
   "mortalityBaseAnnualRate": 0.03,
   "mortalityRatePerYearAfterStart": 0.025,
-  "maxLifespanAge": 95
+  "maxLifespanAge": 95,
+  "maxClanElders": 3,
+  "elderMinAge": 22,
+  "coupLoyaltyThreshold": 35,
+  "coupStabilityThreshold": 40,
+  "allowanceLoyaltyPer100Wealth": 4,
+  "elderVoteWeight": 2
 }

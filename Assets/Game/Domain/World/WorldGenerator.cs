@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
@@ -125,7 +126,10 @@ namespace Nindoryu.Domain.World
                         VillageId = villageId,
                         Wealth = world.Rng.NextInt(2000, 5000),
                         Reputation = world.Rng.NextInt(20, 60),
-                        FounderBloodlineId = founderBloodlineId
+                        FounderBloodlineId = founderBloodlineId,
+                        SuccessionLaw = ClanSuccessionLaw.DesignatedHeir,
+                        Stability = 75,
+                        LastCouncilDay = -1
                     };
                     world.Clans[clanId] = clan;
 
@@ -136,10 +140,12 @@ namespace Nindoryu.Domain.World
 
                         bool isLeader = m == 0;
                         bool isHeir = m == 1;
+                        bool isStarterElder = m == 2;
 
                         int ageYears = isLeader
                             ? world.Rng.NextInt(28, 42)
-                            : (isHeir ? world.Rng.NextInt(16, 24) : world.Rng.NextInt(12, 36));
+                            : (isHeir ? world.Rng.NextInt(16, 24)
+                                : (isStarterElder ? world.Rng.NextInt(Math.Max(balance.ElderMinAge, 28), 48) : world.Rng.NextInt(12, 36)));
                         long birthDay = -((long)ageYears * GameDate.DaysPerYear) - world.Rng.NextInt(0, GameDate.DaysPerYear);
 
                         NinjaRank rank = isLeader
@@ -175,6 +181,15 @@ namespace Nindoryu.Domain.World
                         CharacterBloodlineState bloodline = RollStarterBloodline(
                             founderBloodlineId, bloodlineCatalog, isLeader, isHeir, ageYears, combatExp, world.Rng);
 
+                        ClanRole clanRole = isLeader
+                            ? ClanRole.Leader
+                            : (isHeir ? ClanRole.Heir : (isStarterElder && ageYears >= balance.ElderMinAge ? ClanRole.Elder : ClanRole.Member));
+                        int clanLoyalty = isLeader ? 100 : world.Rng.NextInt(65, 89);
+                        ClanFactionType clanFaction = (isLeader || isHeir)
+                            ? ClanFactionType.Loyalist
+                            : (clanRole == ClanRole.Elder ? ClanFactionType.Conservative
+                                : (personality.HasTrait(PersonalityTrait.Ambitious) ? ClanFactionType.Reformist : ClanFactionType.Loyalist));
+
                         CharacterRecord character = new CharacterRecord
                         {
                             Id = charId,
@@ -193,6 +208,9 @@ namespace Nindoryu.Domain.World
                             CauseOfDeath = string.Empty,
                             Generation = isLeader ? 1 : (isHeir ? 2 : 1),
                             Bloodline = bloodline,
+                            ClanRole = clanRole,
+                            ClanFaction = clanFaction,
+                            ClanLoyalty = clanLoyalty,
                             Attributes = attrs,
                             Talents = talents,
                             ChakraAffinities = affinities,
