@@ -94,6 +94,10 @@ $$G = B \times I_{\text{intensity}} \times P_{\text{talent}} \times (1 + M_{\tex
   - 六阶段学习倍率 `lifeStageLearningMultipliers`：`[0.40, 1.20, 1.15, 1.00, 0.75, 0.45]`（幼年/学习/成长/巅峰/衰退/老年）
   - 疲劳预警 `fatigueWarningThreshold = 65`，满疲劳训练效率惩罚上限 `0.60`，伤病基础风险 `0.25`（高强度 `1.5×`）
   - 伤势严重度 `>= injuryDisableThreshold (60)` 时强制休养恢复（每日减疲劳 `25`、愈伤 `8`）
+- **任务系统参数（`balance_global.json`）**：
+  - 每个忍村任务板目标可接数量 `missionBoardTargetPerVillage = 4`（月初自动补满）
+  - 家族派遣赏金抽成比例 `clanMissionRewardShare = 0.40`（余下 `60%` 均分至参战队员，余数给首名成员，确保总赏金守恒）
+  - 战后伤病折算：战败倒地 `+45` 伤势；存活且血量 `< 85%` 按 `round((1 - hpRatio) × 45)` 折算伤势
 
 ## 6. 经济与实力评价约束
 

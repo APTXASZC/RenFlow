@@ -2,6 +2,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.EventBus;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
 
 namespace Nindoryu.Domain.World
@@ -96,6 +97,34 @@ namespace Nindoryu.Domain.World
             OccurredDay = occurredDay;
             CharacterId = characterId;
             InjurySeverity = injurySeverity;
+        }
+    }
+
+    public sealed class MissionBattlePendingEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId MissionId { get; }
+
+        public MissionBattlePendingEvent(long occurredDay, EntityId missionId)
+        {
+            OccurredDay = occurredDay;
+            MissionId = missionId;
+        }
+    }
+
+    public sealed class MissionSettledEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId MissionId { get; }
+        public MissionStatus FinalStatus { get; }
+        public long WealthDistributed { get; }
+
+        public MissionSettledEvent(long occurredDay, EntityId missionId, MissionStatus finalStatus, long wealthDistributed)
+        {
+            OccurredDay = occurredDay;
+            MissionId = missionId;
+            FinalStatus = finalStatus;
+            WealthDistributed = wealthDistributed;
         }
     }
 }

@@ -3,6 +3,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
 
 namespace Nindoryu.Domain.World
@@ -24,6 +25,7 @@ namespace Nindoryu.Domain.World
         public Dictionary<EntityId, VillageRecord> Villages { get; } = new Dictionary<EntityId, VillageRecord>();
         public Dictionary<EntityId, ClanRecord> Clans { get; } = new Dictionary<EntityId, ClanRecord>();
         public Dictionary<EntityId, CharacterRecord> Characters { get; } = new Dictionary<EntityId, CharacterRecord>();
+        public Dictionary<EntityId, MissionRecord> Missions { get; } = new Dictionary<EntityId, MissionRecord>();
         public List<HistoryRecord> HistoryLog { get; } = new List<HistoryRecord>();
 
         public PlayerProfile PlayerProfile { get; set; } = new PlayerProfile();
@@ -111,6 +113,11 @@ namespace Nindoryu.Domain.World
                 List<EntityId> charIds = SortedKeys(Characters);
                 hasher.Write(charIds.Count);
                 for (int i = 0; i < charIds.Count; i++) Characters[charIds[i]].WriteToHash(hasher);
+
+                // Missions
+                List<EntityId> missionIds = SortedKeys(Missions);
+                hasher.Write(missionIds.Count);
+                for (int i = 0; i < missionIds.Count; i++) Missions[missionIds[i]].WriteToHash(hasher);
 
                 // HistoryLog (按产生顺序追加)
                 hasher.Write(HistoryLog.Count);

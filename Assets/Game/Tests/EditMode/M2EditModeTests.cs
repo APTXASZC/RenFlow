@@ -23,5 +23,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void TrainingCommands_EnforcePersonalAndClanPermissions_AndRunThroughSession() => _specs.TrainingCommands_EnforcePersonalAndClanPermissions_AndRunThroughSession();
         [Test] public void WorldSimulation_TrainingQueue_SaveLoadRoundtrip_ExactDeterminism() => _specs.WorldSimulation_TrainingQueue_SaveLoadRoundtrip_ExactDeterminism();
     }
+
+    public sealed class M2MissionSystemEditModeTests
+    {
+        private M2MissionSystemTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M2MissionSystemTests(configDir);
+        }
+
+        [Test] public void MissionCatalog_LoadsAndValidatesAllTemplates_DThroughS() => _specs.MissionCatalog_LoadsAndValidatesAllTemplates_DThroughS();
+        [Test] public void MissionBoard_GeneratesOnWorldStart_ExpiresAndRefreshesDeterministically() => _specs.MissionBoard_GeneratesOnWorldStart_ExpiresAndRefreshesDeterministically();
+        [Test] public void DispatchMissionCommand_EnforcesPermissions_BusyLock_AndInjuryChecks() => _specs.DispatchMissionCommand_EnforcesPermissions_BusyLock_AndInjuryChecks();
+        [Test] public void MissionAutoResolve_CoSourcedBattle_SettlesRewardsFatigueAndInjuries() => _specs.MissionAutoResolve_CoSourcedBattle_SettlesRewardsFatigueAndInjuries();
+        [Test] public void MissionManualBattle_PendingBattlePauses_AndSettlesIdenticallyToAutoResolve() => _specs.MissionManualBattle_PendingBattlePauses_AndSettlesIdenticallyToAutoResolve();
+        [Test] public void MissionSystem_InProgressSaveLoadRoundtrip_MatchesContinuousHash() => _specs.MissionSystem_InProgressSaveLoadRoundtrip_MatchesContinuousHash();
+    }
 }
 #endif

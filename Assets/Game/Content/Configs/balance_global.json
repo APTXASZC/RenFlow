@@ -93,5 +93,7 @@
   "injuryDailyHealRate": 8,
   "injuryDisableThreshold": 60,
   "maxFatigueTrainingPenalty": 0.60,
-  "lifeStageLearningMultipliers": [0.40, 1.20, 1.15, 1.00, 0.75, 0.45]
+  "lifeStageLearningMultipliers": [0.40, 1.20, 1.15, 1.00, 0.75, 0.45],
+  "missionBoardTargetPerVillage": 4,
+  "clanMissionRewardShare": 0.40
 }

@@ -7,6 +7,7 @@ using Nindoryu.Application.Ports;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.World;
@@ -359,11 +360,51 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("trainingProgress", ch.TrainingProgress)));
             }
 
+            List<JsonValue> missionArr = new List<JsonValue>();
+            foreach (EntityId id in WorldState.SortedKeys(world.Missions))
+            {
+                MissionRecord m = world.Missions[id];
+                List<EntityId> sortedSquad = new List<EntityId>(m.AssignedCharacterIds);
+                sortedSquad.Sort();
+                List<JsonValue> squadArr = new List<JsonValue>(sortedSquad.Count);
+                for (int s = 0; s < sortedSquad.Count; s++)
+                {
+                    squadArr.Add(new JsonValue(sortedSquad[s].ToString()));
+                }
+
+                missionArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", m.Id.ToString())
+                    .Set("templateId", m.TemplateId)
+                    .Set("title", m.Title)
+                    .Set("type", m.Type.ToString())
+                    .Set("rank", m.Rank.ToString())
+                    .Set("status", m.Status.ToString())
+                    .Set("resolutionMode", m.ResolutionMode.ToString())
+                    .Set("issuerVillageId", m.IssuerVillageId.ToString())
+                    .Set("targetRegionId", m.TargetRegionId.ToString())
+                    .Set("assignedClanId", m.AssignedClanId.ToString())
+                    .Set("assignedCharacterIds", squadArr)
+                    .Set("postedDay", m.PostedDay)
+                    .Set("expiryDay", m.ExpiryDay)
+                    .Set("startDay", m.StartDay)
+                    .Set("remainingDays", m.RemainingDays)
+                    .Set("requiresBattle", m.RequiresBattle)
+                    .Set("enemyCount", m.EnemyCount)
+                    .Set("enemyBaseAttribute", m.EnemyBaseAttribute)
+                    .Set("wealthReward", m.WealthReward)
+                    .Set("reputationReward", m.ReputationReward)
+                    .Set("combatExpReward", m.CombatExpReward)
+                    .Set("fatigueCost", m.FatigueCost)
+                    .Set("battleSeed", m.BattleSeed)
+                    .Set("outcomeSummary", m.OutcomeSummary ?? string.Empty)));
+            }
+
             JsonObject entitiesObj = new JsonObject()
                 .Set("regions", regionArr)
                 .Set("villages", villageArr)
                 .Set("clans", clanArr)
-                .Set("characters", charArr);
+                .Set("characters", charArr)
+                .Set("missions", missionArr);
 
             List<JsonValue> permArr = new List<JsonValue>();
             for (int i = 0; i < world.PlayerProfile.Permissions.Count; i++)
@@ -584,6 +625,48 @@ namespace Nindoryu.Infrastructure.Persistence
                     TrainingProgress = chObj.GetRequiredLong("trainingProgress")
                 };
                 world.Characters[ch.Id] = ch;
+            }
+
+            if (entitiesObj.TryGetValue("missions", out JsonValue missionsVal) && !missionsVal.IsNull)
+            {
+                foreach (JsonValue item in missionsVal.AsArray())
+                {
+                    JsonObject mObj = item.AsObject();
+                    List<EntityId> squad = new List<EntityId>();
+                    foreach (JsonValue sid in mObj.GetRequiredArray("assignedCharacterIds"))
+                    {
+                        squad.Add(EntityId.Parse(sid.AsString()));
+                    }
+
+                    MissionRecord m = new MissionRecord
+                    {
+                        Id = EntityId.Parse(mObj.GetRequiredString("id")),
+                        TemplateId = mObj.GetRequiredString("templateId"),
+                        Title = mObj.GetRequiredString("title"),
+                        Type = (MissionType)Enum.Parse(typeof(MissionType), mObj.GetRequiredString("type"), false),
+                        Rank = (MissionRank)Enum.Parse(typeof(MissionRank), mObj.GetRequiredString("rank"), false),
+                        Status = (MissionStatus)Enum.Parse(typeof(MissionStatus), mObj.GetRequiredString("status"), false),
+                        ResolutionMode = (MissionResolutionMode)Enum.Parse(typeof(MissionResolutionMode), mObj.GetRequiredString("resolutionMode"), false),
+                        IssuerVillageId = EntityId.Parse(mObj.GetRequiredString("issuerVillageId")),
+                        TargetRegionId = EntityId.Parse(mObj.GetRequiredString("targetRegionId")),
+                        AssignedClanId = EntityId.Parse(mObj.GetRequiredString("assignedClanId")),
+                        AssignedCharacterIds = squad,
+                        PostedDay = mObj.GetRequiredLong("postedDay"),
+                        ExpiryDay = mObj.GetRequiredLong("expiryDay"),
+                        StartDay = mObj.GetRequiredLong("startDay"),
+                        RemainingDays = mObj.GetRequiredInt("remainingDays"),
+                        RequiresBattle = mObj.GetRequiredBool("requiresBattle"),
+                        EnemyCount = mObj.GetRequiredInt("enemyCount"),
+                        EnemyBaseAttribute = mObj.GetRequiredInt("enemyBaseAttribute"),
+                        WealthReward = mObj.GetRequiredLong("wealthReward"),
+                        ReputationReward = mObj.GetRequiredInt("reputationReward"),
+                        CombatExpReward = mObj.GetRequiredInt("combatExpReward"),
+                        FatigueCost = mObj.GetRequiredInt("fatigueCost"),
+                        BattleSeed = mObj.GetRequiredInt("battleSeed"),
+                        OutcomeSummary = mObj.GetOptionalString("outcomeSummary", string.Empty)
+                    };
+                    world.Missions[m.Id] = m;
+                }
             }
 
             JsonObject playerObj = bundle.Player;

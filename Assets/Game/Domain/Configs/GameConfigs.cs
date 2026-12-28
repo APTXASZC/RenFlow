@@ -149,6 +149,10 @@ namespace Nindoryu.Domain.Configs
         public double MaxFatigueTrainingPenalty { get; set; } = 0.60;
         public List<double> LifeStageLearningMultipliers { get; set; } = new List<double> { 0.40, 1.20, 1.15, 1.00, 0.75, 0.45 };
 
+        // 任务板与奖励分成参数
+        public int MissionBoardTargetPerVillage { get; set; } = 4;
+        public double ClanMissionRewardShare { get; set; } = 0.40;
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -235,6 +239,10 @@ namespace Nindoryu.Domain.Configs
                 if (LifeStageLearningMultipliers[i] <= 0.0)
                     throw new InvalidOperationException("All LifeStageLearningMultipliers must be > 0.");
             }
+            if (MissionBoardTargetPerVillage < 1)
+                throw new InvalidOperationException("MissionBoardTargetPerVillage must be >= 1.");
+            if (ClanMissionRewardShare < 0.0 || ClanMissionRewardShare > 1.0)
+                throw new InvalidOperationException("ClanMissionRewardShare must be in [0, 1].");
         }
     }
 }

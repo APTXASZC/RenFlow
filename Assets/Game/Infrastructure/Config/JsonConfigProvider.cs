@@ -5,6 +5,7 @@ using System.Text;
 using Nindoryu.Application.Ports;
 using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.World;
 using Nindoryu.Infrastructure.Serialization;
@@ -157,11 +158,48 @@ namespace Nindoryu.Infrastructure.Config
                 InjuryDailyHealRate = root.GetRequiredInt("injuryDailyHealRate"),
                 InjuryDisableThreshold = root.GetRequiredInt("injuryDisableThreshold"),
                 MaxFatigueTrainingPenalty = root.GetRequiredDouble("maxFatigueTrainingPenalty"),
-                LifeStageLearningMultipliers = ReadRequiredDoubleList(root, "lifeStageLearningMultipliers")
+                LifeStageLearningMultipliers = ReadRequiredDoubleList(root, "lifeStageLearningMultipliers"),
+                MissionBoardTargetPerVillage = root.GetRequiredInt("missionBoardTargetPerVillage"),
+                ClanMissionRewardShare = root.GetRequiredDouble("clanMissionRewardShare")
             };
 
             config.Validate();
             return config;
+        }
+
+        public MissionCatalog LoadMissionCatalog()
+        {
+            JsonObject root = ReadJsonObject("missions.json");
+            int schemaVersion = root.GetRequiredInt("schemaVersion");
+            EnsureSupportedVersion("missions.json", schemaVersion);
+
+            List<JsonValue> nodes = root.GetRequiredArray("missions");
+            List<MissionTemplateConfig> list = new List<MissionTemplateConfig>(nodes.Count);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                JsonObject obj = nodes[i].AsObject();
+                list.Add(new MissionTemplateConfig
+                {
+                    TemplateId = obj.GetRequiredString("templateId"),
+                    Title = obj.GetRequiredString("title"),
+                    Description = obj.GetOptionalString("description", string.Empty),
+                    Type = ParseEnum<MissionType>(obj.GetRequiredString("type")),
+                    Rank = ParseEnum<MissionRank>(obj.GetRequiredString("rank")),
+                    MinSquadSize = obj.GetRequiredInt("minSquadSize"),
+                    MaxSquadSize = obj.GetRequiredInt("maxSquadSize"),
+                    DurationDays = obj.GetRequiredInt("durationDays"),
+                    RequiresBattle = obj.GetRequiredBool("requiresBattle"),
+                    EnemyCount = ReadOptionalInt(obj, "enemyCount", 0),
+                    EnemyBaseAttribute = ReadOptionalInt(obj, "enemyBaseAttribute", 0),
+                    BaseWealthReward = obj.GetRequiredLong("baseWealthReward"),
+                    BaseReputationReward = obj.GetRequiredInt("baseReputationReward"),
+                    BaseCombatExpReward = obj.GetRequiredInt("baseCombatExpReward"),
+                    FatigueCost = obj.GetRequiredInt("fatigueCost"),
+                    ExpiryDays = obj.GetRequiredInt("expiryDays")
+                });
+            }
+
+            return new MissionCatalog(schemaVersion, list);
         }
 
         public TerrainCatalog LoadTerrainCatalog()

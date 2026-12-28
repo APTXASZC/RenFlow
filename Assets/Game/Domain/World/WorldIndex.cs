@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Nindoryu.Core.Common;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Missions;
 
 namespace Nindoryu.Domain.World
 {
@@ -13,6 +14,8 @@ namespace Nindoryu.Domain.World
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageResidents = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageClans = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _regionCharacters = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageMissions = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, EntityId> _activeCharacterMission = new Dictionary<EntityId, EntityId>();
         private readonly SortedSet<EntityId> _tier1Characters = new SortedSet<EntityId>();
 
         private static readonly EntityId[] EmptyIds = new EntityId[0];
@@ -23,6 +26,8 @@ namespace Nindoryu.Domain.World
             _villageResidents.Clear();
             _villageClans.Clear();
             _regionCharacters.Clear();
+            _villageMissions.Clear();
+            _activeCharacterMission.Clear();
             _tier1Characters.Clear();
 
             foreach (ClanRecord clan in world.Clans.Values)
@@ -36,6 +41,41 @@ namespace Nindoryu.Domain.World
             foreach (CharacterRecord character in world.Characters.Values)
             {
                 IndexCharacter(character);
+            }
+
+            foreach (MissionRecord mission in world.Missions.Values)
+            {
+                IndexMission(mission);
+            }
+        }
+
+        public void IndexMission(MissionRecord mission)
+        {
+            if (mission == null) return;
+            if (mission.IssuerVillageId.IsValid)
+            {
+                AddToBucket(_villageMissions, mission.IssuerVillageId, mission.Id);
+            }
+
+            OnMissionStatusChanged(mission);
+        }
+
+        public void OnMissionStatusChanged(MissionRecord mission)
+        {
+            if (mission == null) return;
+
+            bool isActive = mission.Status == MissionStatus.InProgress || mission.Status == MissionStatus.PendingBattle;
+            for (int i = 0; i < mission.AssignedCharacterIds.Count; i++)
+            {
+                EntityId charId = mission.AssignedCharacterIds[i];
+                if (isActive)
+                {
+                    _activeCharacterMission[charId] = mission.Id;
+                }
+                else if (_activeCharacterMission.TryGetValue(charId, out EntityId current) && current == mission.Id)
+                {
+                    _activeCharacterMission.Remove(charId);
+                }
             }
         }
 
@@ -84,6 +124,17 @@ namespace Nindoryu.Domain.World
         public IReadOnlyList<EntityId> GetVillageResidents(EntityId villageId) => SnapshotBucket(_villageResidents, villageId);
         public IReadOnlyList<EntityId> GetVillageClans(EntityId villageId) => SnapshotBucket(_villageClans, villageId);
         public IReadOnlyList<EntityId> GetRegionCharacters(EntityId regionId) => SnapshotBucket(_regionCharacters, regionId);
+        public IReadOnlyList<EntityId> GetVillageMissions(EntityId villageId) => SnapshotBucket(_villageMissions, villageId);
+
+        public EntityId GetActiveMissionForCharacter(EntityId characterId)
+        {
+            return _activeCharacterMission.TryGetValue(characterId, out EntityId missionId) ? missionId : EntityId.None;
+        }
+
+        public bool IsCharacterOnMission(EntityId characterId)
+        {
+            return _activeCharacterMission.ContainsKey(characterId);
+        }
 
         public IReadOnlyList<EntityId> GetAliveTier1Characters()
         {
@@ -156,6 +207,30 @@ namespace Nindoryu.Domain.World
                 !world.Characters.ContainsKey(world.PlayerProfile.ControlledCharacterId))
             {
                 errors.Add("PlayerProfile references missing ControlledCharacterId " + world.PlayerProfile.ControlledCharacterId);
+            }
+
+            foreach (MissionRecord mission in world.Missions.Values)
+            {
+                if (mission.IssuerVillageId.IsValid && !world.Villages.ContainsKey(mission.IssuerVillageId))
+                {
+                    errors.Add("Mission " + mission.Id + " references missing IssuerVillageId " + mission.IssuerVillageId);
+                }
+                if (mission.TargetRegionId.IsValid && !world.Regions.ContainsKey(mission.TargetRegionId))
+                {
+                    errors.Add("Mission " + mission.Id + " references missing TargetRegionId " + mission.TargetRegionId);
+                }
+                if (mission.AssignedClanId.IsValid && !world.Clans.ContainsKey(mission.AssignedClanId))
+                {
+                    errors.Add("Mission " + mission.Id + " references missing AssignedClanId " + mission.AssignedClanId);
+                }
+                for (int i = 0; i < mission.AssignedCharacterIds.Count; i++)
+                {
+                    EntityId charId = mission.AssignedCharacterIds[i];
+                    if (!world.Characters.ContainsKey(charId))
+                    {
+                        errors.Add("Mission " + mission.Id + " references missing AssignedCharacterId " + charId);
+                    }
+                }
             }
 
             return errors;

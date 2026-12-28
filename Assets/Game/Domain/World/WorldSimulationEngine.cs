@@ -4,14 +4,16 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.EventBus;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Random;
+using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 
 namespace Nindoryu.Domain.World
 {
     /// <summary>
-    /// 领域层世界模拟引擎：订阅日/月/年 Tick，以确定性顺序推进角色日常、月度财政与年度编年史。
+    /// 领域层世界模拟引擎：订阅日/月/年 Tick，以确定性顺序推进角色日常、任务结算、月度财政与年度编年史。
     /// </summary>
     public sealed class WorldSimulationEngine
     {
@@ -22,6 +24,8 @@ namespace Nindoryu.Domain.World
         private readonly GlobalBalanceConfig _balance;
         private readonly IEventBus _eventBus;
         private readonly SkillCatalog _skillCatalog;
+        private readonly TerrainCatalog _terrainCatalog;
+        private readonly MissionCatalog _missionCatalog;
 
         private readonly ITickListener _dailyListener;
         private readonly ITickListener _monthlyListener;
@@ -31,12 +35,16 @@ namespace Nindoryu.Domain.World
             WorldState world,
             GlobalBalanceConfig balance,
             IEventBus eventBus,
-            SkillCatalog skillCatalog = null)
+            SkillCatalog skillCatalog = null,
+            TerrainCatalog terrainCatalog = null,
+            MissionCatalog missionCatalog = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _balance = balance ?? throw new ArgumentNullException(nameof(balance));
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
             _skillCatalog = skillCatalog;
+            _terrainCatalog = terrainCatalog;
+            _missionCatalog = missionCatalog;
 
             _dailyListener = new DelegateTickListener(100, TickGranularity.Daily, OnDailyTick);
             _monthlyListener = new DelegateTickListener(200, TickGranularity.Monthly, OnMonthlyTick);
@@ -63,11 +71,33 @@ namespace Nindoryu.Domain.World
         {
             _world.CurrentDay = date.TotalDays;
 
+            // 记录当日出发/仍在任务中的角色，避免任务结算返回当天又在驻地重复结算修炼/休养
+            HashSet<EntityId> busyOnMissionToday = new HashSet<EntityId>();
             IReadOnlyList<EntityId> tier1Ids = _world.Index.GetAliveTier1Characters();
+            for (int i = 0; i < tier1Ids.Count; i++)
+            {
+                if (_world.Index.IsCharacterOnMission(tier1Ids[i]))
+                {
+                    busyOnMissionToday.Add(tier1Ids[i]);
+                }
+            }
+
+            if (_missionCatalog != null && _skillCatalog != null && _terrainCatalog != null)
+            {
+                MissionSystem.ProcessDailyMissions(
+                    _world, date, _balance, _missionCatalog, _skillCatalog, _terrainCatalog, _eventBus);
+            }
+
             for (int i = 0; i < tier1Ids.Count; i++)
             {
                 CharacterRecord character = _world.Characters[tier1Ids[i]];
                 if (!character.IsAlive)
+                {
+                    continue;
+                }
+
+                // 执行任务或任务返程当天跳过驻地修炼与休养
+                if (busyOnMissionToday.Contains(character.Id) || _world.Index.IsCharacterOnMission(character.Id))
                 {
                     continue;
                 }
@@ -156,6 +186,15 @@ namespace Nindoryu.Domain.World
                 {
                     character.TrainingProgress -= TrainingProgressThreshold;
                     ApplyAttributePoint(character.Attributes, _world.Rng.NextInt(0, 6), _balance.BaseAttributeSoftCap);
+                }
+            }
+
+            if (_missionCatalog != null)
+            {
+                for (int i = 0; i < villageIds.Count; i++)
+                {
+                    MissionSystem.GenerateVillageMissions(
+                        _world, villageIds[i], _balance.MissionBoardTargetPerVillage, _missionCatalog, _world.Rng);
                 }
             }
 

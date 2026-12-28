@@ -60,7 +60,7 @@ namespace Nindoryu.HeadlessRunner
 
         private static int RunTests(string configDir)
         {
-            Console.WriteLine("=== Nindoryu Headless Automated Test Suite (M0 + M1) ===");
+            Console.WriteLine("=== Nindoryu Headless Automated Test Suite (M0 + M1 + M2) ===");
             Console.WriteLine("Config Dir: " + configDir);
 
             Stopwatch totalSw = Stopwatch.StartNew();
@@ -73,6 +73,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M1-03 SRPG Battle Engine", new M1BattleEngineTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M1-04 Three-Tier Battle AI", new M1BattleAiTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M2-01 Training & Lifecycle", new M2TrainingLifecycleTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M2-02 Mission System", new M2MissionSystemTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

@@ -4,6 +4,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 
@@ -28,7 +29,8 @@ namespace Nindoryu.Domain.World
             int seed,
             WorldGenerationConfig config,
             GlobalBalanceConfig balance,
-            SkillCatalog skillCatalog = null)
+            SkillCatalog skillCatalog = null,
+            MissionCatalog missionCatalog = null)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
             if (balance == null) throw new ArgumentNullException(nameof(balance));
@@ -219,6 +221,16 @@ namespace Nindoryu.Domain.World
                 world.PlayerProfile.ControlledCharacterId);
 
             world.RebuildIndex();
+
+            if (missionCatalog != null)
+            {
+                List<EntityId> sortedVillageIds = WorldState.SortedKeys(world.Villages);
+                for (int i = 0; i < sortedVillageIds.Count; i++)
+                {
+                    MissionSystem.GenerateVillageMissions(
+                        world, sortedVillageIds[i], balance.MissionBoardTargetPerVillage, missionCatalog, world.Rng);
+                }
+            }
 
             List<string> integrityErrors = world.Index.ValidateIntegrity(world);
             if (integrityErrors.Count > 0)

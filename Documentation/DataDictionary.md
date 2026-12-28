@@ -96,6 +96,13 @@
 | `TacticalPosture` / `BattleAiPlan` | `Aggressive` / `Balanced` / `Defensive` / `ProtectWounded` / `Retreat`；自由技、移动格、主技能与目标格 | 三层确定性战术 AI（`BattleAiController`）输出 |
 | `AutoBattleSummary` / `BattleBenchmarkReport` | 胜负、回合数、存活数、哈希；千场压测胜率/平局率/五属性胜率统计 | `BattleAiController.RunBattleToCompletion` 与 `BattleBenchmarkService` 输出 |
 
+### 2.5 动态任务与双模式结算模型（`Nindoryu.Domain.Missions`）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `MissionTemplateConfig` / `MissionCatalog` | `TemplateId`、`Type`、`Rank(D..S)`、小队人数、耗时、是否战斗、敌方规模/属性、赏金/声望/经验/疲劳 | 从 `missions.json` 加载的 8 个任务模板 |
+| `MissionRecord` | `Status`（`Available`/`InProgress`/`PendingBattle`/`Completed`/`Failed`/`Expired`）、`ResolutionMode`（`AutoResolve`/`ManualBattle`）、`AssignedClanId`、`AssignedCharacterIds`、`BattleSeed` | 持久化任务实例；运行期忙碌锁由 `WorldIndex._activeCharacterMission` 维护 |
+| `DispatchMissionCommand` / `SettleManualMissionBattleCommand` | 任务派遣与手动战棋结算命令 | 个人模式限单人自控，忍族模式支持小队编成与权限校验 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |

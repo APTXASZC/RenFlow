@@ -8,6 +8,7 @@ using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Logging;
 using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.World;
@@ -51,6 +52,7 @@ namespace Nindoryu.Application.Coordinators
         public GlobalBalanceConfig BalanceConfig { get; private set; }
         public SkillCatalog SkillCatalog { get; private set; }
         public TerrainCatalog TerrainCatalog { get; private set; }
+        public MissionCatalog MissionCatalog { get; private set; }
         public WorldState ActiveWorld { get; private set; }
 
         private TickScheduler _scheduler;
@@ -74,17 +76,19 @@ namespace Nindoryu.Application.Coordinators
             BalanceConfig = _configProvider.LoadGlobalBalanceConfig();
             SkillCatalog = _configProvider.LoadSkillCatalog();
             TerrainCatalog = _configProvider.LoadTerrainCatalog();
+            MissionCatalog = _configProvider.LoadMissionCatalog();
             _logger.Info("Session", "Loaded static configs (World v" + WorldConfig.SchemaVersion +
                 ", Balance v" + BalanceConfig.SchemaVersion +
                 ", Skills v" + SkillCatalog.SchemaVersion + " / " + SkillCatalog.AllSkills.Count + " skills" +
-                ", Terrains v" + TerrainCatalog.SchemaVersion + " / " + TerrainCatalog.AllTerrains.Count + " terrains).");
+                ", Terrains v" + TerrainCatalog.SchemaVersion + " / " + TerrainCatalog.AllTerrains.Count + " terrains" +
+                ", Missions v" + MissionCatalog.SchemaVersion + " / " + MissionCatalog.AllTemplates.Count + " templates).");
         }
 
         public WorldState StartNewWorld(int seed, string customWorldName = null)
         {
             DetachSimulation();
 
-            WorldState world = _worldGenerator.Generate(seed, WorldConfig, BalanceConfig, SkillCatalog);
+            WorldState world = _worldGenerator.Generate(seed, WorldConfig, BalanceConfig, SkillCatalog, MissionCatalog);
             if (!string.IsNullOrWhiteSpace(customWorldName))
             {
                 world.WorldName = customWorldName;
@@ -150,19 +154,27 @@ namespace Nindoryu.Application.Coordinators
             };
         }
 
+        public BattleEngine CreateBattleForPendingMission(EntityId missionId)
+        {
+            EnsureActiveWorld();
+            return MissionSystem.CreateMissionBattle(ActiveWorld, missionId, BalanceConfig, SkillCatalog, TerrainCatalog);
+        }
+
         private void RegisterBuiltInHandlers()
         {
             Commands.RegisterHandler(new SwitchViewModeHandler(EventBus));
             Commands.RegisterHandler(new GrantClanAllowanceHandler());
             Commands.RegisterHandler(new EnqueueTrainingHandler(() => BalanceConfig, () => SkillCatalog));
             Commands.RegisterHandler(new ClearTrainingQueueHandler());
+            Commands.RegisterHandler(new DispatchMissionHandler(() => MissionCatalog, () => BalanceConfig));
+            Commands.RegisterHandler(new SettleManualMissionBattleHandler(() => BalanceConfig, EventBus));
         }
 
         private void BindWorld(WorldState world)
         {
             ActiveWorld = world;
             _scheduler = new TickScheduler(world.CurrentDate);
-            _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus, SkillCatalog);
+            _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus, SkillCatalog, TerrainCatalog, MissionCatalog);
             _simulationEngine.Attach(_scheduler);
         }
 
