@@ -1,0 +1,114 @@
+using Nindoryu.Core.Common;
+
+namespace Nindoryu.Domain.Characters
+{
+    /// <summary>
+    /// 人物模拟 LOD 分级：Tier1 完整每日模拟，Tier2 轻量月度推演。
+    /// </summary>
+    public enum SimulationTier
+    {
+        Tier1Full = 1,
+        Tier2Light = 2
+    }
+
+    /// <summary>
+    /// 社会身份维度（与组织身份、职级身份解耦）。
+    /// </summary>
+    public enum SocialIdentity
+    {
+        Civilian = 0,
+        Ninja = 1,
+        Merchant = 2,
+        Noble = 3
+    }
+
+    /// <summary>
+    /// 忍者职级维度。
+    /// </summary>
+    public enum NinjaRank
+    {
+        None = 0,
+        Academy = 1,
+        Genin = 2,
+        Chunin = 3,
+        SpecialJonin = 4,
+        Jonin = 5,
+        Kage = 6
+    }
+
+    /// <summary>
+    /// 精简 6 维基础属性模型（整数存储杜绝跨平台浮点漂移）。
+    /// </summary>
+    public sealed class CoreAttributes
+    {
+        public int Body { get; set; }
+        public int Agility { get; set; }
+        public int Mind { get; set; }
+        public int Perception { get; set; }
+        public int ChakraPool { get; set; }
+        public int ChakraControl { get; set; }
+
+        public CoreAttributes() { }
+
+        public CoreAttributes(int body, int agility, int mind, int perception, int chakraPool, int chakraControl)
+        {
+            Body = body;
+            Agility = agility;
+            Mind = mind;
+            Perception = perception;
+            ChakraPool = chakraPool;
+            ChakraControl = chakraControl;
+        }
+
+        public int Sum => Body + Agility + Mind + Perception + ChakraPool + ChakraControl;
+
+        public void WriteToHash(DeterministicHasher hasher)
+        {
+            hasher.Write(Body);
+            hasher.Write(Agility);
+            hasher.Write(Mind);
+            hasher.Write(Perception);
+            hasher.Write(ChakraPool);
+            hasher.Write(ChakraControl);
+        }
+    }
+
+    /// <summary>
+    /// 角色持久化实体记录（单一事实来源：仅保存归属单向 ID，年龄由 BirthDay 派生）。
+    /// </summary>
+    public sealed class CharacterRecord
+    {
+        public EntityId Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public long BirthDay { get; set; }
+        public bool IsAlive { get; set; } = true;
+        public SimulationTier SimulationTier { get; set; } = SimulationTier.Tier1Full;
+        public SocialIdentity SocialRole { get; set; } = SocialIdentity.Ninja;
+        public NinjaRank NinjaRank { get; set; } = NinjaRank.Genin;
+
+        public EntityId ClanId { get; set; } = EntityId.None;
+        public EntityId VillageId { get; set; } = EntityId.None;
+        public EntityId RegionId { get; set; } = EntityId.None;
+
+        public CoreAttributes Attributes { get; set; } = new CoreAttributes();
+        public long Wealth { get; set; }
+        public long TrainingProgress { get; set; }
+
+        public void WriteToHash(DeterministicHasher hasher)
+        {
+            hasher.Write(Id);
+            hasher.Write(Name);
+            hasher.Write(BirthDay);
+            hasher.Write(IsAlive);
+            hasher.Write((int)SimulationTier);
+            hasher.Write((int)SocialRole);
+            hasher.Write((int)NinjaRank);
+            hasher.Write(ClanId);
+            hasher.Write(VillageId);
+            hasher.Write(RegionId);
+            Attributes.WriteToHash(hasher);
+            hasher.Write(Wealth);
+            hasher.Write(TrainingProgress);
+        }
+    }
+}

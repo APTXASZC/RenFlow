@@ -1,0 +1,24 @@
+{
+    "name": "Nindoryu.Tests.PlayMode",
+    "rootNamespace": "Nindoryu.Tests.PlayMode",
+    "references": [
+        "Nindoryu.Core",
+        "Nindoryu.Domain",
+        "Nindoryu.Application",
+        "Nindoryu.Infrastructure",
+        "Nindoryu.Presentation"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

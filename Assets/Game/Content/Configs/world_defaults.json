@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "defaultWorldName": "苍岚忍界",
+  "regionCount": 6,
+  "villageCount": 2,
+  "clansPerVillage": 3,
+  "initialMembersPerClan": 8,
+  "initialHistoryYears": 0,
+  "clanNamePool": [
+    "青木",
+    "苍羽",
+    "赤岩",
+    "白露",
+    "玄雷",
+    "霜林",
+    "千叶",
+    "影月",
+    "星河",
+    "云川",
+    "绯焰",
+    "墨羽"
+  ],
+  "villageNamePool": [
+    "苍云隐村",
+    "赤岩隐村",
+    "白潮隐村",
+    "雷鸣隐村",
+    "雾松隐村",
+    "霜原隐村"
+  ],
+  "regionNamePool": [
+    "苍云谷",
+    "赤石岭",
+    "白芦泽",
+    "鸣雷台",
+    "翠岚林",
+    "寒砂原",
+    "孤松渡",
+    "星落湖"
+  ],
+  "givenNamePool": [
+    "凛",
+    "岚",
+    "朔",
+    "澈",
+    "绯",
+    "玄",
+    "汐",
+    "尘",
+    "昭",
+    "墨",
+    "璃",
+    "隼",
+    "鹤",
+    "枫",
+    "岳",
+    "遥",
+    "清",
+    "鸣",
+    "曜",
+    "烟"
+  ]
+}

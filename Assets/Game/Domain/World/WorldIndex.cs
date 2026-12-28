@@ -1,0 +1,199 @@
+using System.Collections.Generic;
+using Nindoryu.Core.Common;
+using Nindoryu.Domain.Characters;
+
+namespace Nindoryu.Domain.World
+{
+    /// <summary>
+    /// 运行时内存反向索引器（单一事实来源原则）：不在存档中冗余持久化成员列表，读档或变更时同步维护。
+    /// </summary>
+    public sealed class WorldIndex
+    {
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _clanMembers = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageResidents = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageClans = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _regionCharacters = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly SortedSet<EntityId> _tier1Characters = new SortedSet<EntityId>();
+
+        private static readonly EntityId[] EmptyIds = new EntityId[0];
+
+        public void Rebuild(WorldState world)
+        {
+            _clanMembers.Clear();
+            _villageResidents.Clear();
+            _villageClans.Clear();
+            _regionCharacters.Clear();
+            _tier1Characters.Clear();
+
+            foreach (ClanRecord clan in world.Clans.Values)
+            {
+                if (clan.VillageId.IsValid)
+                {
+                    AddToBucket(_villageClans, clan.VillageId, clan.Id);
+                }
+            }
+
+            foreach (CharacterRecord character in world.Characters.Values)
+            {
+                IndexCharacter(character);
+            }
+        }
+
+        public void IndexCharacter(CharacterRecord character)
+        {
+            if (character.ClanId.IsValid)
+            {
+                AddToBucket(_clanMembers, character.ClanId, character.Id);
+            }
+
+            if (character.VillageId.IsValid)
+            {
+                AddToBucket(_villageResidents, character.VillageId, character.Id);
+            }
+
+            if (character.RegionId.IsValid)
+            {
+                AddToBucket(_regionCharacters, character.RegionId, character.Id);
+            }
+
+            if (character.SimulationTier == SimulationTier.Tier1Full && character.IsAlive)
+            {
+                _tier1Characters.Add(character.Id);
+            }
+        }
+
+        public void OnCharacterClanChanged(EntityId characterId, EntityId oldClanId, EntityId newClanId)
+        {
+            if (oldClanId.IsValid) RemoveFromBucket(_clanMembers, oldClanId, characterId);
+            if (newClanId.IsValid) AddToBucket(_clanMembers, newClanId, characterId);
+        }
+
+        public void OnCharacterVillageChanged(EntityId characterId, EntityId oldVillageId, EntityId newVillageId)
+        {
+            if (oldVillageId.IsValid) RemoveFromBucket(_villageResidents, oldVillageId, characterId);
+            if (newVillageId.IsValid) AddToBucket(_villageResidents, newVillageId, characterId);
+        }
+
+        public void OnCharacterRegionChanged(EntityId characterId, EntityId oldRegionId, EntityId newRegionId)
+        {
+            if (oldRegionId.IsValid) RemoveFromBucket(_regionCharacters, oldRegionId, characterId);
+            if (newRegionId.IsValid) AddToBucket(_regionCharacters, newRegionId, characterId);
+        }
+
+        public IReadOnlyList<EntityId> GetClanMembers(EntityId clanId) => SnapshotBucket(_clanMembers, clanId);
+        public IReadOnlyList<EntityId> GetVillageResidents(EntityId villageId) => SnapshotBucket(_villageResidents, villageId);
+        public IReadOnlyList<EntityId> GetVillageClans(EntityId villageId) => SnapshotBucket(_villageClans, villageId);
+        public IReadOnlyList<EntityId> GetRegionCharacters(EntityId regionId) => SnapshotBucket(_regionCharacters, regionId);
+
+        public IReadOnlyList<EntityId> GetAliveTier1Characters()
+        {
+            if (_tier1Characters.Count == 0) return EmptyIds;
+            EntityId[] result = new EntityId[_tier1Characters.Count];
+            _tier1Characters.CopyTo(result);
+            return result;
+        }
+
+        /// <summary>
+        /// 校验全部实体外键引用的完整性，用于生成后与读档后的自动健康检查。
+        /// </summary>
+        public List<string> ValidateIntegrity(WorldState world)
+        {
+            List<string> errors = new List<string>();
+
+            foreach (RegionRecord region in world.Regions.Values)
+            {
+                if (region.OwnerVillageId.IsValid && !world.Villages.ContainsKey(region.OwnerVillageId))
+                {
+                    errors.Add("Region " + region.Id + " references missing OwnerVillageId " + region.OwnerVillageId);
+                }
+            }
+
+            foreach (VillageRecord village in world.Villages.Values)
+            {
+                if (village.RegionId.IsValid && !world.Regions.ContainsKey(village.RegionId))
+                {
+                    errors.Add("Village " + village.Id + " references missing RegionId " + village.RegionId);
+                }
+                if (village.LeaderCharacterId.IsValid && !world.Characters.ContainsKey(village.LeaderCharacterId))
+                {
+                    errors.Add("Village " + village.Id + " references missing LeaderCharacterId " + village.LeaderCharacterId);
+                }
+            }
+
+            foreach (ClanRecord clan in world.Clans.Values)
+            {
+                if (clan.VillageId.IsValid && !world.Villages.ContainsKey(clan.VillageId))
+                {
+                    errors.Add("Clan " + clan.Id + " references missing VillageId " + clan.VillageId);
+                }
+                if (clan.LeaderCharacterId.IsValid && !world.Characters.ContainsKey(clan.LeaderCharacterId))
+                {
+                    errors.Add("Clan " + clan.Id + " references missing LeaderCharacterId " + clan.LeaderCharacterId);
+                }
+                if (clan.HeirCharacterId.IsValid && !world.Characters.ContainsKey(clan.HeirCharacterId))
+                {
+                    errors.Add("Clan " + clan.Id + " references missing HeirCharacterId " + clan.HeirCharacterId);
+                }
+            }
+
+            foreach (CharacterRecord character in world.Characters.Values)
+            {
+                if (character.ClanId.IsValid && !world.Clans.ContainsKey(character.ClanId))
+                {
+                    errors.Add("Character " + character.Id + " references missing ClanId " + character.ClanId);
+                }
+                if (character.VillageId.IsValid && !world.Villages.ContainsKey(character.VillageId))
+                {
+                    errors.Add("Character " + character.Id + " references missing VillageId " + character.VillageId);
+                }
+                if (character.RegionId.IsValid && !world.Regions.ContainsKey(character.RegionId))
+                {
+                    errors.Add("Character " + character.Id + " references missing RegionId " + character.RegionId);
+                }
+            }
+
+            if (world.PlayerProfile.ControlledCharacterId.IsValid &&
+                !world.Characters.ContainsKey(world.PlayerProfile.ControlledCharacterId))
+            {
+                errors.Add("PlayerProfile references missing ControlledCharacterId " + world.PlayerProfile.ControlledCharacterId);
+            }
+
+            return errors;
+        }
+
+        private static void AddToBucket(Dictionary<EntityId, SortedSet<EntityId>> dict, EntityId key, EntityId value)
+        {
+            if (!dict.TryGetValue(key, out SortedSet<EntityId> set))
+            {
+                set = new SortedSet<EntityId>();
+                dict[key] = set;
+            }
+
+            set.Add(value);
+        }
+
+        private static void RemoveFromBucket(Dictionary<EntityId, SortedSet<EntityId>> dict, EntityId key, EntityId value)
+        {
+            if (dict.TryGetValue(key, out SortedSet<EntityId> set))
+            {
+                set.Remove(value);
+                if (set.Count == 0)
+                {
+                    dict.Remove(key);
+                }
+            }
+        }
+
+        private static IReadOnlyList<EntityId> SnapshotBucket(Dictionary<EntityId, SortedSet<EntityId>> dict, EntityId key)
+        {
+            if (!dict.TryGetValue(key, out SortedSet<EntityId> set) || set.Count == 0)
+            {
+                return EmptyIds;
+            }
+
+            EntityId[] result = new EntityId[set.Count];
+            set.CopyTo(result);
+            return result;
+        }
+    }
+}

@@ -1,0 +1,31 @@
+# 《忍道流》开发路线图与任务看板（Roadmap）
+
+> 遵循“纯 C# 无头模拟内核先行 → 垂直切片尽早可玩 → 横向扩展动态忍界”的迭代原则。
+
+## 里程碑总览
+
+| 里程碑 | 名称 | 核心目标 | 状态 |
+| ------ | ---- | -------- | ---- |
+| **M0** | 工程地基与纯 C# 无头模拟框架 | 5 层 `.asmdef` + MSBuild 离线双轨构建、确定性核心、JSON 配置、原子存档、状态哈希复现 | ✅ 已完成 |
+| **M1** | 角色养成底层、查克拉忍术与 SRPG 核心 | 6 维属性、模块化忍术、10×10~20×20 纯逻辑战棋、三层战术 AI、2D 战棋原型与 1000 场压测 | ⏳ 下一阶段 |
+| **M2** | 最小可玩垂直切片（一族一村 MVP） | 修炼队列、任务双模式（手动 SRPG/自动推演）、1 村 3 族、基础关系/传记、策略主界面骨架 | ⏳ 待启动 |
+| **M3** | 忍族忍村深度经营与多视角权责 | 血统遗传与传代、派系继承、忍村五部门与经济报表、个人/族长/村务无缝切换与 NPC 委任 | ⏳ 待启动 |
+| **M4** | 动态忍界、LOD 分级模拟与外交战争 | 20 年真实历史推演、80~150 区域大地图、三级 LOD 模拟、外交战争、SQLite/性能压测 | ⏳ 待启动 |
+| **M5** | 内容生态扩展与商业化品质打磨 | 忍术/血统/叛忍/通灵内容池、纸娃娃立绘与战斗演出、新手剧本、Mod 与跨版本存档测试 | ⏳ 待启动 |
+
+---
+
+## M0 详细任务清单（已验收）
+
+- [x] **M0-01** 本地开发工具链检查与双兼容构建方案确认（Unity `.asmdef` + 零依赖 `.NET 4.7.1 / C# 9.0` MSBuild）
+- [x] **M0-02** 创建精简活文档体系（`Architecture.md`、`DataDictionary.md`、`BalanceFormulas.md`、`Roadmap.md`）与 `AGENTS.md`
+- [x] **M0-03** 搭建 `Assets/Game/` 模块化目录、5 层 `.asmdef`、Unity EditMode 测试桥接与 `Tools/Nindoryu.sln` 独立编译方案
+- [x] **M0-04** 实现 `Nindoryu.Core`：强类型 `EntityId`、`IdGenerator`、`GameDate` 历法、分层 `TickScheduler`、确定性子流 `DeterministicRng`、强类型 `EventBus`、`DeterministicHasher`
+- [x] **M0-05** 实现 `Nindoryu.Domain` 底座：`WorldState`、`WorldIndex`（单一事实来源 + 反向索引）、基础实体记录（Region/Village/Clan/Character/History）、`PlayerProfile` 与确定性世界生成器骨架
+- [x] **M0-06** 实现 `Nindoryu.Application` 底座：`ICommand`/`CommandDispatcher`、`PlayerPermissionGuard`、`GameSession`
+- [x] **M0-07** 实现 `Nindoryu.Infrastructure` 底座：零依赖确定性 RFC-8259 JSON 读写器、`JsonConfigProvider`（含版本号与 Schema 校验）、`FileSaveStorage`（分域打包 JSON + 原子写入 + 版本迁移管线 + 哈希校验）
+- [x] **M0-08** 实现 `Nindoryu.Presentation` 最小 Unity 启动入口骨架（`GameBootstrap` + `UnityGameLogger`）
+- [x] **M0-09** 实现独立 `HeadlessRunner` 与自动化测试套件（`./scripts/test.ps1`），11/11 通过且 360 日存档重启再跑 360 日与连续 720 日状态哈希 100% 一致
+
+## 变更日志摘要
+- **2026-12-28**：完成 `Guide.md` 深度评审并确立 M0–M5 开发路线；完成 **M0 工程地基与纯 C# 无头模拟框架** 全部实现与 11 项自动化验收测试。

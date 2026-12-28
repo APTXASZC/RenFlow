@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "baseAttributeMin": 1,
+  "baseAttributeSoftCap": 100,
+  "baseAttributeHardCap": 150,
+  "defenseConstantC": 100,
+  "defenseWeightK": 1.0,
+  "elementAdvantageMultiplier": 1.15,
+  "elementDisadvantageMultiplier": 0.90,
+  "critMultiplier": 1.50,
+  "damageVarianceMin": 0.95,
+  "damageVarianceMax": 1.05,
+  "minDamage": 1,
+  "trainingDiminishingLambda": 0.02,
+  "daysPerMonth": 30,
+  "monthsPerYear": 12,
+  "baseMonthlyNinjaSalary": 50
+}

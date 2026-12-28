@@ -1,0 +1,100 @@
+# 《忍道流》核心数据字典（Data Dictionary）
+
+> 所有核心数据模型均遵循“纯 C#、显式强类型 ID、单一事实来源、可确定性序列化”原则。
+
+## 1. 基础值类型（`Nindoryu.Core`）
+
+### 1.1 `EntityId`
+- 强类型实体标识符（`readonly struct`），格式为 `{KindPrefix}_{SequenceNumber:D6}`（如 `CHR_000001`、`CLN_000001`、`VLG_000001`、`REG_000001`、`EVT_000001`）。
+- 由确定性 `IdGenerator` 按类型单调分配，持久化保存各类型当前计数器，杜绝 `Guid.NewGuid()` 带来的非确定性。
+
+### 1.2 `EntityKind`
+| 枚举值 | 前缀 | 说明 |
+| ------ | ---- | ---- |
+| `World` | `WLD` | 世界实例 |
+| `Country` | `CTY` | 国家 |
+| `Region` | `REG` | 地图区域 |
+| `Village` | `VLG` | 忍村 |
+| `Clan` | `CLN` | 忍族 |
+| `Character` | `CHR` | 人物角色 |
+| `SkillInstance` | `SKI` | 动态衍生忍术（研究/自创） |
+| `Mission` | `MSN` | 任务实例 |
+| `Battle` | `BTL` | 战斗实例 |
+| `HistoryEvent` | `HST` | 历史/传记记录 |
+
+### 1.3 `GameDate`
+- 以 `TotalDays`（`long`，从 `0` 开始）为单一事实来源。
+- 派生属性（固定 30 日/月、12 月/年、360 日/年）：
+  - `Year = (int)(TotalDays / 360) + 1`
+  - `Month = (int)((TotalDays % 360) / 30) + 1`
+  - `Day = (int)(TotalDays % 30) + 1`
+  - `IsMonthStart => Day == 1`
+  - `IsYearStart => Month == 1 && Day == 1`
+
+## 2. 世界与组织模型（`Nindoryu.Domain`）
+
+### 2.1 `WorldState`
+| 字段 | 类型 | 说明 |
+| ---- | ---- | ---- |
+| `WorldId` | `EntityId` | 世界唯一 ID |
+| `WorldName` | `string` | 世界名称 |
+| `Seed` | `int` | 初始生成种子 |
+| `CurrentDay` | `long` | 当前累计天数 |
+| `IdCounters` | `Dictionary<EntityKind, long>` | 各类实体 ID 分配计数器 |
+| `RngState` | `RngStateSnapshot` | 主随机流状态快照 |
+| `Countries` | `Dictionary<EntityId, CountryRecord>` | 国家表（M4 扩充） |
+| `Regions` | `Dictionary<EntityId, RegionRecord>` | 区域表 |
+| `Villages` | `Dictionary<EntityId, VillageRecord>` | 忍村表 |
+| `Clans` | `Dictionary<EntityId, ClanRecord>` | 忍族表 |
+| `Characters` | `Dictionary<EntityId, CharacterRecord>` | 人物表（按 `SimulationTier` 分级） |
+| `HistoryLog` | `List<HistoryRecord>` | 世界重大历史记录 |
+
+> **注意**：`ClanRecord` 与 `VillageRecord` **不持久化** `MemberIds` / `ResidentIds` 冗余列表；成员查询统一走 `WorldIndex.GetClanMembers(clanId)`、`WorldIndex.GetVillageResidents(villageId)`。
+
+### 2.2 `CharacterRecord`（M0 骨架 → M1 完整填充）
+| 字段 | 类型 | 说明 |
+| ---- | ---- | ---- |
+| `Id` | `EntityId` | 唯一角色 ID |
+| `Name` | `string` | 姓名 |
+| `BirthDay` | `long` | 出生日（`AgeYears = (CurrentDay - BirthDay) / 360` 动态派生） |
+| `IsAlive` | `bool` | 是否存活 |
+| `SimulationTier` | `SimulationTier` | `Tier1Full` / `Tier2Light` |
+| `SocialRole` | `SocialIdentity` | 社会身份（平民/忍者/商人/贵族等） |
+| `NinjaRank` | `NinjaRank` | 忍者职级（学员/下忍/中忍/特别上忍/上忍/影级等） |
+| `ClanId` | `EntityId` | 所属忍族（可空 `EntityId.None`） |
+| `VillageId` | `EntityId` | 所属忍村（可空 `EntityId.None`） |
+| `RegionId` | `EntityId` | 当前所在区域 |
+| `Attributes` | `CoreAttributes` | 6 维精简基础属性（体魄/敏捷/精神/感知/查克拉量/查克拉控制） |
+| `Wealth` | `long` | 个人资产（整数防浮点漂移） |
+
+### 2.3 `PlayerProfile`
+| 字段 | 类型 | 说明 |
+| ---- | ---- | ---- |
+| `ControlledCharacterId` | `EntityId` | 玩家当前扮演的角色 ID |
+| `CurrentViewMode` | `PlayerViewMode` | `Personal` / `Clan` / `Village` / `WorldObserver` |
+| `SelectedEntityId` | `EntityId` | 当前选中的实体 ID |
+| `Permissions` | `List<ManagementPermission>` | 玩家持有的显式管理权限（含目标实体 ID、权限范围、是否委任给 NPC） |
+
+## 3. 静态配置模型（JSON）
+
+配置文件存放于 `Assets/Game/Content/Configs/`，加载时经过强 Schema 与版本校验：
+
+| 文件名 | 对应 DTO | 用途 |
+| ------ | -------- | ---- |
+| `world_defaults.json` | `WorldGenerationConfig` | 默认世界生成参数（国家/忍村/忍族/初始人数/历史年限） |
+| `balance_global.json` | `GlobalBalanceConfig` | 全局数值常数（防御常数 `C`、属性软上限、修炼衰减、薪资系数等） |
+| `skills_base.json` | `SkillConfigCatalog` | 基础忍术/体术/幻术配置表（M1 填充） |
+| `terrains.json` | `TerrainConfigCatalog` | 战棋与大地图地形移动消耗、防御/隐蔽/元素加成（M1 填充） |
+
+## 4. 存档信封协议（`SaveManifest`）
+
+| 字段 | 类型 | 说明 |
+| ---- | ---- | ---- |
+| `SchemaVersion` | `int` | 存档结构版本号（当前 `1`），供迁移管线识别 |
+| `GameVersion` | `string` | 游戏构建版本（如 `0.1.0-m0`） |
+| `SlotName` | `string` | 存档槽名称 |
+| `WorldName` | `string` | 世界名称 |
+| `Seed` | `int` | 世界种子 |
+| `CurrentDay` | `long` | 存档时刻游戏天数 |
+| `SavedAtUtc` | `string` | ISO-8601 真实保存时间（仅元数据展示，不参与模拟哈希） |
+| `StateHash` | `string` | 模拟状态的确定性 SHA-256 哈希，用于读档完整性与复现验证 |

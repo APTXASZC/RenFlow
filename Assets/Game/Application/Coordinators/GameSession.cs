@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using Nindoryu.Application.Commands;
+using Nindoryu.Application.Ports;
+using Nindoryu.Core.Common;
+using Nindoryu.Core.EventBus;
+using Nindoryu.Core.GameTime;
+using Nindoryu.Core.Logging;
+using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Player;
+using Nindoryu.Domain.World;
+
+namespace Nindoryu.Application.Coordinators
+{
+    /// <summary>
+    /// 只读世界摘要视图模型，供 UI 与 Headless CLI 展示，严禁暴露可变领域集合。
+    /// </summary>
+    public sealed class WorldSummaryDto
+    {
+        public EntityId WorldId { get; set; }
+        public string WorldName { get; set; } = string.Empty;
+        public int Seed { get; set; }
+        public GameDate CurrentDate { get; set; }
+        public int RegionCount { get; set; }
+        public int VillageCount { get; set; }
+        public int ClanCount { get; set; }
+        public int CharacterCount { get; set; }
+        public int HistoryCount { get; set; }
+        public PlayerViewMode CurrentViewMode { get; set; }
+        public EntityId ControlledCharacterId { get; set; }
+        public string StateHash { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 应用层主会话协调器：统一编排世界生成、时间推进、命令分发与存档读写。
+    /// </summary>
+    public sealed class GameSession
+    {
+        public const string CurrentGameVersion = "0.1.0-m0";
+
+        private readonly IConfigProvider _configProvider;
+        private readonly ISaveStorage _saveStorage;
+        private readonly IGameLogger _logger;
+        private readonly WorldGenerator _worldGenerator = new WorldGenerator();
+
+        public IEventBus EventBus { get; }
+        public CommandDispatcher Commands { get; }
+        public WorldGenerationConfig WorldConfig { get; private set; }
+        public GlobalBalanceConfig BalanceConfig { get; private set; }
+        public WorldState ActiveWorld { get; private set; }
+
+        private TickScheduler _scheduler;
+        private WorldSimulationEngine _simulationEngine;
+
+        public GameSession(IConfigProvider configProvider, ISaveStorage saveStorage, IGameLogger logger = null)
+        {
+            _configProvider = configProvider ?? throw new ArgumentNullException(nameof(configProvider));
+            _saveStorage = saveStorage ?? throw new ArgumentNullException(nameof(saveStorage));
+            _logger = logger ?? NullGameLogger.Instance;
+
+            EventBus = new EventBus();
+            Commands = new CommandDispatcher(new PlayerPermissionGuard());
+            RegisterBuiltInHandlers();
+            ReloadConfigs();
+        }
+
+        public void ReloadConfigs()
+        {
+            WorldConfig = _configProvider.LoadWorldGenerationConfig();
+            BalanceConfig = _configProvider.LoadGlobalBalanceConfig();
+            _logger.Info("Session", "Loaded static configs (World v" + WorldConfig.SchemaVersion + ", Balance v" + BalanceConfig.SchemaVersion + ").");
+        }
+
+        public WorldState StartNewWorld(int seed, string customWorldName = null)
+        {
+            DetachSimulation();
+
+            WorldState world = _worldGenerator.Generate(seed, WorldConfig, BalanceConfig);
+            if (!string.IsNullOrWhiteSpace(customWorldName))
+            {
+                world.WorldName = customWorldName;
+            }
+
+            BindWorld(world);
+            EventBus.Publish(new WorldGeneratedEvent(world.WorldId, world.Seed, world.CurrentDay));
+            _logger.Info("Session", "Generated world '" + world.WorldName + "' (Seed=" + seed + ", Characters=" + world.Characters.Count + ").");
+            return world;
+        }
+
+        public void AdvanceDays(int days)
+        {
+            EnsureActiveWorld();
+            _scheduler.AdvanceDays(days);
+        }
+
+        public CommandResult ExecuteCommand(IGameCommand command)
+        {
+            EnsureActiveWorld();
+            return Commands.Dispatch(ActiveWorld, command);
+        }
+
+        public SaveManifest SaveToSlot(string slotName)
+        {
+            EnsureActiveWorld();
+            SaveManifest manifest = _saveStorage.Save(slotName, ActiveWorld, CurrentGameVersion);
+            _logger.Info("Save", "Saved slot '" + slotName + "' at " + ActiveWorld.CurrentDate + " (Hash=" + manifest.StateHash.Substring(0, 12) + "...).");
+            return manifest;
+        }
+
+        public SaveLoadResult LoadFromSlot(string slotName)
+        {
+            DetachSimulation();
+            SaveLoadResult result = _saveStorage.Load(slotName);
+            BindWorld(result.World);
+            _logger.Info("Save", "Loaded slot '" + slotName + "' at " + ActiveWorld.CurrentDate + " (Hash=" + result.Manifest.StateHash.Substring(0, 12) + "...).");
+            return result;
+        }
+
+        public IReadOnlyList<SaveManifest> ListSaveSlots()
+        {
+            return _saveStorage.ListSlots();
+        }
+
+        public WorldSummaryDto GetWorldSummary()
+        {
+            EnsureActiveWorld();
+            return new WorldSummaryDto
+            {
+                WorldId = ActiveWorld.WorldId,
+                WorldName = ActiveWorld.WorldName,
+                Seed = ActiveWorld.Seed,
+                CurrentDate = ActiveWorld.CurrentDate,
+                RegionCount = ActiveWorld.Regions.Count,
+                VillageCount = ActiveWorld.Villages.Count,
+                ClanCount = ActiveWorld.Clans.Count,
+                CharacterCount = ActiveWorld.Characters.Count,
+                HistoryCount = ActiveWorld.HistoryLog.Count,
+                CurrentViewMode = ActiveWorld.PlayerProfile.CurrentViewMode,
+                ControlledCharacterId = ActiveWorld.PlayerProfile.ControlledCharacterId,
+                StateHash = ActiveWorld.ComputeDeterministicHash()
+            };
+        }
+
+        private void RegisterBuiltInHandlers()
+        {
+            Commands.RegisterHandler(new SwitchViewModeHandler(EventBus));
+            Commands.RegisterHandler(new GrantClanAllowanceHandler());
+        }
+
+        private void BindWorld(WorldState world)
+        {
+            ActiveWorld = world;
+            _scheduler = new TickScheduler(world.CurrentDate);
+            _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus);
+            _simulationEngine.Attach(_scheduler);
+        }
+
+        private void DetachSimulation()
+        {
+            if (_simulationEngine != null && _scheduler != null)
+            {
+                _simulationEngine.Detach(_scheduler);
+            }
+
+            _simulationEngine = null;
+            _scheduler = null;
+        }
+
+        private void EnsureActiveWorld()
+        {
+            if (ActiveWorld == null || _scheduler == null)
+            {
+                throw new InvalidOperationException("No active world loaded. Call StartNewWorld or LoadFromSlot first.");
+            }
+        }
+    }
+}

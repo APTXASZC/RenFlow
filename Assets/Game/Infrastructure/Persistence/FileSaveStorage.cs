@@ -1,0 +1,540 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Nindoryu.Application.Ports;
+using Nindoryu.Core.Common;
+using Nindoryu.Core.Random;
+using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Player;
+using Nindoryu.Domain.World;
+using Nindoryu.Infrastructure.Serialization;
+
+namespace Nindoryu.Infrastructure.Persistence
+{
+    /// <summary>
+    /// 分域打包 JSON + 原子替换存档存储实现：
+    /// 写入临时目录并原子交换槽位，避免数千零碎小文件 I/O 灾难与中途崩溃损坏旧档。
+    /// </summary>
+    public sealed class FileSaveStorage : ISaveStorage
+    {
+        private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);
+
+        private readonly string _savesRootDirectory;
+        private readonly SaveMigrationPipeline _migrationPipeline;
+
+        public FileSaveStorage(string savesRootDirectory, SaveMigrationPipeline migrationPipeline = null)
+        {
+            if (string.IsNullOrWhiteSpace(savesRootDirectory))
+            {
+                throw new ArgumentException("Saves root directory cannot be empty.", nameof(savesRootDirectory));
+            }
+
+            _savesRootDirectory = savesRootDirectory;
+            _migrationPipeline = migrationPipeline ?? new SaveMigrationPipeline();
+        }
+
+        public SaveManifest Save(string slotName, WorldState world, string gameVersion)
+        {
+            ValidateSlotName(slotName);
+            if (world == null) throw new ArgumentNullException(nameof(world));
+
+            Directory.CreateDirectory(_savesRootDirectory);
+
+            string stateHash = world.ComputeDeterministicHash();
+            SaveManifest manifest = new SaveManifest
+            {
+                SchemaVersion = SaveMigrationPipeline.CurrentSchemaVersion,
+                GameVersion = gameVersion ?? string.Empty,
+                SlotName = slotName,
+                WorldName = world.WorldName,
+                Seed = world.Seed,
+                CurrentDay = world.CurrentDay,
+                SavedAtUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
+                StateHash = stateHash
+            };
+
+            SaveDocumentBundle bundle = SerializeWorld(world, manifest);
+
+            string uniqueSuffix = DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture) + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            string stagingDir = Path.Combine(_savesRootDirectory, ".staging_" + slotName + "_" + uniqueSuffix);
+            string backupDir = Path.Combine(_savesRootDirectory, ".backup_" + slotName + "_" + uniqueSuffix);
+            string targetDir = Path.Combine(_savesRootDirectory, slotName);
+
+            Directory.CreateDirectory(stagingDir);
+            try
+            {
+                WriteJsonFile(Path.Combine(stagingDir, "manifest.json"), bundle.Manifest);
+                WriteJsonFile(Path.Combine(stagingDir, "world.json"), bundle.World);
+                WriteJsonFile(Path.Combine(stagingDir, "entities.json"), bundle.Entities);
+                WriteJsonFile(Path.Combine(stagingDir, "player.json"), bundle.Player);
+                WriteJsonFile(Path.Combine(stagingDir, "history.json"), bundle.History);
+
+                bool movedExistingToBackup = false;
+                if (Directory.Exists(targetDir))
+                {
+                    Directory.Move(targetDir, backupDir);
+                    movedExistingToBackup = true;
+                }
+
+                try
+                {
+                    Directory.Move(stagingDir, targetDir);
+                }
+                catch
+                {
+                    if (movedExistingToBackup && Directory.Exists(backupDir) && !Directory.Exists(targetDir))
+                    {
+                        Directory.Move(backupDir, targetDir);
+                    }
+                    throw;
+                }
+
+                if (movedExistingToBackup && Directory.Exists(backupDir))
+                {
+                    Directory.Delete(backupDir, true);
+                }
+            }
+            finally
+            {
+                if (Directory.Exists(stagingDir))
+                {
+                    Directory.Delete(stagingDir, true);
+                }
+            }
+
+            return manifest;
+        }
+
+        public SaveLoadResult Load(string slotName)
+        {
+            ValidateSlotName(slotName);
+            string slotDir = Path.Combine(_savesRootDirectory, slotName);
+            if (!Directory.Exists(slotDir))
+            {
+                throw new DirectoryNotFoundException("Save slot not found: " + slotName);
+            }
+
+            SaveDocumentBundle bundle = new SaveDocumentBundle
+            {
+                Manifest = ReadJsonFile(Path.Combine(slotDir, "manifest.json")),
+                World = ReadJsonFile(Path.Combine(slotDir, "world.json")),
+                Entities = ReadJsonFile(Path.Combine(slotDir, "entities.json")),
+                Player = ReadJsonFile(Path.Combine(slotDir, "player.json")),
+                History = ReadJsonFile(Path.Combine(slotDir, "history.json"))
+            };
+
+            int migratedFromVersion = _migrationPipeline.MigrateToCurrent(bundle);
+            SaveManifest manifest = DeserializeManifest(bundle.Manifest);
+            WorldState world = DeserializeWorld(bundle);
+
+            world.RebuildIndex();
+            List<string> integrityErrors = world.Index.ValidateIntegrity(world);
+            if (integrityErrors.Count > 0)
+            {
+                throw new InvalidDataException("Save slot '" + slotName + "' failed integrity check: " + string.Join("; ", integrityErrors));
+            }
+
+            string computedHash = world.ComputeDeterministicHash();
+            if (migratedFromVersion == SaveMigrationPipeline.CurrentSchemaVersion &&
+                !string.Equals(computedHash, manifest.StateHash, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException(
+                    "Save slot '" + slotName + "' hash mismatch! Expected " + manifest.StateHash + ", computed " + computedHash + ".");
+            }
+
+            manifest.StateHash = computedHash;
+            return new SaveLoadResult(world, manifest, migratedFromVersion);
+        }
+
+        public IReadOnlyList<SaveManifest> ListSlots()
+        {
+            List<SaveManifest> results = new List<SaveManifest>();
+            if (!Directory.Exists(_savesRootDirectory))
+            {
+                return results;
+            }
+
+            string[] dirs = Directory.GetDirectories(_savesRootDirectory);
+            Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
+
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                string dirName = Path.GetFileName(dirs[i]);
+                if (string.IsNullOrEmpty(dirName) || dirName.StartsWith(".", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string manifestPath = Path.Combine(dirs[i], "manifest.json");
+                if (!File.Exists(manifestPath))
+                {
+                    continue;
+                }
+
+                results.Add(DeserializeManifest(ReadJsonFile(manifestPath)));
+            }
+
+            return results;
+        }
+
+        public bool DeleteSlot(string slotName)
+        {
+            ValidateSlotName(slotName);
+            string slotDir = Path.Combine(_savesRootDirectory, slotName);
+            if (!Directory.Exists(slotDir))
+            {
+                return false;
+            }
+
+            Directory.Delete(slotDir, true);
+            return true;
+        }
+
+        private static SaveDocumentBundle SerializeWorld(WorldState world, SaveManifest manifest)
+        {
+            JsonObject manifestObj = new JsonObject()
+                .Set("schemaVersion", manifest.SchemaVersion)
+                .Set("gameVersion", manifest.GameVersion)
+                .Set("slotName", manifest.SlotName)
+                .Set("worldName", manifest.WorldName)
+                .Set("seed", manifest.Seed)
+                .Set("currentDay", manifest.CurrentDay)
+                .Set("savedAtUtc", manifest.SavedAtUtc)
+                .Set("stateHash", manifest.StateHash);
+
+            // RNG 状态以无损十进制字符串存储 ulong，避免 JSON 双精度浮点截断
+            RngStateSnapshot rng = world.Rng.CaptureState();
+            JsonObject rngObj = new JsonObject()
+                .Set("s0", rng.S0.ToString(CultureInfo.InvariantCulture))
+                .Set("s1", rng.S1.ToString(CultureInfo.InvariantCulture))
+                .Set("s2", rng.S2.ToString(CultureInfo.InvariantCulture))
+                .Set("s3", rng.S3.ToString(CultureInfo.InvariantCulture));
+
+            JsonObject countersObj = new JsonObject();
+            Dictionary<EntityKind, long> counters = world.IdGenerator.ExportCounters();
+            List<EntityKind> sortedKinds = new List<EntityKind>(counters.Keys);
+            sortedKinds.Sort();
+            for (int i = 0; i < sortedKinds.Count; i++)
+            {
+                countersObj.Set(sortedKinds[i].ToString(), counters[sortedKinds[i]]);
+            }
+
+            JsonObject worldObj = new JsonObject()
+                .Set("worldId", world.WorldId.ToString())
+                .Set("worldName", world.WorldName)
+                .Set("seed", world.Seed)
+                .Set("currentDay", world.CurrentDay)
+                .Set("idCounters", countersObj)
+                .Set("rngState", rngObj);
+
+            // Entities 按 EntityId 排序输出，确保存档 JSON 文本完全确定性
+            List<JsonValue> regionArr = new List<JsonValue>();
+            foreach (EntityId id in WorldState.SortedKeys(world.Regions))
+            {
+                RegionRecord r = world.Regions[id];
+                regionArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", r.Id.ToString())
+                    .Set("name", r.Name)
+                    .Set("terrain", r.Terrain.ToString())
+                    .Set("civilianPopulation", r.CivilianPopulation)
+                    .Set("security", r.Security)
+                    .Set("ownerVillageId", r.OwnerVillageId.ToString())));
+            }
+
+            List<JsonValue> villageArr = new List<JsonValue>();
+            foreach (EntityId id in WorldState.SortedKeys(world.Villages))
+            {
+                VillageRecord v = world.Villages[id];
+                villageArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", v.Id.ToString())
+                    .Set("name", v.Name)
+                    .Set("regionId", v.RegionId.ToString())
+                    .Set("leaderCharacterId", v.LeaderCharacterId.ToString())
+                    .Set("treasury", v.Treasury)
+                    .Set("security", v.Security)));
+            }
+
+            List<JsonValue> clanArr = new List<JsonValue>();
+            foreach (EntityId id in WorldState.SortedKeys(world.Clans))
+            {
+                ClanRecord c = world.Clans[id];
+                clanArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", c.Id.ToString())
+                    .Set("name", c.Name)
+                    .Set("villageId", c.VillageId.ToString())
+                    .Set("leaderCharacterId", c.LeaderCharacterId.ToString())
+                    .Set("heirCharacterId", c.HeirCharacterId.ToString())
+                    .Set("wealth", c.Wealth)
+                    .Set("reputation", c.Reputation)));
+            }
+
+            List<JsonValue> charArr = new List<JsonValue>();
+            foreach (EntityId id in WorldState.SortedKeys(world.Characters))
+            {
+                CharacterRecord ch = world.Characters[id];
+                JsonObject attrObj = new JsonObject()
+                    .Set("body", ch.Attributes.Body)
+                    .Set("agility", ch.Attributes.Agility)
+                    .Set("mind", ch.Attributes.Mind)
+                    .Set("perception", ch.Attributes.Perception)
+                    .Set("chakraPool", ch.Attributes.ChakraPool)
+                    .Set("chakraControl", ch.Attributes.ChakraControl);
+
+                charArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", ch.Id.ToString())
+                    .Set("name", ch.Name)
+                    .Set("birthDay", ch.BirthDay)
+                    .Set("isAlive", ch.IsAlive)
+                    .Set("simulationTier", ch.SimulationTier.ToString())
+                    .Set("socialRole", ch.SocialRole.ToString())
+                    .Set("ninjaRank", ch.NinjaRank.ToString())
+                    .Set("clanId", ch.ClanId.ToString())
+                    .Set("villageId", ch.VillageId.ToString())
+                    .Set("regionId", ch.RegionId.ToString())
+                    .Set("attributes", attrObj)
+                    .Set("wealth", ch.Wealth)
+                    .Set("trainingProgress", ch.TrainingProgress)));
+            }
+
+            JsonObject entitiesObj = new JsonObject()
+                .Set("regions", regionArr)
+                .Set("villages", villageArr)
+                .Set("clans", clanArr)
+                .Set("characters", charArr);
+
+            List<JsonValue> permArr = new List<JsonValue>();
+            for (int i = 0; i < world.PlayerProfile.Permissions.Count; i++)
+            {
+                ManagementPermission p = world.PlayerProfile.Permissions[i];
+                permArr.Add(new JsonValue(new JsonObject()
+                    .Set("targetEntityId", p.TargetEntityId.ToString())
+                    .Set("scope", p.Scope.ToString())
+                    .Set("isDelegatedToNpc", p.IsDelegatedToNpc)
+                    .Set("delegateCharacterId", p.DelegateCharacterId.ToString())));
+            }
+
+            JsonObject playerObj = new JsonObject()
+                .Set("controlledCharacterId", world.PlayerProfile.ControlledCharacterId.ToString())
+                .Set("currentViewMode", world.PlayerProfile.CurrentViewMode.ToString())
+                .Set("selectedEntityId", world.PlayerProfile.SelectedEntityId.ToString())
+                .Set("permissions", permArr);
+
+            List<JsonValue> histArr = new List<JsonValue>();
+            for (int i = 0; i < world.HistoryLog.Count; i++)
+            {
+                HistoryRecord h = world.HistoryLog[i];
+                histArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", h.Id.ToString())
+                    .Set("occurredDay", h.OccurredDay)
+                    .Set("category", h.Category)
+                    .Set("summary", h.Summary)
+                    .Set("primaryEntityId", h.PrimaryEntityId.ToString())
+                    .Set("secondaryEntityId", h.SecondaryEntityId.ToString())));
+            }
+
+            JsonObject historyObj = new JsonObject().Set("records", histArr);
+
+            return new SaveDocumentBundle
+            {
+                Manifest = manifestObj,
+                World = worldObj,
+                Entities = entitiesObj,
+                Player = playerObj,
+                History = historyObj
+            };
+        }
+
+        private static SaveManifest DeserializeManifest(JsonObject obj)
+        {
+            return new SaveManifest
+            {
+                SchemaVersion = obj.GetRequiredInt("schemaVersion"),
+                GameVersion = obj.GetRequiredString("gameVersion"),
+                SlotName = obj.GetRequiredString("slotName"),
+                WorldName = obj.GetRequiredString("worldName"),
+                Seed = obj.GetRequiredInt("seed"),
+                CurrentDay = obj.GetRequiredLong("currentDay"),
+                SavedAtUtc = obj.GetOptionalString("savedAtUtc", string.Empty),
+                StateHash = obj.GetRequiredString("stateHash")
+            };
+        }
+
+        private static WorldState DeserializeWorld(SaveDocumentBundle bundle)
+        {
+            JsonObject worldObj = bundle.World;
+            int seed = worldObj.GetRequiredInt("seed");
+            WorldState world = new WorldState(seed)
+            {
+                WorldId = EntityId.Parse(worldObj.GetRequiredString("worldId")),
+                WorldName = worldObj.GetRequiredString("worldName"),
+                CurrentDay = worldObj.GetRequiredLong("currentDay")
+            };
+
+            JsonObject countersObj = worldObj.GetRequiredObject("idCounters");
+            Dictionary<EntityKind, long> counters = new Dictionary<EntityKind, long>();
+            for (int i = 0; i < countersObj.Keys.Count; i++)
+            {
+                string key = countersObj.Keys[i];
+                EntityKind kind = (EntityKind)Enum.Parse(typeof(EntityKind), key, false);
+                counters[kind] = countersObj[key].AsLong();
+            }
+            world.IdGenerator.RestoreCounters(counters);
+
+            JsonObject rngObj = worldObj.GetRequiredObject("rngState");
+            RngStateSnapshot rngSnap = new RngStateSnapshot(
+                ulong.Parse(rngObj.GetRequiredString("s0"), CultureInfo.InvariantCulture),
+                ulong.Parse(rngObj.GetRequiredString("s1"), CultureInfo.InvariantCulture),
+                ulong.Parse(rngObj.GetRequiredString("s2"), CultureInfo.InvariantCulture),
+                ulong.Parse(rngObj.GetRequiredString("s3"), CultureInfo.InvariantCulture));
+            world.ReplaceRng(new DeterministicRng(rngSnap));
+
+            JsonObject entitiesObj = bundle.Entities;
+
+            foreach (JsonValue item in entitiesObj.GetRequiredArray("regions"))
+            {
+                JsonObject rObj = item.AsObject();
+                RegionRecord r = new RegionRecord
+                {
+                    Id = EntityId.Parse(rObj.GetRequiredString("id")),
+                    Name = rObj.GetRequiredString("name"),
+                    Terrain = (TerrainType)Enum.Parse(typeof(TerrainType), rObj.GetRequiredString("terrain"), false),
+                    CivilianPopulation = rObj.GetRequiredLong("civilianPopulation"),
+                    Security = rObj.GetRequiredInt("security"),
+                    OwnerVillageId = EntityId.Parse(rObj.GetRequiredString("ownerVillageId"))
+                };
+                world.Regions[r.Id] = r;
+            }
+
+            foreach (JsonValue item in entitiesObj.GetRequiredArray("villages"))
+            {
+                JsonObject vObj = item.AsObject();
+                VillageRecord v = new VillageRecord
+                {
+                    Id = EntityId.Parse(vObj.GetRequiredString("id")),
+                    Name = vObj.GetRequiredString("name"),
+                    RegionId = EntityId.Parse(vObj.GetRequiredString("regionId")),
+                    LeaderCharacterId = EntityId.Parse(vObj.GetRequiredString("leaderCharacterId")),
+                    Treasury = vObj.GetRequiredLong("treasury"),
+                    Security = vObj.GetRequiredInt("security")
+                };
+                world.Villages[v.Id] = v;
+            }
+
+            foreach (JsonValue item in entitiesObj.GetRequiredArray("clans"))
+            {
+                JsonObject cObj = item.AsObject();
+                ClanRecord c = new ClanRecord
+                {
+                    Id = EntityId.Parse(cObj.GetRequiredString("id")),
+                    Name = cObj.GetRequiredString("name"),
+                    VillageId = EntityId.Parse(cObj.GetRequiredString("villageId")),
+                    LeaderCharacterId = EntityId.Parse(cObj.GetRequiredString("leaderCharacterId")),
+                    HeirCharacterId = EntityId.Parse(cObj.GetRequiredString("heirCharacterId")),
+                    Wealth = cObj.GetRequiredLong("wealth"),
+                    Reputation = cObj.GetRequiredInt("reputation")
+                };
+                world.Clans[c.Id] = c;
+            }
+
+            foreach (JsonValue item in entitiesObj.GetRequiredArray("characters"))
+            {
+                JsonObject chObj = item.AsObject();
+                JsonObject attrObj = chObj.GetRequiredObject("attributes");
+                CharacterRecord ch = new CharacterRecord
+                {
+                    Id = EntityId.Parse(chObj.GetRequiredString("id")),
+                    Name = chObj.GetRequiredString("name"),
+                    BirthDay = chObj.GetRequiredLong("birthDay"),
+                    IsAlive = chObj.GetRequiredBool("isAlive"),
+                    SimulationTier = (SimulationTier)Enum.Parse(typeof(SimulationTier), chObj.GetRequiredString("simulationTier"), false),
+                    SocialRole = (SocialIdentity)Enum.Parse(typeof(SocialIdentity), chObj.GetRequiredString("socialRole"), false),
+                    NinjaRank = (NinjaRank)Enum.Parse(typeof(NinjaRank), chObj.GetRequiredString("ninjaRank"), false),
+                    ClanId = EntityId.Parse(chObj.GetRequiredString("clanId")),
+                    VillageId = EntityId.Parse(chObj.GetRequiredString("villageId")),
+                    RegionId = EntityId.Parse(chObj.GetRequiredString("regionId")),
+                    Attributes = new CoreAttributes(
+                        attrObj.GetRequiredInt("body"),
+                        attrObj.GetRequiredInt("agility"),
+                        attrObj.GetRequiredInt("mind"),
+                        attrObj.GetRequiredInt("perception"),
+                        attrObj.GetRequiredInt("chakraPool"),
+                        attrObj.GetRequiredInt("chakraControl")),
+                    Wealth = chObj.GetRequiredLong("wealth"),
+                    TrainingProgress = chObj.GetRequiredLong("trainingProgress")
+                };
+                world.Characters[ch.Id] = ch;
+            }
+
+            JsonObject playerObj = bundle.Player;
+            PlayerProfile profile = new PlayerProfile
+            {
+                ControlledCharacterId = EntityId.Parse(playerObj.GetRequiredString("controlledCharacterId")),
+                CurrentViewMode = (PlayerViewMode)Enum.Parse(typeof(PlayerViewMode), playerObj.GetRequiredString("currentViewMode"), false),
+                SelectedEntityId = EntityId.Parse(playerObj.GetRequiredString("selectedEntityId"))
+            };
+            foreach (JsonValue item in playerObj.GetRequiredArray("permissions"))
+            {
+                JsonObject pObj = item.AsObject();
+                profile.Permissions.Add(new ManagementPermission
+                {
+                    TargetEntityId = EntityId.Parse(pObj.GetRequiredString("targetEntityId")),
+                    Scope = (PermissionScope)Enum.Parse(typeof(PermissionScope), pObj.GetRequiredString("scope"), false),
+                    IsDelegatedToNpc = pObj.GetRequiredBool("isDelegatedToNpc"),
+                    DelegateCharacterId = EntityId.Parse(pObj.GetRequiredString("delegateCharacterId"))
+                });
+            }
+            world.PlayerProfile = profile;
+
+            foreach (JsonValue item in bundle.History.GetRequiredArray("records"))
+            {
+                JsonObject hObj = item.AsObject();
+                world.HistoryLog.Add(new HistoryRecord
+                {
+                    Id = EntityId.Parse(hObj.GetRequiredString("id")),
+                    OccurredDay = hObj.GetRequiredLong("occurredDay"),
+                    Category = hObj.GetRequiredString("category"),
+                    Summary = hObj.GetRequiredString("summary"),
+                    PrimaryEntityId = EntityId.Parse(hObj.GetRequiredString("primaryEntityId")),
+                    SecondaryEntityId = EntityId.Parse(hObj.GetRequiredString("secondaryEntityId"))
+                });
+            }
+
+            return world;
+        }
+
+        private static void WriteJsonFile(string path, JsonObject obj)
+        {
+            File.WriteAllText(path, obj.ToJsonString(true), Utf8NoBom);
+        }
+
+        private static JsonObject ReadJsonFile(string path)
+        {
+            if (!File.Exists(path))
+            {
+                throw new FileNotFoundException("Corrupted save slot: missing file " + Path.GetFileName(path), path);
+            }
+
+            string raw = File.ReadAllText(path, Encoding.UTF8);
+            return JsonValue.Parse(raw).AsObject();
+        }
+
+        private static void ValidateSlotName(string slotName)
+        {
+            if (string.IsNullOrWhiteSpace(slotName))
+            {
+                throw new ArgumentException("Save slot name cannot be empty.", nameof(slotName));
+            }
+
+            if (slotName.StartsWith(".", StringComparison.Ordinal) ||
+                slotName.Contains("..") ||
+                slotName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                slotName.Contains("/") ||
+                slotName.Contains("\\"))
+            {
+                throw new ArgumentException("Invalid save slot name: " + slotName, nameof(slotName));
+            }
+        }
+    }
+}

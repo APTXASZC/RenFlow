@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using Nindoryu.Core.Common;
+using Nindoryu.Core.GameTime;
+using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Player;
+
+namespace Nindoryu.Domain.World
+{
+    /// <summary>
+    /// 确定性世界生成器：基于 Seed 与配置生成初始区域、忍村、忍族、角色与玩家初始权限。
+    /// </summary>
+    public sealed class WorldGenerator
+    {
+        private static readonly TerrainType[] AllTerrains = (TerrainType[])Enum.GetValues(typeof(TerrainType));
+
+        public WorldState Generate(int seed, WorldGenerationConfig config, GlobalBalanceConfig balance)
+        {
+            if (config == null) throw new ArgumentNullException(nameof(config));
+            if (balance == null) throw new ArgumentNullException(nameof(balance));
+            config.Validate();
+            balance.Validate();
+
+            WorldState world = new WorldState(seed);
+            world.WorldId = world.IdGenerator.Next(EntityKind.World);
+            world.WorldName = config.DefaultWorldName;
+            world.CurrentDay = 0;
+
+            List<EntityId> regionIds = new List<EntityId>(config.RegionCount);
+            for (int i = 0; i < config.RegionCount; i++)
+            {
+                EntityId regionId = world.IdGenerator.Next(EntityKind.Region);
+                string baseName = config.RegionNamePool[i % config.RegionNamePool.Count];
+                string regionName = i < config.RegionNamePool.Count ? baseName : baseName + "-" + (i + 1);
+
+                RegionRecord region = new RegionRecord
+                {
+                    Id = regionId,
+                    Name = regionName,
+                    Terrain = AllTerrains[world.Rng.NextInt(0, AllTerrains.Length)],
+                    CivilianPopulation = world.Rng.NextInt(1500, 6000),
+                    Security = world.Rng.NextInt(55, 85),
+                    OwnerVillageId = EntityId.None
+                };
+
+                world.Regions[regionId] = region;
+                regionIds.Add(regionId);
+            }
+
+            List<EntityId> villageIds = new List<EntityId>(config.VillageCount);
+            int clanNameCursor = 0;
+
+            for (int v = 0; v < config.VillageCount; v++)
+            {
+                EntityId villageId = world.IdGenerator.Next(EntityKind.Village);
+                EntityId hostRegionId = regionIds[v];
+                string baseVillageName = config.VillageNamePool[v % config.VillageNamePool.Count];
+                string villageName = v < config.VillageNamePool.Count ? baseVillageName : baseVillageName + "-" + (v + 1);
+
+                VillageRecord village = new VillageRecord
+                {
+                    Id = villageId,
+                    Name = villageName,
+                    RegionId = hostRegionId,
+                    Treasury = world.Rng.NextInt(8000, 15000),
+                    Security = world.Rng.NextInt(65, 90)
+                };
+
+                world.Villages[villageId] = village;
+                world.Regions[hostRegionId].OwnerVillageId = villageId;
+                villageIds.Add(villageId);
+
+                EntityId firstClanLeaderOfVillage = EntityId.None;
+
+                for (int c = 0; c < config.ClansPerVillage; c++)
+                {
+                    EntityId clanId = world.IdGenerator.Next(EntityKind.Clan);
+                    string clanSurname = config.ClanNamePool[clanNameCursor % config.ClanNamePool.Count];
+                    string clanName = clanNameCursor < config.ClanNamePool.Count
+                        ? clanSurname + "忍族"
+                        : clanSurname + "分家-" + (clanNameCursor + 1);
+                    clanNameCursor++;
+
+                    ClanRecord clan = new ClanRecord
+                    {
+                        Id = clanId,
+                        Name = clanName,
+                        VillageId = villageId,
+                        Wealth = world.Rng.NextInt(2000, 5000),
+                        Reputation = world.Rng.NextInt(20, 60)
+                    };
+                    world.Clans[clanId] = clan;
+
+                    for (int m = 0; m < config.InitialMembersPerClan; m++)
+                    {
+                        EntityId charId = world.IdGenerator.Next(EntityKind.Character);
+                        string givenName = world.Rng.Pick(config.GivenNamePool);
+
+                        bool isLeader = m == 0;
+                        bool isHeir = m == 1;
+
+                        int ageYears = isLeader
+                            ? world.Rng.NextInt(28, 42)
+                            : (isHeir ? world.Rng.NextInt(16, 24) : world.Rng.NextInt(12, 36));
+                        long birthDay = -((long)ageYears * GameDate.DaysPerYear) - world.Rng.NextInt(0, GameDate.DaysPerYear);
+
+                        NinjaRank rank = isLeader
+                            ? NinjaRank.Jonin
+                            : (ageYears >= 22 ? NinjaRank.Chunin : NinjaRank.Genin);
+
+                        int attrBase = isLeader ? 42 : (rank == NinjaRank.Chunin ? 28 : 16);
+                        CoreAttributes attrs = new CoreAttributes(
+                            ClampAttr(attrBase + world.Rng.NextInt(-6, 12), balance),
+                            ClampAttr(attrBase + world.Rng.NextInt(-6, 12), balance),
+                            ClampAttr(attrBase + world.Rng.NextInt(-6, 12), balance),
+                            ClampAttr(attrBase + world.Rng.NextInt(-6, 12), balance),
+                            ClampAttr(attrBase + world.Rng.NextInt(-6, 12), balance),
+                            ClampAttr(attrBase + world.Rng.NextInt(-6, 12), balance)
+                        );
+
+                        CharacterRecord character = new CharacterRecord
+                        {
+                            Id = charId,
+                            Name = clanSurname + "·" + givenName,
+                            BirthDay = birthDay,
+                            IsAlive = true,
+                            SimulationTier = (v == 0 || isLeader) ? SimulationTier.Tier1Full : SimulationTier.Tier2Light,
+                            SocialRole = SocialIdentity.Ninja,
+                            NinjaRank = rank,
+                            ClanId = clanId,
+                            VillageId = villageId,
+                            RegionId = hostRegionId,
+                            Attributes = attrs,
+                            Wealth = world.Rng.NextInt(100, 600),
+                            TrainingProgress = 0
+                        };
+
+                        world.Characters[charId] = character;
+
+                        if (isLeader)
+                        {
+                            clan.LeaderCharacterId = charId;
+                            if (!firstClanLeaderOfVillage.IsValid)
+                            {
+                                firstClanLeaderOfVillage = charId;
+                            }
+                        }
+                        else if (isHeir)
+                        {
+                            clan.HeirCharacterId = charId;
+                        }
+                    }
+                }
+
+                village.LeaderCharacterId = firstClanLeaderOfVillage;
+            }
+
+            // 将其余未归属区域确定性分配给忍村作为外围辖区
+            for (int i = config.VillageCount; i < regionIds.Count; i++)
+            {
+                EntityId ownerVillage = villageIds[i % villageIds.Count];
+                world.Regions[regionIds[i]].OwnerVillageId = ownerVillage;
+            }
+
+            // 初始化默认玩家档案：扮演第一个忍族的族长（兼个人参战上忍）
+            List<EntityId> sortedClanIds = WorldState.SortedKeys(world.Clans);
+            if (sortedClanIds.Count > 0)
+            {
+                ClanRecord starterClan = world.Clans[sortedClanIds[0]];
+                world.PlayerProfile.ControlledCharacterId = starterClan.LeaderCharacterId;
+                world.PlayerProfile.CurrentViewMode = PlayerViewMode.Clan;
+                world.PlayerProfile.SelectedEntityId = starterClan.Id;
+                world.PlayerProfile.GrantPermission(starterClan.LeaderCharacterId, PermissionScope.PersonalControl);
+                world.PlayerProfile.GrantPermission(starterClan.Id, PermissionScope.ClanManagement);
+            }
+
+            world.AddHistory(
+                "Founding",
+                world.WorldName + "纪元开启，共立" + world.Villages.Count + "座忍村、" + world.Clans.Count + "个忍族。",
+                world.WorldId,
+                world.PlayerProfile.ControlledCharacterId);
+
+            world.RebuildIndex();
+
+            List<string> integrityErrors = world.Index.ValidateIntegrity(world);
+            if (integrityErrors.Count > 0)
+            {
+                throw new InvalidOperationException("Generated world failed integrity check: " + string.Join("; ", integrityErrors));
+            }
+
+            return world;
+        }
+
+        private static int ClampAttr(int value, GlobalBalanceConfig balance)
+        {
+            if (value < balance.BaseAttributeMin) return balance.BaseAttributeMin;
+            if (value > balance.BaseAttributeSoftCap) return balance.BaseAttributeSoftCap;
+            return value;
+        }
+    }
+}

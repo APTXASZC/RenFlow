@@ -1,0 +1,19 @@
+{
+    "name": "Nindoryu.TestSpecs",
+    "rootNamespace": "Nindoryu.TestSpecs",
+    "references": [
+        "Nindoryu.Core",
+        "Nindoryu.Domain",
+        "Nindoryu.Application",
+        "Nindoryu.Infrastructure"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

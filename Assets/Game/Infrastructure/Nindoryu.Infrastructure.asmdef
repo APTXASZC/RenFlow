@@ -1,0 +1,18 @@
+{
+    "name": "Nindoryu.Infrastructure",
+    "rootNamespace": "Nindoryu.Infrastructure",
+    "references": [
+        "Nindoryu.Core",
+        "Nindoryu.Domain",
+        "Nindoryu.Application"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

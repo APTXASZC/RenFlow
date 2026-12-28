@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using Nindoryu.Core.Common;
+using Nindoryu.Core.EventBus;
+using Nindoryu.Core.GameTime;
+using Nindoryu.Core.Random;
+using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Configs;
+
+namespace Nindoryu.Domain.World
+{
+    /// <summary>
+    /// 领域层世界模拟引擎：订阅日/月/年 Tick，以确定性顺序推进角色日常、月度财政与年度编年史。
+    /// </summary>
+    public sealed class WorldSimulationEngine
+    {
+        private const uint DailyTrainingSalt = 0x5452414Eu;
+        private const long TrainingProgressThreshold = 1000;
+
+        private readonly WorldState _world;
+        private readonly GlobalBalanceConfig _balance;
+        private readonly IEventBus _eventBus;
+
+        private readonly ITickListener _dailyListener;
+        private readonly ITickListener _monthlyListener;
+        private readonly ITickListener _yearlyListener;
+
+        public WorldSimulationEngine(WorldState world, GlobalBalanceConfig balance, IEventBus eventBus)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            _balance = balance ?? throw new ArgumentNullException(nameof(balance));
+            _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
+
+            _dailyListener = new DelegateTickListener(100, TickGranularity.Daily, OnDailyTick);
+            _monthlyListener = new DelegateTickListener(200, TickGranularity.Monthly, OnMonthlyTick);
+            _yearlyListener = new DelegateTickListener(300, TickGranularity.Yearly, OnYearlyTick);
+        }
+
+        public void Attach(TickScheduler scheduler)
+        {
+            if (scheduler == null) throw new ArgumentNullException(nameof(scheduler));
+            scheduler.Register(_dailyListener);
+            scheduler.Register(_monthlyListener);
+            scheduler.Register(_yearlyListener);
+        }
+
+        public void Detach(TickScheduler scheduler)
+        {
+            if (scheduler == null) return;
+            scheduler.Unregister(_dailyListener);
+            scheduler.Unregister(_monthlyListener);
+            scheduler.Unregister(_yearlyListener);
+        }
+
+        private void OnDailyTick(GameDate date)
+        {
+            _world.CurrentDay = date.TotalDays;
+
+            IReadOnlyList<EntityId> tier1Ids = _world.Index.GetAliveTier1Characters();
+            for (int i = 0; i < tier1Ids.Count; i++)
+            {
+                CharacterRecord character = _world.Characters[tier1Ids[i]];
+                if (!character.IsAlive)
+                {
+                    continue;
+                }
+
+                // 使用实体独立确定性子流计算当日基础修炼进度
+                DeterministicRng subRng = DeterministicRng.DeriveSubStream(
+                    _world.Seed, character.Id, date.TotalDays, DailyTrainingSalt);
+
+                int gain = subRng.NextInt(12, 28);
+                character.TrainingProgress += gain;
+
+                if (character.TrainingProgress >= TrainingProgressThreshold)
+                {
+                    character.TrainingProgress -= TrainingProgressThreshold;
+                    int attrIndex = subRng.NextInt(0, 6);
+                    ApplyAttributePoint(character.Attributes, attrIndex, _balance.BaseAttributeSoftCap);
+                }
+            }
+
+            _eventBus.Publish(new DayAdvancedEvent(date));
+        }
+
+        private void OnMonthlyTick(GameDate date)
+        {
+            // 按确定性顺序结算区域税收与忍村月度薪资
+            List<EntityId> regionIds = WorldState.SortedKeys(_world.Regions);
+            for (int i = 0; i < regionIds.Count; i++)
+            {
+                RegionRecord region = _world.Regions[regionIds[i]];
+                if (region.OwnerVillageId.IsValid && _world.Villages.TryGetValue(region.OwnerVillageId, out VillageRecord village))
+                {
+                    long tax = (region.CivilianPopulation / 25) * Math.Max(1, region.Security) / 50;
+                    village.Treasury += tax;
+                }
+            }
+
+            List<EntityId> villageIds = WorldState.SortedKeys(_world.Villages);
+            for (int i = 0; i < villageIds.Count; i++)
+            {
+                VillageRecord village = _world.Villages[villageIds[i]];
+                IReadOnlyList<EntityId> residents = _world.Index.GetVillageResidents(village.Id);
+                for (int r = 0; r < residents.Count; r++)
+                {
+                    CharacterRecord resident = _world.Characters[residents[r]];
+                    if (!resident.IsAlive || resident.SocialRole != SocialIdentity.Ninja)
+                    {
+                        continue;
+                    }
+
+                    long salary = CalculateMonthlySalary(resident.NinjaRank, _balance.BaseMonthlyNinjaSalary);
+                    if (village.Treasury >= salary)
+                    {
+                        village.Treasury -= salary;
+                        resident.Wealth += salary;
+                    }
+                }
+            }
+
+            // Tier 2 轻量活跃角色月度抽象成长
+            List<EntityId> allCharIds = WorldState.SortedKeys(_world.Characters);
+            for (int i = 0; i < allCharIds.Count; i++)
+            {
+                CharacterRecord character = _world.Characters[allCharIds[i]];
+                if (!character.IsAlive || character.SimulationTier != SimulationTier.Tier2Light)
+                {
+                    continue;
+                }
+
+                character.TrainingProgress += _world.Rng.NextInt(240, 460);
+                if (character.TrainingProgress >= TrainingProgressThreshold)
+                {
+                    character.TrainingProgress -= TrainingProgressThreshold;
+                    ApplyAttributePoint(character.Attributes, _world.Rng.NextInt(0, 6), _balance.BaseAttributeSoftCap);
+                }
+            }
+
+            _eventBus.Publish(new MonthAdvancedEvent(date));
+        }
+
+        private void OnYearlyTick(GameDate date)
+        {
+            List<EntityId> regionIds = WorldState.SortedKeys(_world.Regions);
+            for (int i = 0; i < regionIds.Count; i++)
+            {
+                RegionRecord region = _world.Regions[regionIds[i]];
+                int growthPermille = _world.Rng.NextInt(5, 21); // 0.5% ~ 2.0% 年度自然人口增长
+                region.CivilianPopulation += (region.CivilianPopulation * growthPermille) / 1000;
+            }
+
+            _world.AddHistory(
+                "AnnualChronicle",
+                "忍界步入第" + date.Year + "年，在册忍者" + _world.Characters.Count + "人。",
+                _world.WorldId,
+                EntityId.None);
+
+            _eventBus.Publish(new YearAdvancedEvent(date));
+        }
+
+        private static long CalculateMonthlySalary(NinjaRank rank, long baseSalary)
+        {
+            switch (rank)
+            {
+                case NinjaRank.Genin: return baseSalary;
+                case NinjaRank.Chunin: return baseSalary * 2;
+                case NinjaRank.SpecialJonin: return baseSalary * 3;
+                case NinjaRank.Jonin: return baseSalary * 4;
+                case NinjaRank.Kage: return baseSalary * 6;
+                default: return 0;
+            }
+        }
+
+        private static void ApplyAttributePoint(CoreAttributes attrs, int index, int softCap)
+        {
+            switch (index)
+            {
+                case 0: if (attrs.Body < softCap) attrs.Body++; break;
+                case 1: if (attrs.Agility < softCap) attrs.Agility++; break;
+                case 2: if (attrs.Mind < softCap) attrs.Mind++; break;
+                case 3: if (attrs.Perception < softCap) attrs.Perception++; break;
+                case 4: if (attrs.ChakraPool < softCap) attrs.ChakraPool++; break;
+                case 5: if (attrs.ChakraControl < softCap) attrs.ChakraControl++; break;
+            }
+        }
+
+        private sealed class DelegateTickListener : ITickListener
+        {
+            private readonly Action<GameDate> _callback;
+            public int Order { get; }
+            public TickGranularity Granularity { get; }
+
+            public DelegateTickListener(int order, TickGranularity granularity, Action<GameDate> callback)
+            {
+                Order = order;
+                Granularity = granularity;
+                _callback = callback;
+            }
+
+            public void OnTick(GameDate currentDate) => _callback(currentDate);
+        }
+    }
+}

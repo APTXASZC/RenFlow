@@ -1,0 +1,26 @@
+{
+    "name": "Nindoryu.Tests.EditMode",
+    "rootNamespace": "Nindoryu.Tests.EditMode",
+    "references": [
+        "Nindoryu.Core",
+        "Nindoryu.Domain",
+        "Nindoryu.Application",
+        "Nindoryu.Infrastructure",
+        "Nindoryu.TestSpecs"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
