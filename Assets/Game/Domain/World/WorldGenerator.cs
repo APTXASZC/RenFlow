@@ -119,6 +119,20 @@ namespace Nindoryu.Domain.World
                             ClampAttr(attrBase + world.Rng.NextInt(-6, 12), balance)
                         );
 
+                        int talentBonus = isLeader ? 12 : (isHeir ? 8 : 0);
+                        CharacterTalents talents = new CharacterTalents(
+                            RollTalent(world.Rng, talentBonus, balance),
+                            RollTalent(world.Rng, talentBonus, balance),
+                            RollTalent(world.Rng, talentBonus, balance),
+                            RollTalent(world.Rng, talentBonus, balance),
+                            RollTalent(world.Rng, talentBonus, balance),
+                            RollTalent(world.Rng, talentBonus, balance)
+                        );
+
+                        int combatExp = rank == NinjaRank.Jonin
+                            ? world.Rng.NextInt(200, 500)
+                            : (rank == NinjaRank.Chunin ? world.Rng.NextInt(60, 180) : world.Rng.NextInt(0, 50));
+
                         CharacterRecord character = new CharacterRecord
                         {
                             Id = charId,
@@ -132,6 +146,8 @@ namespace Nindoryu.Domain.World
                             VillageId = villageId,
                             RegionId = hostRegionId,
                             Attributes = attrs,
+                            Talents = talents,
+                            CombatExperience = combatExp,
                             Wealth = world.Rng.NextInt(100, 600),
                             TrainingProgress = 0
                         };
@@ -197,6 +213,15 @@ namespace Nindoryu.Domain.World
             if (value < balance.BaseAttributeMin) return balance.BaseAttributeMin;
             if (value > balance.BaseAttributeSoftCap) return balance.BaseAttributeSoftCap;
             return value;
+        }
+
+        private static int RollTalent(Nindoryu.Core.Random.DeterministicRng rng, int bonus, GlobalBalanceConfig balance)
+        {
+            // 双骰平均形成钟形分布，避免满街绝世天才或全员废柴
+            int roll = (rng.NextInt(10, 75) + rng.NextInt(10, 75)) / 2 + bonus;
+            if (roll < balance.TalentScoreMin) return balance.TalentScoreMin;
+            if (roll > balance.TalentScoreMax) return balance.TalentScoreMax;
+            return roll;
         }
     }
 }

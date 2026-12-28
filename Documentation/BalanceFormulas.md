@@ -40,9 +40,29 @@ $$D = \max\left(D_{\min},\; A \times M \times \frac{C}{C + R \times K} \times E_
   - `岚` 吹过火焰/焦土地块 → 扩大 `炎` 灼烧范围并增伤。
   - `岩` 生成临时岩壁/高地 → 改变视线（LOS）与制高点加成。
 
-## 4. 天赋与修炼收益模型
+## 4. 派生战斗属性公式（`CharacterStatCalculator`）
 
-- **十级天赋底层值**：底层保存 `TalentScore`（`10 ~ 100` 连续整数，对应 1~10 级评级展示）。
+全部系数从 `balance_global.json` 读取，支持传入 `StatBonus` 叠加装备/状态修正：
+
+| 派生属性 | 公式 |
+| -------- | ---- |
+| 生命上限 `MaxHp` | `baseMaxHp + Body × hpPerBody + bonus` |
+| 查克拉上限 `MaxChakra` | `baseMaxChakra + ChakraPool × chakraPerPool + bonus` |
+| 回合查克拉恢复 `ChakraRegenPerTurn` | `max(1, round(ChakraPool × chakraRegenPerPool + ChakraControl × chakraRegenPerControl) + bonus)` |
+| 物理攻击 `PhysicalAttack` | `max(1, round(Body × physicalAttackPerBody + Agility × physicalAttackPerAgility) + bonus)` |
+| 忍术攻击 `NinjutsuAttack` | `max(1, round(Mind × ninjutsuAttackPerMind + ChakraControl × ninjutsuAttackPerControl) + bonus)` |
+| 物理防御 `PhysicalDefense` | `max(0, round(Body × physicalDefensePerBody) + bonus)` |
+| 忍术防御 `NinjutsuDefense` | `max(0, round(Mind × ninjutsuDefensePerMind + ChakraControl × ninjutsuDefensePerControl) + bonus)` |
+| 命中 `Accuracy` | `baseAccuracy + Perception × accuracyPerPerception + Agility × accuracyPerAgility + bonus` |
+| 闪避 `Evasion` | `baseEvasion + Agility × evasionPerAgility + Perception × evasionPerPerception + bonus` |
+| 暴击率 `CritChance` | `clamp(baseCritChance + Agility × critPerAgility + Perception × critPerPerception + bonus, 0, maxCritChance)` |
+| 行动速率 `ActionSpeed` | `max(1, baseActionSpeed + round(Agility × actionSpeedPerAgility) + bonus)` |
+| 移动力 `MoveRange` | `clamp(baseMoveRange + floor(Agility / moveRangeAgilityStep) + bonus, 1, maxMoveRange)` |
+| 查克拉消耗倍率 `ChakraCostMultiplier` | `1 - clamp(ChakraControl × chakraCostReductionPerControl, 0, maxChakraCostReduction)` |
+
+## 5. 天赋与修炼收益模型
+
+- **十级天赋底层值**：底层保存 `1 ~ 100` 连续整数分数（`BodyPotential`、`ChakraPotential`、`NinjutsuPotential`、`TaijutsuPotential`、`GenjutsuPotential`、`CombatPotential`），每 10 分对应 1 个展示评级（`1~10 资质低劣` 至 `91~100 绝世天骄`）。
 - **单日修炼收益公式**：
 
 $$G = B \times Q \times P_{\text{talent}} \times E_{\text{env}} \times \frac{1}{1 + \lambda \cdot \text{CurrentAttr}} \times (1 - \text{FatiguePenalty})$$
@@ -50,7 +70,9 @@ $$G = B \times Q \times P_{\text{talent}} \times E_{\text{env}} \times \frac{1}{
 - 随着当前属性逼近角色潜力软上限，边际收益平滑递减（由 $\lambda$ 控制），杜绝前期无脑挂机刷爆属性。
 - 过度训练累计疲劳值，超过阈值显著提升伤病触发概率。
 
-## 5. 经济与实力评价约束
+## 6. 经济与实力评价约束
 
 - **所有金钱/资产严格采用 `long` 整数**，防止浮点舍入误差破坏财务平衡。
-- **综合实力评级（F ~ SSS）**：仅作为 UI 展示与 AI 威胁初筛的综合评分（加权基础属性、已学忍术品质与熟练度、实战经验），战斗结算一律使用实时派生数值。
+- **综合实力评级（F ~ SSS，`PowerRatingCalculator`）**：仅作为 UI 展示与 AI 威胁初筛的综合评分，战斗结算一律使用实时派生数值：
+  $$\text{PowerScore} = \text{AttrSum} \cdot w_{\text{attr}} + \text{TalentAvg} \cdot w_{\text{talent}} + \text{SkillQuality} \cdot w_{\text{skill}} + \text{CombatExp} \cdot w_{\text{exp}}$$
+  阈值数组 `powerRatingThresholds`（默认 `[100, 160, 230, 310, 400, 500, 620, 760]`）依次对应 `E` 至 `SSS`，低于首阈值为 `F`。

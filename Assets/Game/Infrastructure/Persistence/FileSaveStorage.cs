@@ -282,6 +282,14 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("chakraPool", ch.Attributes.ChakraPool)
                     .Set("chakraControl", ch.Attributes.ChakraControl);
 
+                JsonObject talentObj = new JsonObject()
+                    .Set("bodyPotential", ch.Talents.BodyPotential)
+                    .Set("chakraPotential", ch.Talents.ChakraPotential)
+                    .Set("ninjutsuPotential", ch.Talents.NinjutsuPotential)
+                    .Set("taijutsuPotential", ch.Talents.TaijutsuPotential)
+                    .Set("genjutsuPotential", ch.Talents.GenjutsuPotential)
+                    .Set("combatPotential", ch.Talents.CombatPotential);
+
                 charArr.Add(new JsonValue(new JsonObject()
                     .Set("id", ch.Id.ToString())
                     .Set("name", ch.Name)
@@ -294,6 +302,8 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("villageId", ch.VillageId.ToString())
                     .Set("regionId", ch.RegionId.ToString())
                     .Set("attributes", attrObj)
+                    .Set("talents", talentObj)
+                    .Set("combatExperience", ch.CombatExperience)
                     .Set("wealth", ch.Wealth)
                     .Set("trainingProgress", ch.TrainingProgress)));
             }
@@ -442,6 +452,7 @@ namespace Nindoryu.Infrastructure.Persistence
             {
                 JsonObject chObj = item.AsObject();
                 JsonObject attrObj = chObj.GetRequiredObject("attributes");
+                JsonObject talentObj = chObj.GetRequiredObject("talents");
                 CharacterRecord ch = new CharacterRecord
                 {
                     Id = EntityId.Parse(chObj.GetRequiredString("id")),
@@ -461,6 +472,14 @@ namespace Nindoryu.Infrastructure.Persistence
                         attrObj.GetRequiredInt("perception"),
                         attrObj.GetRequiredInt("chakraPool"),
                         attrObj.GetRequiredInt("chakraControl")),
+                    Talents = new CharacterTalents(
+                        talentObj.GetRequiredInt("bodyPotential"),
+                        talentObj.GetRequiredInt("chakraPotential"),
+                        talentObj.GetRequiredInt("ninjutsuPotential"),
+                        talentObj.GetRequiredInt("taijutsuPotential"),
+                        talentObj.GetRequiredInt("genjutsuPotential"),
+                        talentObj.GetRequiredInt("combatPotential")),
+                    CombatExperience = chObj.GetRequiredInt("combatExperience"),
                     Wealth = chObj.GetRequiredLong("wealth"),
                     TrainingProgress = chObj.GetRequiredLong("trainingProgress")
                 };

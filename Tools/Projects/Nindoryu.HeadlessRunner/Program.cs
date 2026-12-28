@@ -48,17 +48,26 @@ namespace Nindoryu.HeadlessRunner
 
         private static int RunTests(string configDir)
         {
-            Console.WriteLine("=== Nindoryu Headless Automated Test Suite (M0) ===");
+            Console.WriteLine("=== Nindoryu Headless Automated Test Suite (M0 + M1) ===");
             Console.WriteLine("Config Dir: " + configDir);
 
             Stopwatch totalSw = Stopwatch.StartNew();
-            M0FoundationTests suite = new M0FoundationTests(configDir);
-            IReadOnlyList<TestCaseResult> results = suite.RunAll();
-            totalSw.Stop();
-
             int passed = 0;
             int failed = 0;
 
+            PrintSuiteResults("M0 Foundation", new M0FoundationTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M1-01 Character & Damage", new M1CharacterAndDamageTests(configDir).RunAll(), ref passed, ref failed);
+
+            totalSw.Stop();
+
+            Console.WriteLine("---------------------------------------------------");
+            Console.WriteLine("Summary: " + passed + " passed, " + failed + " failed, total " + totalSw.ElapsedMilliseconds + " ms.");
+            return failed == 0 ? 0 : 1;
+        }
+
+        private static void PrintSuiteResults(string suiteName, IReadOnlyList<TestCaseResult> results, ref int passed, ref int failed)
+        {
+            Console.WriteLine("[" + suiteName + "]");
             for (int i = 0; i < results.Count; i++)
             {
                 TestCaseResult r = results[i];
@@ -74,10 +83,6 @@ namespace Nindoryu.HeadlessRunner
                     Console.WriteLine("         " + r.ErrorMessage);
                 }
             }
-
-            Console.WriteLine("---------------------------------------------------");
-            Console.WriteLine("Summary: " + passed + " passed, " + failed + " failed, total " + totalSw.ElapsedMilliseconds + " ms.");
-            return failed == 0 ? 0 : 1;
         }
 
         private static int RunHeadlessSimulation(string configDir, string saveDir, int seed, int days)

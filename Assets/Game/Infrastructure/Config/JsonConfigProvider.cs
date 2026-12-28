@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Nindoryu.Application.Ports;
@@ -74,11 +75,60 @@ namespace Nindoryu.Infrastructure.Config
                 TrainingDiminishingLambda = root.GetRequiredDouble("trainingDiminishingLambda"),
                 DaysPerMonth = root.GetRequiredInt("daysPerMonth"),
                 MonthsPerYear = root.GetRequiredInt("monthsPerYear"),
-                BaseMonthlyNinjaSalary = root.GetRequiredLong("baseMonthlyNinjaSalary")
+                BaseMonthlyNinjaSalary = root.GetRequiredLong("baseMonthlyNinjaSalary"),
+                BaseMaxHp = root.GetRequiredInt("baseMaxHp"),
+                HpPerBody = root.GetRequiredInt("hpPerBody"),
+                BaseMaxChakra = root.GetRequiredInt("baseMaxChakra"),
+                ChakraPerPool = root.GetRequiredInt("chakraPerPool"),
+                ChakraRegenPerPool = root.GetRequiredDouble("chakraRegenPerPool"),
+                ChakraRegenPerControl = root.GetRequiredDouble("chakraRegenPerControl"),
+                PhysicalAttackPerBody = root.GetRequiredDouble("physicalAttackPerBody"),
+                PhysicalAttackPerAgility = root.GetRequiredDouble("physicalAttackPerAgility"),
+                NinjutsuAttackPerMind = root.GetRequiredDouble("ninjutsuAttackPerMind"),
+                NinjutsuAttackPerControl = root.GetRequiredDouble("ninjutsuAttackPerControl"),
+                PhysicalDefensePerBody = root.GetRequiredDouble("physicalDefensePerBody"),
+                NinjutsuDefensePerMind = root.GetRequiredDouble("ninjutsuDefensePerMind"),
+                NinjutsuDefensePerControl = root.GetRequiredDouble("ninjutsuDefensePerControl"),
+                BaseAccuracy = root.GetRequiredDouble("baseAccuracy"),
+                AccuracyPerPerception = root.GetRequiredDouble("accuracyPerPerception"),
+                AccuracyPerAgility = root.GetRequiredDouble("accuracyPerAgility"),
+                MinHitChance = root.GetRequiredDouble("minHitChance"),
+                BaseEvasion = root.GetRequiredDouble("baseEvasion"),
+                EvasionPerAgility = root.GetRequiredDouble("evasionPerAgility"),
+                EvasionPerPerception = root.GetRequiredDouble("evasionPerPerception"),
+                BaseCritChance = root.GetRequiredDouble("baseCritChance"),
+                CritPerAgility = root.GetRequiredDouble("critPerAgility"),
+                CritPerPerception = root.GetRequiredDouble("critPerPerception"),
+                MaxCritChance = root.GetRequiredDouble("maxCritChance"),
+                BaseActionSpeed = root.GetRequiredInt("baseActionSpeed"),
+                ActionSpeedPerAgility = root.GetRequiredDouble("actionSpeedPerAgility"),
+                BaseMoveRange = root.GetRequiredInt("baseMoveRange"),
+                MoveRangeAgilityStep = root.GetRequiredInt("moveRangeAgilityStep"),
+                MaxMoveRange = root.GetRequiredInt("maxMoveRange"),
+                ChakraCostReductionPerControl = root.GetRequiredDouble("chakraCostReductionPerControl"),
+                MaxChakraCostReduction = root.GetRequiredDouble("maxChakraCostReduction"),
+                TalentScoreMin = root.GetRequiredInt("talentScoreMin"),
+                TalentScoreMax = root.GetRequiredInt("talentScoreMax"),
+                PowerWeightAttributes = root.GetRequiredDouble("powerWeightAttributes"),
+                PowerWeightTalent = root.GetRequiredDouble("powerWeightTalent"),
+                PowerWeightSkills = root.GetRequiredDouble("powerWeightSkills"),
+                PowerWeightExperience = root.GetRequiredDouble("powerWeightExperience"),
+                PowerRatingThresholds = ReadRequiredIntList(root, "powerRatingThresholds")
             };
 
             config.Validate();
             return config;
+        }
+
+        private static List<int> ReadRequiredIntList(JsonObject root, string key)
+        {
+            List<JsonValue> array = root.GetRequiredArray(key);
+            List<int> list = new List<int>(array.Count);
+            for (int i = 0; i < array.Count; i++)
+            {
+                list.Add(array[i].AsInt());
+            }
+            return list;
         }
 
         private JsonObject ReadJsonObject(string fileName)

@@ -65,9 +65,19 @@
 | `VillageId` | `EntityId` | 所属忍村（可空 `EntityId.None`） |
 | `RegionId` | `EntityId` | 当前所在区域 |
 | `Attributes` | `CoreAttributes` | 6 维精简基础属性（体魄/敏捷/精神/感知/查克拉量/查克拉控制） |
+| `Talents` | `CharacterTalents` | 6 维成长潜力（`1~100` 整数，对应 `TalentGrade` 十级展示评级） |
+| `CombatExperience` | `int` | 实战经验积累，参与 `PowerRank` 综合评估 |
 | `Wealth` | `long` | 个人资产（整数防浮点漂移） |
+| `TrainingProgress` | `long` | 当前修炼累计进度 |
 
-### 2.3 `PlayerProfile`
+### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `DerivedCombatStats` | `MaxHp`、`MaxChakra`、`ChakraRegenPerTurn`、`PhysicalAttack`、`NinjutsuAttack`、`PhysicalDefense`、`NinjutsuDefense`、`Accuracy`、`Evasion`、`CritChance`、`ActionSpeed`、`MoveRange`、`ChakraCostMultiplier` | 由 `CharacterStatCalculator.Calculate` 基于 `CoreAttributes`、`GlobalBalanceConfig` 与可选 `StatBonus` 实时计算 |
+| `PowerEvaluation` | `Score` (`double`)、`Rank` (`PowerRank`: `F..SSS`) | 由 `PowerRatingCalculator.Evaluate` 计算 |
+| `DamageRequest` / `DamageResult` | 攻击类别（`Physical`/`Ninjutsu`/`Genjutsu`/`TrueDamage`）、攻防值、技能倍率、属性克制、地形/状态修正、命中/暴击/护盾 | 由 `DamageCalculator` 统一结算，支持无随机消耗的 `EstimateExpectedDamage` |
+
+### 2.4 `PlayerProfile`
 | 字段 | 类型 | 说明 |
 | ---- | ---- | ---- |
 | `ControlledCharacterId` | `EntityId` | 玩家当前扮演的角色 ID |

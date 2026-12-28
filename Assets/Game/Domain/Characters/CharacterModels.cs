@@ -91,6 +91,8 @@ namespace Nindoryu.Domain.Characters
         public EntityId RegionId { get; set; } = EntityId.None;
 
         public CoreAttributes Attributes { get; set; } = new CoreAttributes();
+        public CharacterTalents Talents { get; set; } = new CharacterTalents();
+        public int CombatExperience { get; set; }
         public long Wealth { get; set; }
         public long TrainingProgress { get; set; }
 
@@ -107,6 +109,8 @@ namespace Nindoryu.Domain.Characters
             hasher.Write(VillageId);
             hasher.Write(RegionId);
             Attributes.WriteToHash(hasher);
+            Talents.WriteToHash(hasher);
+            hasher.Write(CombatExperience);
             hasher.Write(Wealth);
             hasher.Write(TrainingProgress);
         }
