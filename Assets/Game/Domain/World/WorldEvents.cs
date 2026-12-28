@@ -587,4 +587,56 @@ namespace Nindoryu.Domain.World
             NewVillageId = newVillageId;
         }
     }
+
+    public sealed class CharacterDefectedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId CharacterId { get; }
+        public EntityId PreviousVillageId { get; }
+        public EntityId OrganizationId { get; }
+        public long Bounty { get; }
+
+        public CharacterDefectedEvent(long occurredDay, EntityId characterId, EntityId previousVillageId, EntityId organizationId, long bounty)
+        {
+            OccurredDay = occurredDay;
+            CharacterId = characterId;
+            PreviousVillageId = previousVillageId;
+            OrganizationId = organizationId;
+            Bounty = bounty;
+        }
+    }
+
+    public sealed class BountyClaimedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId HunterId { get; }
+        public EntityId TargetRogueId { get; }
+        public long BountyAmount { get; }
+
+        public BountyClaimedEvent(long occurredDay, EntityId hunterId, EntityId targetRogueId, long bountyAmount)
+        {
+            OccurredDay = occurredDay;
+            HunterId = hunterId;
+            TargetRogueId = targetRogueId;
+            BountyAmount = bountyAmount;
+        }
+    }
+
+    public sealed class SecretRealmExploredEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId ExplorerId { get; }
+        public EntityId RegionId { get; }
+        public string EncounterKind { get; }
+        public long WealthGained { get; }
+
+        public SecretRealmExploredEvent(long occurredDay, EntityId explorerId, EntityId regionId, string encounterKind, long wealthGained)
+        {
+            OccurredDay = occurredDay;
+            ExplorerId = explorerId;
+            RegionId = regionId;
+            EncounterKind = encounterKind ?? string.Empty;
+            WealthGained = wealthGained;
+        }
+    }
 }

@@ -127,5 +127,9 @@
   "truceDurationDays": 360,
   "warExhaustionAutoPeaceThreshold": 80,
   "warScoreAnnexThreshold": 35,
-  "warMonthlyTreasuryCost": 250
+  "warMonthlyTreasuryCost": 250,
+  "defectionLoyaltyThreshold": 20,
+  "baseRogueBounty": 400,
+  "secretRealmExploreFatigueCost": 22,
+  "rogueRaidNotorietyThreshold": 40
 }

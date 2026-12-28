@@ -11,6 +11,7 @@ using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Rogue;
 using Nindoryu.Domain.Villages;
 using Nindoryu.Domain.World;
 
@@ -153,6 +154,10 @@ namespace Nindoryu.Application.Queries
                 VillageName = ResolveVillageName(ch.VillageId),
                 RegionId = ch.RegionId,
                 RegionName = ResolveRegionName(ch.RegionId),
+                OrganizationId = ch.OrganizationId,
+                OrganizationName = ResolveOrganizationName(ch.OrganizationId),
+                IsRogue = ch.IsRogue,
+                Bounty = ch.Bounty,
 
                 Body = ch.Attributes.Body,
                 Agility = ch.Attributes.Agility,
@@ -1007,6 +1012,80 @@ namespace Nindoryu.Application.Queries
             };
         }
 
+        public IReadOnlyList<RogueOrganizationDto> GetOrganizations()
+        {
+            List<EntityId> orgIds = WorldState.SortedKeys(_world.Organizations);
+            List<RogueOrganizationDto> list = new List<RogueOrganizationDto>(orgIds.Count);
+            for (int i = 0; i < orgIds.Count; i++)
+            {
+                RogueOrganizationRecord org = _world.Organizations[orgIds[i]];
+                IReadOnlyList<EntityId> members = _world.Index.GetOrganizationMembers(org.Id);
+                int aliveCount = 0;
+                for (int m = 0; m < members.Count; m++)
+                {
+                    if (_world.Characters.TryGetValue(members[m], out CharacterRecord ch) && ch.IsAlive)
+                    {
+                        aliveCount++;
+                    }
+                }
+
+                list.Add(new RogueOrganizationDto
+                {
+                    OrganizationId = org.Id,
+                    Name = org.Name,
+                    Kind = org.Kind,
+                    HideoutRegionId = org.HideoutRegionId,
+                    HideoutRegionName = ResolveRegionName(org.HideoutRegionId),
+                    LeaderCharacterId = org.LeaderCharacterId,
+                    LeaderName = ResolveCharacterName(org.LeaderCharacterId),
+                    MemberCount = aliveCount,
+                    Treasury = org.Treasury,
+                    Notoriety = org.Notoriety,
+                    FoundedDay = org.FoundedDay,
+                    IsActive = org.IsActive
+                });
+            }
+
+            return list.AsReadOnly();
+        }
+
+        public IReadOnlyList<BountyBoardEntryDto> GetBountyBoard()
+        {
+            IReadOnlyList<EntityId> rogueIds = _world.Index.GetAliveRogueCharacters();
+            List<BountyBoardEntryDto> list = new List<BountyBoardEntryDto>(rogueIds.Count);
+            for (int i = 0; i < rogueIds.Count; i++)
+            {
+                if (!_world.Characters.TryGetValue(rogueIds[i], out CharacterRecord ch) || !ch.IsAlive || !ch.IsRogue)
+                {
+                    continue;
+                }
+
+                double skillQuality = SkillLearningService.ComputeCharacterSkillQualityScore(ch, _skills, _balance);
+                PowerEvaluation power = PowerRatingCalculator.Evaluate(ch, _balance, skillQuality);
+
+                list.Add(new BountyBoardEntryDto
+                {
+                    CharacterId = ch.Id,
+                    Name = ch.Name,
+                    NinjaRank = ch.NinjaRank,
+                    PowerScore = power.Score,
+                    Bounty = ch.Bounty,
+                    OrganizationId = ch.OrganizationId,
+                    OrganizationName = ResolveOrganizationName(ch.OrganizationId),
+                    CurrentRegionId = ch.RegionId,
+                    CurrentRegionName = ResolveRegionName(ch.RegionId)
+                });
+            }
+
+            list.Sort((a, b) =>
+            {
+                int bountyCmp = b.Bounty.CompareTo(a.Bounty);
+                return bountyCmp != 0 ? bountyCmp : a.CharacterId.CompareTo(b.CharacterId);
+            });
+
+            return list.AsReadOnly();
+        }
+
         private int ComputeAgeYears(long birthDay)
         {
             int daysPerYear = _balance.DaysPerMonth * _balance.MonthsPerYear;
@@ -1038,6 +1117,11 @@ namespace Nindoryu.Application.Queries
         private string ResolveRegionName(EntityId id)
         {
             return id.IsValid && _world.Regions.TryGetValue(id, out RegionRecord region) ? region.Name : string.Empty;
+        }
+
+        private string ResolveOrganizationName(EntityId id)
+        {
+            return id.IsValid && _world.Organizations.TryGetValue(id, out RogueOrganizationRecord org) ? org.Name : string.Empty;
         }
 
         private string ResolveBloodlineName(string bloodlineId)

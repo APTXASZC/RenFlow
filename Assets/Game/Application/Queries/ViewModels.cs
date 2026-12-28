@@ -8,6 +8,7 @@ using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Rogue;
 using Nindoryu.Domain.Villages;
 using Nindoryu.Domain.World;
 
@@ -112,6 +113,10 @@ namespace Nindoryu.Application.Queries
         public string VillageName { get; set; } = string.Empty;
         public EntityId RegionId { get; set; }
         public string RegionName { get; set; } = string.Empty;
+        public EntityId OrganizationId { get; set; }
+        public string OrganizationName { get; set; } = string.Empty;
+        public bool IsRogue { get; set; }
+        public long Bounty { get; set; }
 
         public int Body { get; set; }
         public int Agility { get; set; }
@@ -390,6 +395,10 @@ namespace Nindoryu.Application.Queries
         public string VillageName { get; set; } = string.Empty;
         public EntityId RegionId { get; set; }
         public string RegionName { get; set; } = string.Empty;
+        public EntityId OrganizationId { get; set; }
+        public string OrganizationName { get; set; } = string.Empty;
+        public bool IsRogue { get; set; }
+        public long Bounty { get; set; }
         public EntityId LeaderCharacterId { get; set; }
         public string LeaderName { get; set; } = string.Empty;
         public long Treasury { get; set; }
@@ -589,6 +598,41 @@ namespace Nindoryu.Application.Queries
         public bool IsAtWar { get; set; }
         public IReadOnlyList<DiplomaticRelationDto> Relations { get; set; } = new DiplomaticRelationDto[0];
         public IReadOnlyList<WarSummaryDto> ActiveWars { get; set; } = new WarSummaryDto[0];
+    }
+
+    /// <summary>
+    /// 只读叛忍/流浪组织概览 DTO。
+    /// </summary>
+    public sealed class RogueOrganizationDto
+    {
+        public EntityId OrganizationId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public OrganizationKind Kind { get; set; }
+        public EntityId HideoutRegionId { get; set; }
+        public string HideoutRegionName { get; set; } = string.Empty;
+        public EntityId LeaderCharacterId { get; set; }
+        public string LeaderName { get; set; } = string.Empty;
+        public int MemberCount { get; set; }
+        public long Treasury { get; set; }
+        public int Notoriety { get; set; }
+        public long FoundedDay { get; set; }
+        public bool IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// 只读悬赏榜条目 DTO。
+    /// </summary>
+    public sealed class BountyBoardEntryDto
+    {
+        public EntityId CharacterId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public NinjaRank NinjaRank { get; set; }
+        public double PowerScore { get; set; }
+        public long Bounty { get; set; }
+        public EntityId OrganizationId { get; set; }
+        public string OrganizationName { get; set; } = string.Empty;
+        public EntityId CurrentRegionId { get; set; }
+        public string CurrentRegionName { get; set; } = string.Empty;
     }
 
     /// <summary>

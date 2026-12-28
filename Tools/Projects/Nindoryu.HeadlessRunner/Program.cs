@@ -85,7 +85,7 @@ namespace Nindoryu.HeadlessRunner
 
         private static int RunTests(string configDir)
         {
-            Console.WriteLine("=== Nindoryu Headless Automated Test Suite (M0 + M1 + M2 + M3 + M4) ===");
+            Console.WriteLine("=== Nindoryu Headless Automated Test Suite (M0 + M1 + M2 + M3 + M4 + M5) ===");
             Console.WriteLine("Config Dir: " + configDir);
 
             Stopwatch totalSw = Stopwatch.StartNew();
@@ -109,6 +109,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M4-02 Diplomacy & War", new M4DiplomacyAndWarTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M4-03 LOD & 20-Year History", new M4LodAndHistoryTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M4-04 Macro Benchmark & GZip", new M4MacroBenchmarkTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M5-01 Rogue & Secret Realm", new M5RogueAndRealmTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

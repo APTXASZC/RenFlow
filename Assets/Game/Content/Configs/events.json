@@ -129,6 +129,62 @@
           "outcomeLogText": "伤药分发全族，众人疲惫尽消、伤势好转。"
         }
       ]
+    },
+    {
+      "templateId": "evt_ancient_ruin_discovered",
+      "title": "古老秘境残碑现世",
+      "description": "边境山谷震动后露出一座铭刻古忍文字的残破石碑，似通往尘封已久的秘境遗迹。",
+      "triggerType": "AnyTime",
+      "triggerThreshold": 0,
+      "options": [
+        {
+          "optionId": "opt_enter_ruin",
+          "label": "耗资整备深入探索",
+          "description": "拨出经费备齐照明与起爆符，派遣精锐深入秘境寻找失传古卷。",
+          "clanWealthDelta": -100,
+          "characterCombatExpDelta": 30,
+          "followUpTemplateId": "evt_ruin_scroll_vault",
+          "followUpDelayDays": 4,
+          "outcomeLogText": "探索队穿过外层结界，正循着石碑指引逼近秘境深处。"
+        },
+        {
+          "optionId": "opt_seal_ruin",
+          "label": "封锁遗迹上报防务",
+          "description": "稳妥立下警戒结界防止流寇盘踞，提升当地治安与族望。",
+          "regionSecurityDelta": 5,
+          "clanReputationDelta": 4,
+          "outcomeLogText": "忍族果断封锁秘境入口，避免了不必要的伤亡与动荡。"
+        }
+      ]
+    },
+    {
+      "templateId": "evt_ruin_scroll_vault",
+      "title": "秘境深处：古卷石室",
+      "description": "探索队在秘境最深处破开封印石门，发现尘封百年的修炼手札与古老财藏。",
+      "triggerType": "FollowUpOnly",
+      "triggerThreshold": 0,
+      "options": [
+        {
+          "optionId": "opt_claim_scroll",
+          "label": "带回古卷与宝藏",
+          "description": "大幅推进主角修炼进度并充实忍族金库与声望。",
+          "characterTrainingProgressDelta": 400,
+          "clanWealthDelta": 380,
+          "clanReputationDelta": 10,
+          "characterMoraleDelta": 8,
+          "outcomeLogText": "古老忍术手札与金银重见天日，全族士气大振。"
+        },
+        {
+          "optionId": "opt_donate_village",
+          "label": "献予忍村换取嘉奖",
+          "description": "将部分古藏上交忍村充实公库，赢取更高族望与边境治安。",
+          "villageTreasuryDelta": 250,
+          "clanWealthDelta": 180,
+          "clanReputationDelta": 12,
+          "regionSecurityDelta": 6,
+          "outcomeLogText": "忍村嘉奖了家族的大局观，边境守备随之强化。"
+        }
+      ]
     }
   ]
 }

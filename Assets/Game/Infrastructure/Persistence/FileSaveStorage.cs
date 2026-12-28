@@ -15,6 +15,7 @@ using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Rogue;
 using Nindoryu.Domain.Villages;
 using Nindoryu.Domain.World;
 using Nindoryu.Infrastructure.Serialization;
@@ -495,6 +496,9 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("clanId", ch.ClanId.ToString())
                     .Set("villageId", ch.VillageId.ToString())
                     .Set("regionId", ch.RegionId.ToString())
+                    .Set("organizationId", ch.OrganizationId.ToString())
+                    .Set("isRogue", ch.IsRogue)
+                    .Set("bounty", ch.Bounty)
                     .Set("fatherId", ch.FatherId.ToString())
                     .Set("motherId", ch.MotherId.ToString())
                     .Set("deathDay", ch.DeathDay)
@@ -639,6 +643,22 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("outcomeSummary", w.OutcomeSummary ?? string.Empty)));
             }
 
+            List<JsonValue> orgArr = new List<JsonValue>();
+            foreach (EntityId id in WorldState.SortedKeys(world.Organizations))
+            {
+                RogueOrganizationRecord o = world.Organizations[id];
+                orgArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", o.Id.ToString())
+                    .Set("name", o.Name ?? string.Empty)
+                    .Set("kind", o.Kind.ToString())
+                    .Set("hideoutRegionId", o.HideoutRegionId.ToString())
+                    .Set("leaderCharacterId", o.LeaderCharacterId.ToString())
+                    .Set("treasury", o.Treasury)
+                    .Set("notoriety", o.Notoriety)
+                    .Set("foundedDay", o.FoundedDay)
+                    .Set("isActive", o.IsActive)));
+            }
+
             JsonObject entitiesObj = new JsonObject()
                 .Set("countries", countryArr)
                 .Set("regions", regionArr)
@@ -650,6 +670,7 @@ namespace Nindoryu.Infrastructure.Persistence
                 .Set("relationships", relArr)
                 .Set("diplomacy", dipArr)
                 .Set("wars", warArr)
+                .Set("organizations", orgArr)
                 .Set("activeEvents", activeEvArr)
                 .Set("scheduledEvents", schedEvArr);
 
@@ -938,6 +959,13 @@ namespace Nindoryu.Infrastructure.Persistence
                     ClanId = EntityId.Parse(chObj.GetRequiredString("clanId")),
                     VillageId = EntityId.Parse(chObj.GetRequiredString("villageId")),
                     RegionId = EntityId.Parse(chObj.GetRequiredString("regionId")),
+                    OrganizationId = chObj.TryGetValue("organizationId", out JsonValue orgVal) && !orgVal.IsNull
+                        ? EntityId.Parse(orgVal.AsString())
+                        : EntityId.None,
+                    IsRogue = chObj.TryGetValue("isRogue", out JsonValue isRogueVal) && !isRogueVal.IsNull && isRogueVal.AsBool(),
+                    Bounty = chObj.TryGetValue("bounty", out JsonValue bountyVal) && !bountyVal.IsNull
+                        ? bountyVal.AsLong()
+                        : 0L,
                     FatherId = chObj.TryGetValue("fatherId", out JsonValue fatherVal) && !fatherVal.IsNull
                         ? EntityId.Parse(fatherVal.AsString())
                         : EntityId.None,
@@ -1103,6 +1131,27 @@ namespace Nindoryu.Infrastructure.Persistence
                         OutcomeSummary = wObj.GetOptionalString("outcomeSummary", string.Empty)
                     };
                     world.Wars[w.Id] = w;
+                }
+            }
+
+            if (entitiesObj.TryGetValue("organizations", out JsonValue orgsVal) && !orgsVal.IsNull)
+            {
+                foreach (JsonValue item in orgsVal.AsArray())
+                {
+                    JsonObject oObj = item.AsObject();
+                    RogueOrganizationRecord o = new RogueOrganizationRecord
+                    {
+                        Id = EntityId.Parse(oObj.GetRequiredString("id")),
+                        Name = oObj.GetOptionalString("name", string.Empty),
+                        Kind = ParseOptionalEnum(oObj, "kind", OrganizationKind.RogueSyndicate),
+                        HideoutRegionId = EntityId.Parse(oObj.GetRequiredString("hideoutRegionId")),
+                        LeaderCharacterId = EntityId.Parse(oObj.GetRequiredString("leaderCharacterId")),
+                        Treasury = oObj.GetRequiredLong("treasury"),
+                        Notoriety = oObj.GetRequiredInt("notoriety"),
+                        FoundedDay = oObj.GetRequiredLong("foundedDay"),
+                        IsActive = !oObj.TryGetValue("isActive", out JsonValue activeVal) || activeVal.IsNull || activeVal.AsBool()
+                    };
+                    world.Organizations[o.Id] = o;
                 }
             }
 

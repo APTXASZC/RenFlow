@@ -8,6 +8,7 @@ using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Rogue;
 
 namespace Nindoryu.Domain.World
 {
@@ -34,6 +35,7 @@ namespace Nindoryu.Domain.World
         public Dictionary<string, RelationshipRecord> Relationships { get; } = new Dictionary<string, RelationshipRecord>(System.StringComparer.Ordinal);
         public Dictionary<string, DiplomaticRelationRecord> Diplomacy { get; } = new Dictionary<string, DiplomaticRelationRecord>(System.StringComparer.Ordinal);
         public Dictionary<EntityId, WarRecord> Wars { get; } = new Dictionary<EntityId, WarRecord>();
+        public Dictionary<EntityId, RogueOrganizationRecord> Organizations { get; } = new Dictionary<EntityId, RogueOrganizationRecord>();
         public Dictionary<EntityId, ActiveWorldEventRecord> ActiveEvents { get; } = new Dictionary<EntityId, ActiveWorldEventRecord>();
         public List<ScheduledWorldEvent> ScheduledEvents { get; } = new List<ScheduledWorldEvent>();
         public List<HistoryRecord> HistoryLog { get; } = new List<HistoryRecord>();
@@ -156,6 +158,11 @@ namespace Nindoryu.Domain.World
                 List<EntityId> warIds = SortedKeys(Wars);
                 hasher.Write(warIds.Count);
                 for (int i = 0; i < warIds.Count; i++) Wars[warIds[i]].WriteToHash(hasher);
+
+                // Organizations (按 EntityId 排序)
+                List<EntityId> orgIds = SortedKeys(Organizations);
+                hasher.Write(orgIds.Count);
+                for (int i = 0; i < orgIds.Count; i++) Organizations[orgIds[i]].WriteToHash(hasher);
 
                 // ActiveEvents
                 List<EntityId> eventIds = SortedKeys(ActiveEvents);

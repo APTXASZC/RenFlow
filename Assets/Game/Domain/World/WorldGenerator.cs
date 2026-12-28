@@ -10,6 +10,7 @@ using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Rogue;
 using Nindoryu.Domain.Villages;
 
 namespace Nindoryu.Domain.World
@@ -383,6 +384,9 @@ namespace Nindoryu.Domain.World
                 }
             }
 
+            // 初始化独立/流浪组织（不额外创建角色，保持世界角色计数不变）
+            SeedInitialOrganizations(world, config.CountryCount);
+
             if (config.InitialHistoryYears > 0)
             {
                 WorldHistoryGenerator.SimulatePreGameHistory(
@@ -396,6 +400,49 @@ namespace Nindoryu.Domain.World
             }
 
             return world;
+        }
+
+        private static void SeedInitialOrganizations(WorldState world, int countryCount)
+        {
+            string[] orgNames = { "幽影结社", "赤牙佣兵团", "古卷隐宗", "黑羽暗会", "孤狼商会" };
+            OrganizationKind[] orgKinds =
+            {
+                OrganizationKind.RogueSyndicate,
+                OrganizationKind.MercenaryGuild,
+                OrganizationKind.SecretSect,
+                OrganizationKind.RogueSyndicate,
+                OrganizationKind.MercenaryGuild
+            };
+
+            HashSet<EntityId> hostRegions = new HashSet<EntityId>();
+            foreach (VillageRecord v in world.Villages.Values)
+            {
+                if (v.RegionId.IsValid) hostRegions.Add(v.RegionId);
+            }
+
+            List<EntityId> allRegionIds = WorldState.SortedKeys(world.Regions);
+            List<EntityId> frontierRegions = new List<EntityId>();
+            for (int i = 0; i < allRegionIds.Count; i++)
+            {
+                if (!hostRegions.Contains(allRegionIds[i]))
+                {
+                    frontierRegions.Add(allRegionIds[i]);
+                }
+            }
+
+            List<EntityId> pool = frontierRegions.Count > 0 ? frontierRegions : allRegionIds;
+            if (pool.Count == 0) return;
+
+            int targetCount = Math.Max(1, countryCount);
+            for (int i = 0; i < targetCount; i++)
+            {
+                EntityId hideoutId = pool[(i * pool.Count) / targetCount];
+                string baseName = orgNames[i % orgNames.Length];
+                string name = i < orgNames.Length ? baseName : baseName + "-" + (i + 1);
+                OrganizationKind kind = orgKinds[i % orgKinds.Length];
+                int initialNotoriety = kind == OrganizationKind.RogueSyndicate ? 45 : (kind == OrganizationKind.MercenaryGuild ? 25 : 15);
+                RogueAndRealmSystem.CreateOrganization(world, name, kind, hideoutId, EntityId.None, 500L + i * 150L, initialNotoriety);
+            }
         }
 
         private static int ClampAttr(int value, GlobalBalanceConfig balance)

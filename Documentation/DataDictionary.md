@@ -166,6 +166,17 @@
 | `WorldLodSystem` | `RebalanceSimulationTiers`、`ProcessYearlyTier3Population`、`PromoteFromTier3Reserve` | 切换主控驻地时动态迁移 Tier1/Tier2；从预备役晋升具名忍者时严格扣减统计池保证人口守恒 |
 | `WorldHistoryGenerator` | `SimulatePreGameHistory` / `WorldHistoryReport` | 开局前按月/年真实推演经济、派系、婚育、觉醒、寿终与外交战争，确保全图 0 完整性错误 |
 
+### 2.14 叛忍、独立组织与秘境探索模型（M5-01）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `EntityKind.Organization` | 前缀 `ORG`（枚举值 `13`） | 独立/流浪组织强类型实体 ID 分桶 |
+| `OrganizationKind` | `RogueSyndicate` / `MercenaryGuild` / `SecretSect` | 叛忍结社、佣兵公会、隐世密宗三类独立组织 |
+| `RogueOrganizationRecord` | `Id`、`Name`、`Kind`、`HideoutRegionId`、`LeaderCharacterId`、`Treasury`、`Notoriety(0..100)`、`FoundedDay`、`IsActive` | **单一事实来源**：不保存成员列表，成员反向查询统一走 `WorldIndex.GetOrganizationMembers` |
+| `CharacterRecord` 叛忍扩展 | `OrganizationId`、`IsRogue`、`Bounty` | 叛逃时剥离原忍族/忍村身份并加入组织，悬赏随实力评级动态生成并在追剿失利时追加 |
+| `DefectCharacterCommand` / `HuntRogueBountyCommand` / `ExploreSecretRealmCommand` | 叛逃、悬赏追剿与秘境探索受控命令 | 支持个人直控或 `ClanManagement` 族务派遣，全程走确定性子流 RNG |
+| `events.json` 秘境事件链 | `evt_ancient_ruin_discovered` → `evt_ruin_scroll_vault` | 古老秘境残碑与古卷石室双段串联交互事件 |
+| `WorldQueryService` 扩展 | `GetOrganizations()` / `GetBountyBoard()` | 返回只读 `RogueOrganizationDto`、`BountyBoardEntryDto` 并在 `CharacterSheetDto` 中暴露叛忍与组织字段 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |

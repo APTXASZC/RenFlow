@@ -146,7 +146,16 @@ $$G = B \times I_{\text{intensity}} \times P_{\text{talent}} \times (1 + M_{\tex
 - **战分与领土易主**：忍村军力综合在世忍者战力、军事部等级/效率与战备村库；月度军费 `warMonthlyTreasuryCost = 250`（不足时厌战度由 `+6` 翻倍为 `+12`）；战分达到 `±warScoreAnnexThreshold (35)` 夺取对方相邻非驻地边境区域并消耗 `25` 战分（保护驻地主城不被吞并）。
 - **媾和与停战**：`|WarScore| >= 85` 或双方厌战度均 `>= warExhaustionAutoPeaceThreshold (80)` 时自动停战；`|WarScore| >= 20` 时战败方赔款 `min(loser.Treasury / 4, 1000)`（严格守恒）；停战持续 `truceDurationDays = 360` 日后自动解除。
 
-## 10. 经济与实力评价约束
+## 10. 叛忍、悬赏追剿与秘境探索规则（M5-01）
+
+所有参数集中在 `balance_global.json`：
+
+- **叛逃与悬赏**：非族长/村长成年 NPC 当 `ClanLoyalty <= defectionLoyaltyThreshold (20)` 且具 `Ambitious`/`Vengeful` 特质时，每月以确定性子流 `12%` 概率叛逃；叛逃者悬赏 `max(baseRogueBounty, baseRogueBounty * (rankIndex + 1))`（`baseRogueBounty = 400`）。
+- **悬赏追剿**：双方战力差达 `1.45×` 时直接定胜负，其余区间胜率 `clamp(hunterPower / (hunterPower + targetPower), 0.15, 0.90)`；胜利后赏金按 `clanMissionRewardShare` 在忍族与个人间**严格守恒**分配（声望 `+8`、实战经验 `+45`）；失利时追剿者负伤 `+25`，叛忍赏金 `+150` 且组织恶名 `+5`。
+- **组织袭扰**：仅当活跃组织存在在世成员且 `Notoriety >= rogueRaidNotorietyThreshold (40)` 时，每月降低据点治安 `-2`、组织金库 `+120`、恶名 `+2`。
+- **秘境探索**：消耗疲劳 `secretRealmExploreFatigueCost (22)`，结合确定性子流随机与 `min(20, (Perception + ResourceRichness) / 8)` 修正判定三类遭遇：`>= 65` 古卷奇遇（修炼进度 `+350`、财富 `+120`、经验 `+25`），`>= 30` 秘境宝藏（财富 `200 + ResourceRichness * 3`、经验 `+15`），其余机关陷阱（伤势 `+18`、经验 `+20`）。
+
+## 11. 经济与实力评价约束
 
 - **所有金钱/资产严格采用 `long` 整数**，防止浮点舍入误差破坏财务平衡。
 - **综合实力评级（F ~ SSS，`PowerRatingCalculator`）**：仅作为 UI 展示与 AI 威胁初筛的综合评分，战斗结算一律使用实时派生数值：

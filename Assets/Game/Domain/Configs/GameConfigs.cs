@@ -197,6 +197,12 @@ namespace Nindoryu.Domain.Configs
         public int WarScoreAnnexThreshold { get; set; } = 35;
         public long WarMonthlyTreasuryCost { get; set; } = 250;
 
+        // 叛忍、流浪组织与秘境探索参数（M5-01）
+        public int DefectionLoyaltyThreshold { get; set; } = 20;
+        public long BaseRogueBounty { get; set; } = 400;
+        public int SecretRealmExploreFatigueCost { get; set; } = 22;
+        public int RogueRaidNotorietyThreshold { get; set; } = 40;
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -339,6 +345,14 @@ namespace Nindoryu.Domain.Configs
                 throw new InvalidOperationException("WarScoreAnnexThreshold must be in [10, 100].");
             if (WarMonthlyTreasuryCost < 0)
                 throw new InvalidOperationException("WarMonthlyTreasuryCost cannot be negative.");
+            if (DefectionLoyaltyThreshold < 0 || DefectionLoyaltyThreshold > 100)
+                throw new InvalidOperationException("DefectionLoyaltyThreshold must be in [0, 100].");
+            if (BaseRogueBounty < 0)
+                throw new InvalidOperationException("BaseRogueBounty cannot be negative.");
+            if (SecretRealmExploreFatigueCost < 0 || SecretRealmExploreFatigueCost > FatigueMax)
+                throw new InvalidOperationException("SecretRealmExploreFatigueCost must be in [0, FatigueMax].");
+            if (RogueRaidNotorietyThreshold < 0 || RogueRaidNotorietyThreshold > 100)
+                throw new InvalidOperationException("RogueRaidNotorietyThreshold must be in [0, 100].");
         }
     }
 }

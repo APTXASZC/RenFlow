@@ -212,7 +212,11 @@ namespace Nindoryu.Infrastructure.Config
                 TruceDurationDays = root.GetRequiredInt("truceDurationDays"),
                 WarExhaustionAutoPeaceThreshold = root.GetRequiredInt("warExhaustionAutoPeaceThreshold"),
                 WarScoreAnnexThreshold = root.GetRequiredInt("warScoreAnnexThreshold"),
-                WarMonthlyTreasuryCost = root.GetRequiredLong("warMonthlyTreasuryCost")
+                WarMonthlyTreasuryCost = root.GetRequiredLong("warMonthlyTreasuryCost"),
+                DefectionLoyaltyThreshold = ReadOptionalInt(root, "defectionLoyaltyThreshold", 20),
+                BaseRogueBounty = root.TryGetValue("baseRogueBounty", out JsonValue baseBountyVal) && !baseBountyVal.IsNull ? baseBountyVal.AsLong() : 400L,
+                SecretRealmExploreFatigueCost = ReadOptionalInt(root, "secretRealmExploreFatigueCost", 22),
+                RogueRaidNotorietyThreshold = ReadOptionalInt(root, "rogueRaidNotorietyThreshold", 40)
             };
 
             config.Validate();

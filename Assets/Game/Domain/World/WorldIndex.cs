@@ -6,6 +6,7 @@ using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.Rogue;
 
 namespace Nindoryu.Domain.World
 {
@@ -28,7 +29,9 @@ namespace Nindoryu.Domain.World
         private readonly Dictionary<EntityId, SortedSet<string>> _characterRelationships = new Dictionary<EntityId, SortedSet<string>>();
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _characterChildren = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _characterSpouses = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _organizationMembers = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly SortedSet<EntityId> _tier1Characters = new SortedSet<EntityId>();
+        private readonly SortedSet<EntityId> _aliveRogues = new SortedSet<EntityId>();
 
         private static readonly EntityId[] EmptyIds = new EntityId[0];
         private static readonly string[] EmptyKeys = new string[0];
@@ -49,7 +52,9 @@ namespace Nindoryu.Domain.World
             _characterRelationships.Clear();
             _characterChildren.Clear();
             _characterSpouses.Clear();
+            _organizationMembers.Clear();
             _tier1Characters.Clear();
+            _aliveRogues.Clear();
 
             foreach (RegionRecord region in world.Regions.Values)
             {
@@ -198,11 +203,41 @@ namespace Nindoryu.Domain.World
             {
                 _tier1Characters.Add(character.Id);
             }
+
+            if (character.OrganizationId.IsValid)
+            {
+                AddToBucket(_organizationMembers, character.OrganizationId, character.Id);
+            }
+
+            if (character.IsAlive && character.IsRogue)
+            {
+                _aliveRogues.Add(character.Id);
+            }
         }
 
         public void OnCharacterDied(EntityId characterId)
         {
             _tier1Characters.Remove(characterId);
+            _aliveRogues.Remove(characterId);
+        }
+
+        public void OnCharacterOrganizationChanged(EntityId characterId, EntityId oldOrgId, EntityId newOrgId)
+        {
+            if (oldOrgId.IsValid) RemoveFromBucket(_organizationMembers, oldOrgId, characterId);
+            if (newOrgId.IsValid) AddToBucket(_organizationMembers, newOrgId, characterId);
+        }
+
+        public void OnCharacterRogueStatusChanged(CharacterRecord character)
+        {
+            if (character == null) return;
+            if (character.IsAlive && character.IsRogue)
+            {
+                _aliveRogues.Add(character.Id);
+            }
+            else
+            {
+                _aliveRogues.Remove(character.Id);
+            }
         }
 
         public void SyncCharacterTier(CharacterRecord character)
@@ -280,6 +315,7 @@ namespace Nindoryu.Domain.World
         }
         public IReadOnlyList<EntityId> GetVillageResidents(EntityId villageId) => SnapshotBucket(_villageResidents, villageId);
         public IReadOnlyList<EntityId> GetVillageClans(EntityId villageId) => SnapshotBucket(_villageClans, villageId);
+        public IReadOnlyList<EntityId> GetOrganizationMembers(EntityId orgId) => SnapshotBucket(_organizationMembers, orgId);
         public IReadOnlyList<EntityId> GetRegionCharacters(EntityId regionId) => SnapshotBucket(_regionCharacters, regionId);
         public IReadOnlyList<EntityId> GetVillageMissions(EntityId villageId) => SnapshotBucket(_villageMissions, villageId);
         public IReadOnlyList<EntityId> GetChildren(EntityId parentId) => SnapshotBucket(_characterChildren, parentId);
@@ -343,6 +379,14 @@ namespace Nindoryu.Domain.World
             if (_tier1Characters.Count == 0) return EmptyIds;
             EntityId[] result = new EntityId[_tier1Characters.Count];
             _tier1Characters.CopyTo(result);
+            return result;
+        }
+
+        public IReadOnlyList<EntityId> GetAliveRogueCharacters()
+        {
+            if (_aliveRogues.Count == 0) return EmptyIds;
+            EntityId[] result = new EntityId[_aliveRogues.Count];
+            _aliveRogues.CopyTo(result);
             return result;
         }
 
@@ -472,6 +516,10 @@ namespace Nindoryu.Domain.World
                 {
                     errors.Add("Character " + character.Id + " references missing RegionId " + character.RegionId);
                 }
+                if (character.OrganizationId.IsValid && !world.Organizations.ContainsKey(character.OrganizationId))
+                {
+                    errors.Add("Character " + character.Id + " references missing OrganizationId " + character.OrganizationId);
+                }
                 if (character.FatherId.IsValid)
                 {
                     if (character.FatherId == character.Id)
@@ -568,6 +616,14 @@ namespace Nindoryu.Domain.World
                     errors.Add("War " + war.Id + " references missing DefenderVillageId " + war.DefenderVillageId);
                 if (war.AttackerVillageId == war.DefenderVillageId)
                     errors.Add("War " + war.Id + " cannot target same village.");
+            }
+
+            foreach (RogueOrganizationRecord org in world.Organizations.Values)
+            {
+                if (org.HideoutRegionId.IsValid && !world.Regions.ContainsKey(org.HideoutRegionId))
+                    errors.Add("Organization " + org.Id + " references missing HideoutRegionId " + org.HideoutRegionId);
+                if (org.LeaderCharacterId.IsValid && !world.Characters.ContainsKey(org.LeaderCharacterId))
+                    errors.Add("Organization " + org.Id + " references missing LeaderCharacterId " + org.LeaderCharacterId);
             }
 
             return errors;

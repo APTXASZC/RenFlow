@@ -19,7 +19,8 @@ namespace Nindoryu.Core.Common
         Battle = 9,
         HistoryEvent = 10,
         WorldEvent = 11,
-        War = 12
+        War = 12,
+        Organization = 13
     }
 
     /// <summary>
@@ -43,6 +44,7 @@ namespace Nindoryu.Core.Common
                 case EntityKind.HistoryEvent: return "HST";
                 case EntityKind.WorldEvent: return "WEV";
                 case EntityKind.War: return "WAR";
+                case EntityKind.Organization: return "ORG";
                 default: return "NON";
             }
         }
@@ -63,6 +65,7 @@ namespace Nindoryu.Core.Common
                 case "HST": kind = EntityKind.HistoryEvent; return true;
                 case "WEV": kind = EntityKind.WorldEvent; return true;
                 case "WAR": kind = EntityKind.War; return true;
+                case "ORG": kind = EntityKind.Organization; return true;
                 case "NON": kind = EntityKind.None; return true;
                 default:
                     kind = EntityKind.None;

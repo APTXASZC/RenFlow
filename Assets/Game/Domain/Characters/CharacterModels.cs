@@ -94,6 +94,9 @@ namespace Nindoryu.Domain.Characters
         public EntityId ClanId { get; set; } = EntityId.None;
         public EntityId VillageId { get; set; } = EntityId.None;
         public EntityId RegionId { get; set; } = EntityId.None;
+        public EntityId OrganizationId { get; set; } = EntityId.None;
+        public bool IsRogue { get; set; }
+        public long Bounty { get; set; }
 
         public EntityId FatherId { get; set; } = EntityId.None;
         public EntityId MotherId { get; set; } = EntityId.None;
@@ -141,6 +144,9 @@ namespace Nindoryu.Domain.Characters
             hasher.Write(ClanId);
             hasher.Write(VillageId);
             hasher.Write(RegionId);
+            hasher.Write(OrganizationId);
+            hasher.Write(IsRogue);
+            hasher.Write(Bounty);
             hasher.Write(FatherId);
             hasher.Write(MotherId);
             hasher.Write(DeathDay);

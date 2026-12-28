@@ -32,6 +32,7 @@ namespace Nindoryu.Application.Coordinators
         public int RegionLinkCount { get; set; }
         public int VillageCount { get; set; }
         public int ClanCount { get; set; }
+        public int OrganizationCount { get; set; }
         public int CharacterCount { get; set; }
         public int HistoryCount { get; set; }
         public PlayerViewMode CurrentViewMode { get; set; }
@@ -192,6 +193,7 @@ namespace Nindoryu.Application.Coordinators
                 RegionLinkCount = ActiveWorld.RegionLinks.Count,
                 VillageCount = ActiveWorld.Villages.Count,
                 ClanCount = ActiveWorld.Clans.Count,
+                OrganizationCount = ActiveWorld.Organizations.Count,
                 CharacterCount = ActiveWorld.Characters.Count,
                 HistoryCount = ActiveWorld.HistoryLog.Count,
                 CurrentViewMode = ActiveWorld.PlayerProfile.CurrentViewMode,
@@ -231,6 +233,9 @@ namespace Nindoryu.Application.Coordinators
             Commands.RegisterHandler(new FormVillageAllianceHandler(() => BalanceConfig, EventBus));
             Commands.RegisterHandler(new DeclareVillageWarHandler(() => BalanceConfig, EventBus));
             Commands.RegisterHandler(new MakeVillagePeaceHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new DefectCharacterHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new HuntRogueBountyHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new ExploreSecretRealmHandler(() => BalanceConfig, EventBus));
         }
 
         private void BindWorld(WorldState world)
