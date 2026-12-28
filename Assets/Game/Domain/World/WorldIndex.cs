@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Nindoryu.Core.Common;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Diplomacy;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
@@ -220,6 +221,20 @@ namespace Nindoryu.Domain.World
         {
             if (oldRegionId.IsValid) RemoveFromBucket(_regionCharacters, oldRegionId, characterId);
             if (newRegionId.IsValid) AddToBucket(_regionCharacters, newRegionId, characterId);
+        }
+
+        public void OnRegionOwnershipChanged(
+            EntityId regionId,
+            EntityId oldVillageId,
+            EntityId newVillageId,
+            EntityId oldCountryId,
+            EntityId newCountryId)
+        {
+            if (oldVillageId.IsValid) RemoveFromBucket(_villageOwnedRegions, oldVillageId, regionId);
+            if (newVillageId.IsValid) AddToBucket(_villageOwnedRegions, newVillageId, regionId);
+
+            if (oldCountryId.IsValid) RemoveFromBucket(_countryRegions, oldCountryId, regionId);
+            if (newCountryId.IsValid) AddToBucket(_countryRegions, newCountryId, regionId);
         }
 
         public IReadOnlyList<EntityId> GetClanMembers(EntityId clanId) => SnapshotBucket(_clanMembers, clanId);
@@ -520,6 +535,26 @@ namespace Nindoryu.Domain.World
                     errors.Add("WorldEvent " + ev.Id + " references missing ClanId " + ev.ClanId);
                 if (ev.CharacterId.IsValid && !world.Characters.ContainsKey(ev.CharacterId))
                     errors.Add("WorldEvent " + ev.Id + " references missing CharacterId " + ev.CharacterId);
+            }
+
+            foreach (DiplomaticRelationRecord dip in world.Diplomacy.Values)
+            {
+                if (!world.Villages.ContainsKey(dip.VillageAId))
+                    errors.Add("Diplomacy " + dip.PairKey + " references missing VillageAId " + dip.VillageAId);
+                if (!world.Villages.ContainsKey(dip.VillageBId))
+                    errors.Add("Diplomacy " + dip.PairKey + " references missing VillageBId " + dip.VillageBId);
+                if (dip.VillageAId == dip.VillageBId)
+                    errors.Add("Diplomacy " + dip.PairKey + " cannot link village to itself.");
+            }
+
+            foreach (WarRecord war in world.Wars.Values)
+            {
+                if (!world.Villages.ContainsKey(war.AttackerVillageId))
+                    errors.Add("War " + war.Id + " references missing AttackerVillageId " + war.AttackerVillageId);
+                if (!world.Villages.ContainsKey(war.DefenderVillageId))
+                    errors.Add("War " + war.Id + " references missing DefenderVillageId " + war.DefenderVillageId);
+                if (war.AttackerVillageId == war.DefenderVillageId)
+                    errors.Add("War " + war.Id + " cannot target same village.");
             }
 
             return errors;

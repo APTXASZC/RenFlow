@@ -189,6 +189,14 @@ namespace Nindoryu.Domain.Configs
         public int MaxDepartmentLevel { get; set; } = 5;
         public long BaseTradeIncomePerLevel { get; set; } = 300;
 
+        // 外交关系与战争参数（M4-02）
+        public int AllianceRelationThreshold { get; set; } = 50;
+        public int WarDeclareRelationCap { get; set; } = 20;
+        public int TruceDurationDays { get; set; } = 360;
+        public int WarExhaustionAutoPeaceThreshold { get; set; } = 80;
+        public int WarScoreAnnexThreshold { get; set; } = 35;
+        public long WarMonthlyTreasuryCost { get; set; } = 250;
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -319,6 +327,18 @@ namespace Nindoryu.Domain.Configs
                 throw new InvalidOperationException("Village economy amounts cannot be negative.");
             if (MaxDepartmentLevel < 1)
                 throw new InvalidOperationException("MaxDepartmentLevel must be >= 1.");
+            if (AllianceRelationThreshold < -100 || AllianceRelationThreshold > 100)
+                throw new InvalidOperationException("AllianceRelationThreshold must be in [-100, 100].");
+            if (WarDeclareRelationCap < -100 || WarDeclareRelationCap > 100)
+                throw new InvalidOperationException("WarDeclareRelationCap must be in [-100, 100].");
+            if (TruceDurationDays < 30)
+                throw new InvalidOperationException("TruceDurationDays must be >= 30.");
+            if (WarExhaustionAutoPeaceThreshold < 10 || WarExhaustionAutoPeaceThreshold > 100)
+                throw new InvalidOperationException("WarExhaustionAutoPeaceThreshold must be in [10, 100].");
+            if (WarScoreAnnexThreshold < 10 || WarScoreAnnexThreshold > 100)
+                throw new InvalidOperationException("WarScoreAnnexThreshold must be in [10, 100].");
+            if (WarMonthlyTreasuryCost < 0)
+                throw new InvalidOperationException("WarMonthlyTreasuryCost cannot be negative.");
         }
     }
 }

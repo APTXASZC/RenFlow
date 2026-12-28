@@ -3,6 +3,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Clans;
+using Nindoryu.Domain.Diplomacy;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
@@ -512,6 +513,55 @@ namespace Nindoryu.Application.Queries
         public int TotalTravelCost { get; set; }
         public int EstimatedTravelDays { get; set; }
         public bool CrossesNationalBorder { get; set; }
+    }
+
+    /// <summary>
+    /// 只读外交关系条目 DTO。
+    /// </summary>
+    public sealed class DiplomaticRelationDto
+    {
+        public string PairKey { get; set; } = string.Empty;
+        public EntityId OtherVillageId { get; set; }
+        public string OtherVillageName { get; set; } = string.Empty;
+        public DiplomaticStance Stance { get; set; }
+        public string StanceName { get; set; } = string.Empty;
+        public int RelationScore { get; set; }
+        public long TruceUntilDay { get; set; } = -1;
+        public long LastChangedDay { get; set; }
+    }
+
+    /// <summary>
+    /// 只读战争摘要 DTO。
+    /// </summary>
+    public sealed class WarSummaryDto
+    {
+        public EntityId WarId { get; set; }
+        public EntityId AttackerVillageId { get; set; }
+        public string AttackerVillageName { get; set; } = string.Empty;
+        public EntityId DefenderVillageId { get; set; }
+        public string DefenderVillageName { get; set; } = string.Empty;
+        public long StartedDay { get; set; }
+        public long EndedDay { get; set; } = -1;
+        public bool IsActive { get; set; }
+        public int WarScore { get; set; }
+        public int AttackerExhaustion { get; set; }
+        public int DefenderExhaustion { get; set; }
+        public int RegionsCapturedByAttacker { get; set; }
+        public int RegionsCapturedByDefender { get; set; }
+        public string OutcomeSummary { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 只读忍村外交态势 DTO。
+    /// </summary>
+    public sealed class VillageDiplomacyDto
+    {
+        public EntityId VillageId { get; set; }
+        public string VillageName { get; set; } = string.Empty;
+        public int MilitaryStrength { get; set; }
+        public bool IsAtWar { get; set; }
+        public IReadOnlyList<DiplomaticRelationDto> Relations { get; set; } = new DiplomaticRelationDto[0];
+        public IReadOnlyList<WarSummaryDto> ActiveWars { get; set; } = new WarSummaryDto[0];
     }
 
     /// <summary>

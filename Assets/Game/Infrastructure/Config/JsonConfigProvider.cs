@@ -206,7 +206,13 @@ namespace Nindoryu.Infrastructure.Config
                 BaseDepartmentUpkeepPerLevel = root.GetRequiredLong("baseDepartmentUpkeepPerLevel"),
                 DepartmentUpgradeBaseCost = root.GetRequiredLong("departmentUpgradeBaseCost"),
                 MaxDepartmentLevel = root.GetRequiredInt("maxDepartmentLevel"),
-                BaseTradeIncomePerLevel = root.GetRequiredLong("baseTradeIncomePerLevel")
+                BaseTradeIncomePerLevel = root.GetRequiredLong("baseTradeIncomePerLevel"),
+                AllianceRelationThreshold = root.GetRequiredInt("allianceRelationThreshold"),
+                WarDeclareRelationCap = root.GetRequiredInt("warDeclareRelationCap"),
+                TruceDurationDays = root.GetRequiredInt("truceDurationDays"),
+                WarExhaustionAutoPeaceThreshold = root.GetRequiredInt("warExhaustionAutoPeaceThreshold"),
+                WarScoreAnnexThreshold = root.GetRequiredInt("warScoreAnnexThreshold"),
+                WarMonthlyTreasuryCost = root.GetRequiredLong("warMonthlyTreasuryCost")
             };
 
             config.Validate();

@@ -97,6 +97,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M3-03 Village Depts & Economy", new M3VillageEconomyTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M3-04 Multi-View & Delegation", new M3MultiViewDelegationTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M4-01 World Map & Topology", new M4WorldMapTopologyTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M4-02 Diplomacy & War", new M4DiplomacyAndWarTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

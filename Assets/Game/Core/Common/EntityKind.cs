@@ -18,7 +18,8 @@ namespace Nindoryu.Core.Common
         Mission = 8,
         Battle = 9,
         HistoryEvent = 10,
-        WorldEvent = 11
+        WorldEvent = 11,
+        War = 12
     }
 
     /// <summary>
@@ -41,6 +42,7 @@ namespace Nindoryu.Core.Common
                 case EntityKind.Battle: return "BTL";
                 case EntityKind.HistoryEvent: return "HST";
                 case EntityKind.WorldEvent: return "WEV";
+                case EntityKind.War: return "WAR";
                 default: return "NON";
             }
         }
@@ -60,6 +62,7 @@ namespace Nindoryu.Core.Common
                 case "BTL": kind = EntityKind.Battle; return true;
                 case "HST": kind = EntityKind.HistoryEvent; return true;
                 case "WEV": kind = EntityKind.WorldEvent; return true;
+                case "WAR": kind = EntityKind.War; return true;
                 case "NON": kind = EntityKind.None; return true;
                 default:
                     kind = EntityKind.None;

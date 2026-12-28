@@ -138,7 +138,15 @@ $$G = B \times I_{\text{intensity}} \times P_{\text{talent}} \times (1 + M_{\tex
 - **科研设施修炼加成**：`(ResearchDept.Level - 1) × facilityBonusPerLevel(0.10)`，自动接入 `TrainingSystem.ProcessDailyTraining`。
 - **月度守恒与欠薪**：`NetBalance = (TaxIncome + TradeIncome) - (SalaryExpense + PaidUpkeep)`，村库不足以支付薪资时计入 `UnpaidSalariesCount` 并令对应忍者士气 `-5`。
 
-## 9. 经济与实力评价约束
+## 9. 外交关系与战争平衡规则（M4-02）
+
+所有参数集中在 `balance_global.json`：
+
+- **遣使与结盟**：遣使耗资 `200` 村库、提升关系 `+15`；关系 `>= allianceRelationThreshold (50)` 方可缔结同盟；关系 `<= warDeclareRelationCap (20)` 且非同盟/非停战期内方可宣战。
+- **战分与领土易主**：忍村军力综合在世忍者战力、军事部等级/效率与战备村库；月度军费 `warMonthlyTreasuryCost = 250`（不足时厌战度由 `+6` 翻倍为 `+12`）；战分达到 `±warScoreAnnexThreshold (35)` 夺取对方相邻非驻地边境区域并消耗 `25` 战分（保护驻地主城不被吞并）。
+- **媾和与停战**：`|WarScore| >= 85` 或双方厌战度均 `>= warExhaustionAutoPeaceThreshold (80)` 时自动停战；`|WarScore| >= 20` 时战败方赔款 `min(loser.Treasury / 4, 1000)`（严格守恒）；停战持续 `truceDurationDays = 360` 日后自动解除。
+
+## 10. 经济与实力评价约束
 
 - **所有金钱/资产严格采用 `long` 整数**，防止浮点舍入误差破坏财务平衡。
 - **综合实力评级（F ~ SSS，`PowerRatingCalculator`）**：仅作为 UI 展示与 AI 威胁初筛的综合评分，战斗结算一律使用实时派生数值：

@@ -151,6 +151,13 @@
 | `RegionLinkRecord` | `PairKey(SmallId\|LargeId)`、`RegionAId`、`RegionBId`、`Distance`、`RoadTier`、`IsSeaRoute` | **单一事实来源**：仅于 `WorldState.RegionLinks` 存储一份无向邻接边 |
 | `WorldMapTopology` | `BuildConnectedTopology`、`ComputeEdgeTravelCost`、`FindShortestRoute`、`IsGraphConnected`、`GetBorderRegions`、`GetNeighborCountryIds` | Voronoi 疆域划分、BFS 单连通桥接、官道/驿道升级与确定性整数 Dijkstra 寻路 |
 
+### 2.12 外交关系矩阵与战争系统模型（M4-02）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `DiplomaticStance` / `DiplomaticRelationRecord` | `PairKey(SmallVillageId\|LargeVillageId)`、`Neutral`/`Friendly`/`Allied`/`Rival`/`AtWar`/`Truce`、`RelationScore(-100..+100)`、`TruceUntilDay` | **单一事实来源**：仅于 `WorldState.Diplomacy` 存储一份 |
+| `WarRecord` | `Id(WAR_xxxxxx)`、`AttackerVillageId`/`DefenderVillageId`、`WarScore(-100..+100)`、`AttackerExhaustion`/`DefenderExhaustion`、占领计数 | 全整数战分与厌战度，支持决定性胜利/厌战自动媾和与守恒赔款 |
+| `ImproveVillageRelationCommand` / `FormVillageAllianceCommand` / `DeclareVillageWarCommand` / `MakeVillagePeaceCommand` | 外交与战争受控命令 | 细分校验 `VillageAdministration` 与 `VillageMilitary`（或 `VillageFull`）权限 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |
@@ -196,6 +203,7 @@
 | `WorldQueryService.GetVillageDashboard(EntityId, maxLedgerMonths)` | 返回 `VillageDashboardDto`（五部门状态、科研训练加成、在世居民数及倒序近期收支账本） |
 | `WorldQueryService.GetPlayerDashboard()` | 返回 `PlayerDashboardDto`（当前视角、主控角色、各视角权限可达性、托管计数与 `PermissionEntryDto` 列表） |
 | `WorldQueryService.GetWorldMap()` / `GetCountrySummary` / `FindRegionRoute` | 返回 `WorldMapDto`、`CountrySummaryDto` 与 `WorldRouteDto`（大地图节点、邻接边、边境/邻国与最短路线） |
+| `WorldQueryService.GetVillageDiplomacy(EntityId)` / `GetActiveWars()` | 返回 `VillageDiplomacyDto` 与 `WarSummaryDto`（双边立场、军力估值、战分与厌战度） |
 
 ## 5. 存档信封协议（`SaveManifest`）
 

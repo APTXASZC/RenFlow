@@ -8,6 +8,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Clans;
+using Nindoryu.Domain.Diplomacy;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
@@ -570,6 +571,41 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("characterId", sv.CharacterId.ToString())));
             }
 
+            List<string> dipKeys = new List<string>(world.Diplomacy.Keys);
+            dipKeys.Sort(StringComparer.Ordinal);
+            List<JsonValue> dipArr = new List<JsonValue>(dipKeys.Count);
+            for (int i = 0; i < dipKeys.Count; i++)
+            {
+                DiplomaticRelationRecord d = world.Diplomacy[dipKeys[i]];
+                dipArr.Add(new JsonValue(new JsonObject()
+                    .Set("pairKey", d.PairKey)
+                    .Set("villageAId", d.VillageAId.ToString())
+                    .Set("villageBId", d.VillageBId.ToString())
+                    .Set("stance", d.Stance.ToString())
+                    .Set("relationScore", d.RelationScore)
+                    .Set("truceUntilDay", d.TruceUntilDay)
+                    .Set("lastChangedDay", d.LastChangedDay)));
+            }
+
+            List<JsonValue> warArr = new List<JsonValue>();
+            foreach (EntityId id in WorldState.SortedKeys(world.Wars))
+            {
+                WarRecord w = world.Wars[id];
+                warArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", w.Id.ToString())
+                    .Set("attackerVillageId", w.AttackerVillageId.ToString())
+                    .Set("defenderVillageId", w.DefenderVillageId.ToString())
+                    .Set("startedDay", w.StartedDay)
+                    .Set("endedDay", w.EndedDay)
+                    .Set("isActive", w.IsActive)
+                    .Set("warScore", w.WarScore)
+                    .Set("attackerExhaustion", w.AttackerExhaustion)
+                    .Set("defenderExhaustion", w.DefenderExhaustion)
+                    .Set("regionsCapturedByAttacker", w.RegionsCapturedByAttacker)
+                    .Set("regionsCapturedByDefender", w.RegionsCapturedByDefender)
+                    .Set("outcomeSummary", w.OutcomeSummary ?? string.Empty)));
+            }
+
             JsonObject entitiesObj = new JsonObject()
                 .Set("countries", countryArr)
                 .Set("regions", regionArr)
@@ -579,6 +615,8 @@ namespace Nindoryu.Infrastructure.Persistence
                 .Set("characters", charArr)
                 .Set("missions", missionArr)
                 .Set("relationships", relArr)
+                .Set("diplomacy", dipArr)
+                .Set("wars", warArr)
                 .Set("activeEvents", activeEvArr)
                 .Set("scheduledEvents", schedEvArr);
 
@@ -976,6 +1014,49 @@ namespace Nindoryu.Infrastructure.Persistence
                         LastInteractionDay = rObj.GetRequiredLong("lastInteractionDay")
                     };
                     world.Relationships[rel.PairKey] = rel;
+                }
+            }
+
+            if (entitiesObj.TryGetValue("diplomacy", out JsonValue dipVal) && !dipVal.IsNull)
+            {
+                foreach (JsonValue item in dipVal.AsArray())
+                {
+                    JsonObject dObj = item.AsObject();
+                    DiplomaticRelationRecord d = new DiplomaticRelationRecord
+                    {
+                        PairKey = dObj.GetRequiredString("pairKey"),
+                        VillageAId = EntityId.Parse(dObj.GetRequiredString("villageAId")),
+                        VillageBId = EntityId.Parse(dObj.GetRequiredString("villageBId")),
+                        Stance = ParseOptionalEnum(dObj, "stance", DiplomaticStance.Neutral),
+                        RelationScore = dObj.GetRequiredInt("relationScore"),
+                        TruceUntilDay = dObj.GetRequiredLong("truceUntilDay"),
+                        LastChangedDay = dObj.GetRequiredLong("lastChangedDay")
+                    };
+                    world.Diplomacy[d.PairKey] = d;
+                }
+            }
+
+            if (entitiesObj.TryGetValue("wars", out JsonValue warsVal) && !warsVal.IsNull)
+            {
+                foreach (JsonValue item in warsVal.AsArray())
+                {
+                    JsonObject wObj = item.AsObject();
+                    WarRecord w = new WarRecord
+                    {
+                        Id = EntityId.Parse(wObj.GetRequiredString("id")),
+                        AttackerVillageId = EntityId.Parse(wObj.GetRequiredString("attackerVillageId")),
+                        DefenderVillageId = EntityId.Parse(wObj.GetRequiredString("defenderVillageId")),
+                        StartedDay = wObj.GetRequiredLong("startedDay"),
+                        EndedDay = wObj.GetRequiredLong("endedDay"),
+                        IsActive = wObj.GetRequiredBool("isActive"),
+                        WarScore = wObj.GetRequiredInt("warScore"),
+                        AttackerExhaustion = wObj.GetRequiredInt("attackerExhaustion"),
+                        DefenderExhaustion = wObj.GetRequiredInt("defenderExhaustion"),
+                        RegionsCapturedByAttacker = wObj.GetRequiredInt("regionsCapturedByAttacker"),
+                        RegionsCapturedByDefender = wObj.GetRequiredInt("regionsCapturedByDefender"),
+                        OutcomeSummary = wObj.GetOptionalString("outcomeSummary", string.Empty)
+                    };
+                    world.Wars[w.Id] = w;
                 }
             }
 

@@ -5,6 +5,7 @@ using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Diplomacy;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
@@ -864,6 +865,89 @@ namespace Nindoryu.Application.Queries
                 VillageCount = _world.Index.GetCountryVillages(c.Id).Count,
                 BorderRegionIds = borders.AsReadOnly(),
                 NeighborCountryIds = neighborCountries.AsReadOnly()
+            };
+        }
+
+        public VillageDiplomacyDto GetVillageDiplomacy(EntityId villageId)
+        {
+            if (!_world.Villages.TryGetValue(villageId, out VillageRecord village))
+            {
+                return null;
+            }
+
+            List<string> keys = new List<string>(_world.Diplomacy.Keys);
+            keys.Sort(StringComparer.Ordinal);
+            List<DiplomaticRelationDto> rels = new List<DiplomaticRelationDto>();
+            for (int i = 0; i < keys.Count; i++)
+            {
+                DiplomaticRelationRecord rec = _world.Diplomacy[keys[i]];
+                EntityId otherId = rec.GetOther(villageId);
+                if (!otherId.IsValid) continue;
+
+                rels.Add(new DiplomaticRelationDto
+                {
+                    PairKey = rec.PairKey,
+                    OtherVillageId = otherId,
+                    OtherVillageName = ResolveVillageName(otherId),
+                    Stance = rec.Stance,
+                    StanceName = rec.Stance.ToDisplayName(),
+                    RelationScore = rec.RelationScore,
+                    TruceUntilDay = rec.TruceUntilDay,
+                    LastChangedDay = rec.LastChangedDay
+                });
+            }
+
+            List<WarSummaryDto> activeWars = new List<WarSummaryDto>();
+            List<EntityId> warIds = WorldState.SortedKeys(_world.Wars);
+            for (int i = 0; i < warIds.Count; i++)
+            {
+                WarRecord war = _world.Wars[warIds[i]];
+                if (!war.IsActive) continue;
+                if (war.AttackerVillageId != villageId && war.DefenderVillageId != villageId) continue;
+                activeWars.Add(MapWarSummary(war));
+            }
+
+            return new VillageDiplomacyDto
+            {
+                VillageId = village.Id,
+                VillageName = village.Name,
+                MilitaryStrength = DiplomacySystem.ComputeVillageMilitaryStrength(_world, villageId, _balance),
+                IsAtWar = activeWars.Count > 0,
+                Relations = rels.AsReadOnly(),
+                ActiveWars = activeWars.AsReadOnly()
+            };
+        }
+
+        public IReadOnlyList<WarSummaryDto> GetActiveWars()
+        {
+            List<EntityId> warIds = WorldState.SortedKeys(_world.Wars);
+            List<WarSummaryDto> list = new List<WarSummaryDto>();
+            for (int i = 0; i < warIds.Count; i++)
+            {
+                WarRecord war = _world.Wars[warIds[i]];
+                if (war.IsActive) list.Add(MapWarSummary(war));
+            }
+            return list.AsReadOnly();
+        }
+
+        private WarSummaryDto MapWarSummary(WarRecord war)
+        {
+            return new WarSummaryDto
+            {
+                WarId = war.Id,
+                AttackerVillageId = war.AttackerVillageId,
+                AttackerVillageName = ResolveVillageName(war.AttackerVillageId),
+                DefenderVillageId = war.DefenderVillageId,
+                DefenderVillageName = ResolveVillageName(war.DefenderVillageId),
+                StartedDay = war.StartedDay,
+                EndedDay = war.EndedDay,
+                IsActive = war.IsActive,
+                WarScore = war.WarScore,
+                AttackerExhaustion = war.AttackerExhaustion,
+                DefenderExhaustion = war.DefenderExhaustion,
+                RegionsCapturedByAttacker = war.RegionsCapturedByAttacker,
+                RegionsCapturedByDefender = war.RegionsCapturedByDefender,
+                OutcomeSummary = war.OutcomeSummary ?? string.Empty
             };
         }
 

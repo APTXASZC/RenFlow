@@ -3,6 +3,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Diplomacy;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
@@ -31,6 +32,8 @@ namespace Nindoryu.Domain.World
         public Dictionary<EntityId, CharacterRecord> Characters { get; } = new Dictionary<EntityId, CharacterRecord>();
         public Dictionary<EntityId, MissionRecord> Missions { get; } = new Dictionary<EntityId, MissionRecord>();
         public Dictionary<string, RelationshipRecord> Relationships { get; } = new Dictionary<string, RelationshipRecord>(System.StringComparer.Ordinal);
+        public Dictionary<string, DiplomaticRelationRecord> Diplomacy { get; } = new Dictionary<string, DiplomaticRelationRecord>(System.StringComparer.Ordinal);
+        public Dictionary<EntityId, WarRecord> Wars { get; } = new Dictionary<EntityId, WarRecord>();
         public Dictionary<EntityId, ActiveWorldEventRecord> ActiveEvents { get; } = new Dictionary<EntityId, ActiveWorldEventRecord>();
         public List<ScheduledWorldEvent> ScheduledEvents { get; } = new List<ScheduledWorldEvent>();
         public List<HistoryRecord> HistoryLog { get; } = new List<HistoryRecord>();
@@ -142,6 +145,17 @@ namespace Nindoryu.Domain.World
                 relKeys.Sort(System.StringComparer.Ordinal);
                 hasher.Write(relKeys.Count);
                 for (int i = 0; i < relKeys.Count; i++) Relationships[relKeys[i]].WriteToHash(hasher);
+
+                // Diplomacy (按 PairKey 排序)
+                List<string> dipKeys = new List<string>(Diplomacy.Keys);
+                dipKeys.Sort(System.StringComparer.Ordinal);
+                hasher.Write(dipKeys.Count);
+                for (int i = 0; i < dipKeys.Count; i++) Diplomacy[dipKeys[i]].WriteToHash(hasher);
+
+                // Wars (按 EntityId 排序)
+                List<EntityId> warIds = SortedKeys(Wars);
+                hasher.Write(warIds.Count);
+                for (int i = 0; i < warIds.Count; i++) Wars[warIds[i]].WriteToHash(hasher);
 
                 // ActiveEvents
                 List<EntityId> eventIds = SortedKeys(ActiveEvents);

@@ -3,6 +3,7 @@ using Nindoryu.Core.EventBus;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Clans;
+using Nindoryu.Domain.Diplomacy;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.Relationships;
@@ -511,6 +512,79 @@ namespace Nindoryu.Domain.World
             OccurredDay = occurredDay;
             PreviousCharacterId = previousCharacterId;
             NewCharacterId = newCharacterId;
+        }
+    }
+
+    public sealed class DiplomaticStanceChangedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId VillageAId { get; }
+        public EntityId VillageBId { get; }
+        public DiplomaticStance PreviousStance { get; }
+        public DiplomaticStance NewStance { get; }
+
+        public DiplomaticStanceChangedEvent(
+            long occurredDay,
+            EntityId villageAId,
+            EntityId villageBId,
+            DiplomaticStance previousStance,
+            DiplomaticStance newStance)
+        {
+            OccurredDay = occurredDay;
+            VillageAId = villageAId;
+            VillageBId = villageBId;
+            PreviousStance = previousStance;
+            NewStance = newStance;
+        }
+    }
+
+    public sealed class WarDeclaredEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId WarId { get; }
+        public EntityId AttackerVillageId { get; }
+        public EntityId DefenderVillageId { get; }
+
+        public WarDeclaredEvent(long occurredDay, EntityId warId, EntityId attackerVillageId, EntityId defenderVillageId)
+        {
+            OccurredDay = occurredDay;
+            WarId = warId;
+            AttackerVillageId = attackerVillageId;
+            DefenderVillageId = defenderVillageId;
+        }
+    }
+
+    public sealed class WarEndedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId WarId { get; }
+        public EntityId WinnerVillageId { get; }
+        public EntityId LoserVillageId { get; }
+        public int FinalWarScore { get; }
+
+        public WarEndedEvent(long occurredDay, EntityId warId, EntityId winnerVillageId, EntityId loserVillageId, int finalWarScore)
+        {
+            OccurredDay = occurredDay;
+            WarId = warId;
+            WinnerVillageId = winnerVillageId;
+            LoserVillageId = loserVillageId;
+            FinalWarScore = finalWarScore;
+        }
+    }
+
+    public sealed class RegionOwnershipChangedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId RegionId { get; }
+        public EntityId PreviousVillageId { get; }
+        public EntityId NewVillageId { get; }
+
+        public RegionOwnershipChangedEvent(long occurredDay, EntityId regionId, EntityId previousVillageId, EntityId newVillageId)
+        {
+            OccurredDay = occurredDay;
+            RegionId = regionId;
+            PreviousVillageId = previousVillageId;
+            NewVillageId = newVillageId;
         }
     }
 }

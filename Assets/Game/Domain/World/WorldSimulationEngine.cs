@@ -8,6 +8,7 @@ using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Diplomacy;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
@@ -198,6 +199,7 @@ namespace Nindoryu.Domain.World
 
             ClanPoliticsSystem.ProcessMonthlyClanPolitics(_world, date, _balance, _eventBus);
             DelegationSystem.ProcessMonthlyDelegatedGovernance(_world, date, _balance, _missionCatalog, _eventBus);
+            DiplomacySystem.ProcessMonthlyDiplomacyAndWars(_world, date, _balance, _eventBus);
 
             _eventBus.Publish(new MonthAdvancedEvent(date));
         }

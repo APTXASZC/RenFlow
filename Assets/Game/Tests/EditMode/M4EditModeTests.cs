@@ -23,5 +23,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void WorldQueryService_ReturnsDetachedWorldMapAndCountryDtos_WithRoutePlanning() => _specs.WorldQueryService_ReturnsDetachedWorldMapAndCountryDtos_WithRoutePlanning();
         [Test] public void MacroWorld_100Regions_SaveLoadRoundtrip_MatchesDeterministicHash100Percent() => _specs.MacroWorld_100Regions_SaveLoadRoundtrip_MatchesDeterministicHash100Percent();
     }
+
+    public sealed class M4DiplomacyAndWarEditModeTests
+    {
+        private M4DiplomacyAndWarTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M4DiplomacyAndWarTests(configDir);
+        }
+
+        [Test] public void Diplomacy_EnvoyAndAlliance_EnforcePermissionsTreasuryAndRelationThresholds() => _specs.Diplomacy_EnvoyAndAlliance_EnforcePermissionsTreasuryAndRelationThresholds();
+        [Test] public void WarDeclaration_EnforcesAlliedTruceAndRelationGuards_AndStartsActiveWar() => _specs.WarDeclaration_EnforcesAlliedTruceAndRelationGuards_AndStartsActiveWar();
+        [Test] public void BorderWarSimulation_CapturesAdjacentNonHostRegion_SyncsCountryAndWorldIndex() => _specs.BorderWarSimulation_CapturesAdjacentNonHostRegion_SyncsCountryAndWorldIndex();
+        [Test] public void MakePeace_TransfersConservedReparations_EnforcesTruceAndExpiresOnTime() => _specs.MakePeace_TransfersConservedReparations_EnforcesTruceAndExpiresOnTime();
+        [Test] public void DiplomacyQueries_ReturnDetachedVillageDiplomacyAndActiveWarDtos() => _specs.DiplomacyQueries_ReturnDetachedVillageDiplomacyAndActiveWarDtos();
+        [Test] public void MacroWorld_ActiveWarSimulation_SaveLoadRoundtrip_MatchesContinuousHash100Percent() => _specs.MacroWorld_ActiveWarSimulation_SaveLoadRoundtrip_MatchesContinuousHash100Percent();
+    }
 }
 #endif

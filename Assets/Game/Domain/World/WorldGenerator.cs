@@ -5,6 +5,7 @@ using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Clans;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Diplomacy;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
@@ -339,6 +340,28 @@ namespace Nindoryu.Domain.World
                     VillageDepartmentState dept = village.Departments[d];
                     dept.HeadCharacterId = candidates[d].Id;
                     dept.EfficiencyPercent = VillageEconomySystem.ComputeDepartmentEfficiencyPercent(world, dept);
+                }
+            }
+
+            // 初始化相邻忍村外交关系（同国友好，跨国中立）
+            List<EntityId> allVillageIds = WorldState.SortedKeys(world.Villages);
+            for (int i = 0; i < allVillageIds.Count; i++)
+            {
+                VillageRecord va = world.Villages[allVillageIds[i]];
+                for (int j = i + 1; j < allVillageIds.Count; j++)
+                {
+                    VillageRecord vb = world.Villages[allVillageIds[j]];
+                    DiplomaticRelationRecord rel = DiplomacySystem.GetOrCreateRelation(world, va.Id, vb.Id);
+                    if (va.CountryId == vb.CountryId)
+                    {
+                        rel.RelationScore = world.Rng.NextInt(35, 56);
+                        rel.Stance = DiplomaticStance.Friendly;
+                    }
+                    else
+                    {
+                        rel.RelationScore = world.Rng.NextInt(-15, 26);
+                        rel.Stance = DiplomaticStance.Neutral;
+                    }
                 }
             }
 

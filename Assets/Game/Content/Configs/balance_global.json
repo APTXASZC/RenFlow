@@ -121,5 +121,11 @@
   "baseDepartmentUpkeepPerLevel": 100,
   "departmentUpgradeBaseCost": 1500,
   "maxDepartmentLevel": 5,
-  "baseTradeIncomePerLevel": 300
+  "baseTradeIncomePerLevel": 300,
+  "allianceRelationThreshold": 50,
+  "warDeclareRelationCap": 20,
+  "truceDurationDays": 360,
+  "warExhaustionAutoPeaceThreshold": 80,
+  "warScoreAnnexThreshold": 35,
+  "warMonthlyTreasuryCost": 250
 }

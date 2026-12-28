@@ -201,6 +201,10 @@ namespace Nindoryu.Application.Coordinators
             Commands.RegisterHandler(new DelegatePermissionHandler(EventBus));
             Commands.RegisterHandler(new ReclaimDelegatedPermissionHandler(EventBus));
             Commands.RegisterHandler(new SwitchControlledCharacterHandler(EventBus));
+            Commands.RegisterHandler(new ImproveVillageRelationHandler(EventBus));
+            Commands.RegisterHandler(new FormVillageAllianceHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new DeclareVillageWarHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new MakeVillagePeaceHandler(() => BalanceConfig, EventBus));
         }
 
         private void BindWorld(WorldState world)
