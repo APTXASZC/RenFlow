@@ -188,6 +188,13 @@
 | `SignSummonContractCommand` / `LearnNinjaSkillCommand` | 签约与学技受控命令 | 签约扣费守恒并自动传授 `sk_summon_contract_beast`；学技严格执行属性/血统觉醒/契约三重门禁 |
 | `WorldQueryService` 扩展 | `GetSummonCatalogSummary()` / `GetLearnableSkills(EntityId)` | 返回 `SummonEntryDto` 与 `LearnableSkillDto`，`CharacterSheetDto` 增加 `SummonContractId`/`SummonContractName` |
 
+### 2.16 Mod 内容覆盖加载器与跨版本迁移模型（M5-03）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `ModManifest`（`mod.json`） | `modId`、`name`、`version`、`author`、`loadOrder(默认100)`、`enabled`、`minGameSchemaVersion` | 唯一 `modId` 校验；按 `(loadOrder, modId)` 升序确定性加载并生成 `ComputeModLoadOrderSignature()` 指纹 |
+| `ModConfigProvider` | 继承 `JsonConfigProvider`，覆盖 `ReadJsonObject(string)` | 支持目录 `Configs/<file>` 或 `<file>` 覆盖；目录数组文件（`skills_base`/`bloodlines`/`summons`/`missions`/`events`/`terrains`）支持按主键 Upsert 与可选 `removeIds` 移除；键值配置文件支持局部键覆盖；全部合并结果统一经父类强 Schema 与 `Validate()` 校验 |
+| `SaveMigrationV1ToV2` | `FromVersion=1` → `ToVersion=2` | `SaveMigrationPipeline` 默认构造自动注册；补全 `formatRevision`、`War`/`Organization` ID 计数器、`diplomacy`/`wars`/`organizations` 容器及角色 `organizationId`/`isRogue`/`bounty`/`summonContractId` 默认值，兼容明文与 GZip 压缩存档 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |
@@ -242,7 +249,7 @@
 
 | 字段 | 类型 | 说明 |
 | ---- | ---- | ---- |
-| `SchemaVersion` | `int` | 存档结构版本号（当前 `1`），供迁移管线识别 |
+| `SchemaVersion` | `int` | 存档结构版本号（当前 `2`），`SaveMigrationPipeline` 默认内置 `v1 -> v2` 自动迁移器 |
 | `GameVersion` | `string` | 游戏构建版本（如 `0.1.0-m0`） |
 | `SlotName` | `string` | 存档槽名称 |
 | `WorldName` | `string` | 世界名称 |

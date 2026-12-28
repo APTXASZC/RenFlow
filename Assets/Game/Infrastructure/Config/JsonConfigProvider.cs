@@ -17,11 +17,12 @@ namespace Nindoryu.Infrastructure.Config
     /// <summary>
     /// 基于文件系统的 JSON 静态配置加载器，带 Schema 版本校验与字段合法性检查。
     /// </summary>
-    public sealed class JsonConfigProvider : IConfigProvider
+    public class JsonConfigProvider : IConfigProvider
     {
         public const int SupportedConfigSchemaVersion = 1;
 
         private readonly string _configDirectory;
+        protected string ConfigDirectory => _configDirectory;
 
         public JsonConfigProvider(string configDirectory)
         {
@@ -546,7 +547,7 @@ namespace Nindoryu.Infrastructure.Config
             return (TEnum)Enum.Parse(typeof(TEnum), raw, false);
         }
 
-        private JsonObject ReadJsonObject(string fileName)
+        protected virtual JsonObject ReadJsonObject(string fileName)
         {
             string fullPath = Path.Combine(_configDirectory, fileName);
             if (!File.Exists(fullPath))

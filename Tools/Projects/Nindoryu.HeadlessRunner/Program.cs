@@ -111,6 +111,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M4-04 Macro Benchmark & GZip", new M4MacroBenchmarkTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M5-01 Rogue & Secret Realm", new M5RogueAndRealmTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M5-02 Skills, Bloodlines & Summons", new M5ContentAndSummonTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M5-03 Mod Loader & v1->v2 Migration", new M5ModAndMigrationTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

@@ -29,9 +29,19 @@ namespace Nindoryu.Infrastructure.Persistence
     /// </summary>
     public sealed class SaveMigrationPipeline
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         private readonly Dictionary<int, ISaveMigration> _migrations = new Dictionary<int, ISaveMigration>();
+
+        public SaveMigrationPipeline()
+        {
+            RegisterBuiltInMigrations();
+        }
+
+        private void RegisterBuiltInMigrations()
+        {
+            Register(new SaveMigrationV1ToV2());
+        }
 
         public void Register(ISaveMigration migration)
         {

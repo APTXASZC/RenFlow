@@ -254,6 +254,7 @@ namespace Nindoryu.Infrastructure.Persistence
             }
 
             JsonObject worldObj = new JsonObject()
+                .Set("formatRevision", SaveMigrationPipeline.CurrentSchemaVersion)
                 .Set("worldId", world.WorldId.ToString())
                 .Set("worldName", world.WorldName)
                 .Set("seed", world.Seed)

@@ -42,5 +42,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void BattleEngine_HighTierSkillsAndSummon_Preserve100PercentDeterministicBattleHash() => _specs.BattleEngine_HighTierSkillsAndSummon_Preserve100PercentDeterministicBattleHash();
         [Test] public void SummonContractAndHighTierSkills_SaveLoadRoundtrip_PreservesDeterministicHash() => _specs.SummonContractAndHighTierSkills_SaveLoadRoundtrip_PreservesDeterministicHash();
     }
+
+    public sealed class M5ModAndMigrationEditModeTests
+    {
+        private M5ModAndMigrationTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M5ModAndMigrationTests(configDir);
+        }
+
+        [Test] public void ModConfigProvider_MergesBalanceOverrides_AndRespectsLoadOrderAndEnabledFlag() => _specs.ModConfigProvider_MergesBalanceOverrides_AndRespectsLoadOrderAndEnabledFlag();
+        [Test] public void ModConfigProvider_UpsertsAndExtendsSkillsBloodlinesSummons_AndRunsInGameSession() => _specs.ModConfigProvider_UpsertsAndExtendsSkillsBloodlinesSummons_AndRunsInGameSession();
+        [Test] public void ModConfigProvider_RejectsDuplicateModIds_AndInvalidCoreRemovals() => _specs.ModConfigProvider_RejectsDuplicateModIds_AndInvalidCoreRemovals();
+        [Test] public void SaveMigration_LegacyV1PlainSave_UpgradesCleanlyToV2_AndMatchesContinuousSimulation() => _specs.SaveMigration_LegacyV1PlainSave_UpgradesCleanlyToV2_AndMatchesContinuousSimulation();
+        [Test] public void SaveMigration_LegacyV1CompressedGzipSave_MigratesTransparentlyToV2() => _specs.SaveMigration_LegacyV1CompressedGzipSave_MigratesTransparentlyToV2();
+        [Test] public void SaveMigration_RejectsFutureVersion_AndStillDetectsTamperedV2Save() => _specs.SaveMigration_RejectsFutureVersion_AndStillDetectsTamperedV2Save();
+    }
 }
 #endif
