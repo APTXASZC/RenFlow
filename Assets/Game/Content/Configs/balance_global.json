@@ -63,5 +63,14 @@
   "paralyzeSkipTurnChance": 0.35,
   "attackUpPercent": 0.20,
   "defenseUpPercent": 0.20,
-  "speedDownPercent": 0.25
+  "speedDownPercent": 0.25,
+  "ctActionThreshold": 1000,
+  "maxBattleRounds": 50,
+  "highGroundDamageBonusPerLevel": 0.08,
+  "highGroundMaxBonus": 0.24,
+  "lowGroundDamagePenaltyPerLevel": 0.06,
+  "lowGroundMaxPenalty": 0.18,
+  "knockbackCollisionDamage": 15,
+  "burningTileDamage": 10,
+  "maxClimbHeight": 2
 }

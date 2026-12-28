@@ -47,6 +47,13 @@ $$D = \max\left(D_{\min},\; A \times M \times \frac{C}{C + R \times K} \times E_
   - `Substitution`（替身术）：自动拦截下次敌方攻击的全部伤害与负面效果并消耗替身
   - `Paralyze`（麻痹）：回合开始有 `paralyzeSkipTurnChance`（`35%`）概率跳过行动
   - `AttackUp` / `DefenseUp`：`+20%`；`SpeedDown`：`-25%`
+- **SRPG 战棋引擎参数（`balance_global.json`）**：
+  - CT 行动阈值 `ctActionThreshold`：`1000`（整数步进，每 Tick 累加单位 `ActionSpeed`）
+  - 最大战斗回合 `maxBattleRounds`：`50`（超时判定 `DrawTimeout`）
+  - 高地增伤：每高 1 层 `+8%`（封顶 `+24%`）；低地减伤：每低 1 层 `-6%`（封顶 `-18%`）
+  - 击退碰撞伤害 `knockbackCollisionDamage`：`15`（撞墙或撞击其他单位双方受创）
+  - 燃烧地块伤害 `burningTileDamage`：`10`（踏入或回合开始结算）
+  - 最大攀爬高度差 `maxClimbHeight`：`2`
 
 ## 4. 派生战斗属性公式（`CharacterStatCalculator`）
 

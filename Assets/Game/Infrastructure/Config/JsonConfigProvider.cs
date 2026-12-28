@@ -127,11 +127,48 @@ namespace Nindoryu.Infrastructure.Config
                 ParalyzeSkipTurnChance = root.GetRequiredDouble("paralyzeSkipTurnChance"),
                 AttackUpPercent = root.GetRequiredDouble("attackUpPercent"),
                 DefenseUpPercent = root.GetRequiredDouble("defenseUpPercent"),
-                SpeedDownPercent = root.GetRequiredDouble("speedDownPercent")
+                SpeedDownPercent = root.GetRequiredDouble("speedDownPercent"),
+                CtActionThreshold = root.GetRequiredInt("ctActionThreshold"),
+                MaxBattleRounds = root.GetRequiredInt("maxBattleRounds"),
+                HighGroundDamageBonusPerLevel = root.GetRequiredDouble("highGroundDamageBonusPerLevel"),
+                HighGroundMaxBonus = root.GetRequiredDouble("highGroundMaxBonus"),
+                LowGroundDamagePenaltyPerLevel = root.GetRequiredDouble("lowGroundDamagePenaltyPerLevel"),
+                LowGroundMaxPenalty = root.GetRequiredDouble("lowGroundMaxPenalty"),
+                KnockbackCollisionDamage = root.GetRequiredInt("knockbackCollisionDamage"),
+                BurningTileDamage = root.GetRequiredInt("burningTileDamage"),
+                MaxClimbHeight = root.GetRequiredInt("maxClimbHeight")
             };
 
             config.Validate();
             return config;
+        }
+
+        public TerrainCatalog LoadTerrainCatalog()
+        {
+            JsonObject root = ReadJsonObject("terrains.json");
+            int schemaVersion = root.GetRequiredInt("schemaVersion");
+            EnsureSupportedVersion("terrains.json", schemaVersion);
+
+            List<JsonValue> nodes = root.GetRequiredArray("terrains");
+            List<TerrainConfig> list = new List<TerrainConfig>(nodes.Count);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                JsonObject obj = nodes[i].AsObject();
+                list.Add(new TerrainConfig
+                {
+                    Terrain = ParseEnum<TerrainType>(obj.GetRequiredString("terrain")),
+                    DisplayName = obj.GetRequiredString("displayName"),
+                    IsWalkable = obj.GetRequiredBool("isWalkable"),
+                    MoveCost = obj.GetRequiredInt("moveCost"),
+                    DefaultElevation = obj.GetRequiredInt("defaultElevation"),
+                    BlocksLineOfSight = obj.GetRequiredBool("blocksLineOfSight"),
+                    DefenseBonus = obj.GetRequiredInt("defenseBonus"),
+                    EvasionBonus = obj.GetRequiredDouble("evasionBonus"),
+                    CanIgnite = obj.GetRequiredBool("canIgnite")
+                });
+            }
+
+            return new TerrainCatalog(schemaVersion, list);
         }
 
         public SkillCatalog LoadSkillCatalog()

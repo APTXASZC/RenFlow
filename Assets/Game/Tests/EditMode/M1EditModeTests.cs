@@ -43,5 +43,25 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void SkillPipeline_Heal_Shield_Dispel_And_StatusTurnTick() => _specs.SkillPipeline_Heal_Shield_Dispel_And_StatusTurnTick();
         [Test] public void SkillPipeline_WetThunderSynergy_And_SaveLoadRoundtrip() => _specs.SkillPipeline_WetThunderSynergy_And_SaveLoadRoundtrip();
     }
+
+    public sealed class M1BattleEngineEditModeTests
+    {
+        private M1BattleEngineTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M1BattleEngineTests(configDir);
+        }
+
+        [Test] public void TerrainCatalog_LoadsAll10Terrains_AndValidates() => _specs.TerrainCatalog_LoadsAll10Terrains_AndValidates();
+        [Test] public void GridPathfinder_AStar_And_ReachableCells_RespectCostsObstaclesElevationAndTeams() => _specs.GridPathfinder_AStar_And_ReachableCells_RespectCostsObstaclesElevationAndTeams();
+        [Test] public void LineOfSight_BlockedByMountainAndObstacle_ClearFromHighGround() => _specs.LineOfSight_BlockedByMountainAndObstacle_ClearFromHighGround();
+        [Test] public void SkillAreaCalculator_CoversAllShapes_SingleCrossCircleLineCone() => _specs.SkillAreaCalculator_CoversAllShapes_SingleCrossCircleLineCone();
+        [Test] public void BattleEngine_CtTurnOrder_HigherSpeedActsMoreOften_DeterministicPreview() => _specs.BattleEngine_CtTurnOrder_HigherSpeedActsMoreOften_DeterministicPreview();
+        [Test] public void BattleEngine_Move_Skill_HighGround_KnockbackCollision_And_TerrainChange() => _specs.BattleEngine_Move_Skill_HighGround_KnockbackCollision_And_TerrainChange();
+        [Test] public void BattleEngine_Full4v4DeterministicBattle_ReachesVictory_AndMatchesHashOnReplay() => _specs.BattleEngine_Full4v4DeterministicBattle_ReachesVictory_AndMatchesHashOnReplay();
+    }
 }
 #endif

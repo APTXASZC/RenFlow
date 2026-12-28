@@ -17,6 +17,9 @@ namespace Nindoryu.Domain.NinjaArts
         public int SkillLevel { get; set; } = 1;
         public TerrainType TargetTerrain { get; set; } = TerrainType.Plain;
         public bool TargetTileIsBurning { get; set; }
+        public double ExtraDamageModifier { get; set; } = 1.0;
+        public int TargetTerrainDefenseBonus { get; set; }
+        public double TargetTerrainEvasionBonus { get; set; }
     }
 
     public sealed class TargetSkillOutcome
@@ -161,10 +164,15 @@ namespace Nindoryu.Domain.NinjaArts
                             int effDefense = effect.DamageCategory == DamageCategory.Physical
                                 ? targetStats.PhysicalDefense
                                 : (effect.DamageCategory == DamageCategory.TrueDamage ? 0 : targetStats.NinjutsuDefense);
+                            if (effect.DamageCategory != DamageCategory.TrueDamage)
+                            {
+                                effDefense += Math.Max(0, request.TargetTerrainDefenseBonus);
+                            }
 
                             ElementAffinityMatch elementMatch = ElementRules.EvaluateMatch(skill.Element, target.PrimaryElement);
                             double terrainMod = ElementRules.GetTerrainSynergyMultiplier(
-                                skill.Element, request.TargetTerrain, targetWasWet, tileOrTargetBurning, balance);
+                                skill.Element, request.TargetTerrain, targetWasWet, tileOrTargetBurning, balance)
+                                * Math.Max(0.0, request.ExtraDamageModifier);
                             double statusMod = stealthAmbush ? balance.StealthAttackDamageBonus : 1.0;
 
                             DamageRequest dmgReq = new DamageRequest
@@ -177,7 +185,7 @@ namespace Nindoryu.Domain.NinjaArts
                                 TerrainModifier = terrainMod,
                                 StatusModifier = statusMod,
                                 AttackerAccuracy = casterStats.Accuracy,
-                                DefenderEvasion = targetStats.Evasion,
+                                DefenderEvasion = targetStats.Evasion + Math.Max(0.0, request.TargetTerrainEvasionBonus),
                                 CritChance = casterStats.CritChance,
                                 TargetShield = target.CurrentShield,
                                 CanMiss = effect.DamageCategory != DamageCategory.TrueDamage,

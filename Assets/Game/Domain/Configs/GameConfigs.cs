@@ -113,6 +113,17 @@ namespace Nindoryu.Domain.Configs
         public double DefenseUpPercent { get; set; } = 0.20;
         public double SpeedDownPercent { get; set; } = 0.25;
 
+        // SRPG 战棋引擎参数
+        public int CtActionThreshold { get; set; } = 1000;
+        public int MaxBattleRounds { get; set; } = 50;
+        public double HighGroundDamageBonusPerLevel { get; set; } = 0.08;
+        public double HighGroundMaxBonus { get; set; } = 0.24;
+        public double LowGroundDamagePenaltyPerLevel { get; set; } = 0.06;
+        public double LowGroundMaxPenalty { get; set; } = 0.18;
+        public int KnockbackCollisionDamage { get; set; } = 15;
+        public int BurningTileDamage { get; set; } = 10;
+        public int MaxClimbHeight { get; set; } = 2;
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -158,6 +169,16 @@ namespace Nindoryu.Domain.Configs
             if (DefenseUpPercent < 0.0) throw new InvalidOperationException("DefenseUpPercent cannot be negative.");
             if (SpeedDownPercent < 0.0 || SpeedDownPercent >= 1.0)
                 throw new InvalidOperationException("SpeedDownPercent must be in [0, 1).");
+            if (CtActionThreshold < 100) throw new InvalidOperationException("CtActionThreshold must be >= 100.");
+            if (MaxBattleRounds < 1) throw new InvalidOperationException("MaxBattleRounds must be >= 1.");
+            if (HighGroundDamageBonusPerLevel < 0.0) throw new InvalidOperationException("HighGroundDamageBonusPerLevel cannot be negative.");
+            if (HighGroundMaxBonus < 0.0) throw new InvalidOperationException("HighGroundMaxBonus cannot be negative.");
+            if (LowGroundDamagePenaltyPerLevel < 0.0) throw new InvalidOperationException("LowGroundDamagePenaltyPerLevel cannot be negative.");
+            if (LowGroundMaxPenalty < 0.0 || LowGroundMaxPenalty >= 1.0)
+                throw new InvalidOperationException("LowGroundMaxPenalty must be in [0, 1).");
+            if (KnockbackCollisionDamage < 0) throw new InvalidOperationException("KnockbackCollisionDamage cannot be negative.");
+            if (BurningTileDamage < 0) throw new InvalidOperationException("BurningTileDamage cannot be negative.");
+            if (MaxClimbHeight < 0) throw new InvalidOperationException("MaxClimbHeight cannot be negative.");
         }
     }
 }

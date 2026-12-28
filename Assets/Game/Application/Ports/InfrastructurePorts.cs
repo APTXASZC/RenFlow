@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.World;
@@ -13,6 +14,7 @@ namespace Nindoryu.Application.Ports
         WorldGenerationConfig LoadWorldGenerationConfig();
         GlobalBalanceConfig LoadGlobalBalanceConfig();
         SkillCatalog LoadSkillCatalog();
+        TerrainCatalog LoadTerrainCatalog();
     }
 
     /// <summary>

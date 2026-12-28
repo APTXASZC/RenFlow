@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "terrains": [
+    {
+      "terrain": "Plain",
+      "displayName": "平原",
+      "isWalkable": true,
+      "moveCost": 1,
+      "defaultElevation": 0,
+      "blocksLineOfSight": false,
+      "defenseBonus": 0,
+      "evasionBonus": 0.0,
+      "canIgnite": true
+    },
+    {
+      "terrain": "Forest",
+      "displayName": "森林",
+      "isWalkable": true,
+      "moveCost": 1,
+      "defaultElevation": 0,
+      "blocksLineOfSight": false,
+      "defenseBonus": 4,
+      "evasionBonus": 12.0,
+      "canIgnite": true
+    },
+    {
+      "terrain": "Mountain",
+      "displayName": "山地",
+      "isWalkable": true,
+      "moveCost": 2,
+      "defaultElevation": 2,
+      "blocksLineOfSight": true,
+      "defenseBonus": 6,
+      "evasionBonus": 0.0,
+      "canIgnite": false
+    },
+    {
+      "terrain": "River",
+      "displayName": "河流",
+      "isWalkable": true,
+      "moveCost": 2,
+      "defaultElevation": 0,
+      "blocksLineOfSight": false,
+      "defenseBonus": 0,
+      "evasionBonus": 0.0,
+      "canIgnite": false
+    },
+    {
+      "terrain": "Lake",
+      "displayName": "湖泊",
+      "isWalkable": false,
+      "moveCost": 99,
+      "defaultElevation": 0,
+      "blocksLineOfSight": false,
+      "defenseBonus": 0,
+      "evasionBonus": 0.0,
+      "canIgnite": false
+    },
+    {
+      "terrain": "Desert",
+      "displayName": "沙漠",
+      "isWalkable": true,
+      "moveCost": 2,
+      "defaultElevation": 0,
+      "blocksLineOfSight": false,
+      "defenseBonus": 0,
+      "evasionBonus": 0.0,
+      "canIgnite": false
+    },
+    {
+      "terrain": "Snowfield",
+      "displayName": "雪原",
+      "isWalkable": true,
+      "moveCost": 2,
+      "defaultElevation": 1,
+      "blocksLineOfSight": false,
+      "defenseBonus": 2,
+      "evasionBonus": 0.0,
+      "canIgnite": false
+    },
+    {
+      "terrain": "Swamp",
+      "displayName": "沼泽",
+      "isWalkable": true,
+      "moveCost": 2,
+      "defaultElevation": 0,
+      "blocksLineOfSight": false,
+      "defenseBonus": 0,
+      "evasionBonus": 5.0,
+      "canIgnite": false
+    },
+    {
+      "terrain": "Coast",
+      "displayName": "海岸",
+      "isWalkable": true,
+      "moveCost": 1,
+      "defaultElevation": 0,
+      "blocksLineOfSight": false,
+      "defenseBonus": 0,
+      "evasionBonus": 0.0,
+      "canIgnite": false
+    },
+    {
+      "terrain": "Town",
+      "displayName": "城镇",
+      "isWalkable": true,
+      "moveCost": 1,
+      "defaultElevation": 1,
+      "blocksLineOfSight": false,
+      "defenseBonus": 8,
+      "evasionBonus": 5.0,
+      "canIgnite": false
+    }
+  ]
+}

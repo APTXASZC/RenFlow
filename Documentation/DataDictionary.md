@@ -82,6 +82,15 @@
 | `CombatActorState` | `CurrentHp`、`CurrentChakra`、`CurrentShield`、`ActiveStatuses`、冷却表 | 由 `CharacterRecord` 初始化的战斗运行时单位状态 |
 | `SkillExecutionPipeline` | `Execute(request, balance, rng)` | 统一结算消耗、冷却、隐匿奇袭、替身拦截、伤害、治疗、护盾、状态、净化、击退与地形变更钩子 |
 
+### 2.4 SRPG 战棋引擎模型（`Nindoryu.Domain.Battle`）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `TerrainConfig` / `TerrainCatalog` | `Terrain`、`IsWalkable`、`MoveCost`、`DefaultElevation`、`BlocksLineOfSight`、`DefenseBonus`、`EvasionBonus`、`CanIgnite` | 从 `terrains.json` 加载的 10 种地形静态配置目录 |
+| `GridCoord` / `BattleGrid` | `Width`/`Height`（4..30）、`BattleCell`（地形/高度/障碍/燃烧回合/占位） | 纯 C# 网格地图，支持高差视线遮挡（LOS）与确定性哈希 |
+| `GridPathfinder` | `ComputeReachable`（Dijkstra）、`FindPath`（A*） | 支持地形消耗、最大攀爬高差、友军穿行与障碍/敌军阻挡 |
+| `SkillAreaCalculator` | `GetCastableTargetTiles`、`GetAffectedCells` | 覆盖 `Single`/`Self`/`Line`/`Cross`/`Circle`/`Cone` |
+| `BattleUnit` / `BattleEngine` | `ChargeTime`、回合行动标记、`MoveActiveUnit`、`UseSkill`、`EndTurn`、`GetTurnOrderPreview` | 整数 CT 行动条、高地/掩体修正、击退碰撞、地形改造与胜负结算 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |
