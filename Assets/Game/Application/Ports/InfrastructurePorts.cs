@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.World;
@@ -17,6 +18,7 @@ namespace Nindoryu.Application.Ports
         SkillCatalog LoadSkillCatalog();
         TerrainCatalog LoadTerrainCatalog();
         MissionCatalog LoadMissionCatalog();
+        WorldEventCatalog LoadWorldEventCatalog();
     }
 
     /// <summary>

@@ -5,6 +5,7 @@ using System.Text;
 using Nindoryu.Application.Ports;
 using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.World;
@@ -200,6 +201,62 @@ namespace Nindoryu.Infrastructure.Config
             }
 
             return new MissionCatalog(schemaVersion, list);
+        }
+
+        public WorldEventCatalog LoadWorldEventCatalog()
+        {
+            JsonObject root = ReadJsonObject("events.json");
+            int schemaVersion = root.GetRequiredInt("schemaVersion");
+            EnsureSupportedVersion("events.json", schemaVersion);
+
+            List<JsonValue> eventNodes = root.GetRequiredArray("events");
+            List<WorldEventTemplateConfig> list = new List<WorldEventTemplateConfig>(eventNodes.Count);
+            for (int i = 0; i < eventNodes.Count; i++)
+            {
+                JsonObject eObj = eventNodes[i].AsObject();
+                List<JsonValue> optNodes = eObj.GetRequiredArray("options");
+                List<EventOptionConfig> options = new List<EventOptionConfig>(optNodes.Count);
+                for (int o = 0; o < optNodes.Count; o++)
+                {
+                    JsonObject oObj = optNodes[o].AsObject();
+                    options.Add(new EventOptionConfig
+                    {
+                        OptionId = oObj.GetRequiredString("optionId"),
+                        Label = oObj.GetRequiredString("label"),
+                        Description = oObj.GetOptionalString("description", string.Empty),
+                        ClanWealthDelta = ReadOptionalLong(oObj, "clanWealthDelta", 0L),
+                        VillageTreasuryDelta = ReadOptionalLong(oObj, "villageTreasuryDelta", 0L),
+                        RegionSecurityDelta = ReadOptionalInt(oObj, "regionSecurityDelta", 0),
+                        ClanReputationDelta = ReadOptionalInt(oObj, "clanReputationDelta", 0),
+                        CharacterMoraleDelta = ReadOptionalInt(oObj, "characterMoraleDelta", 0),
+                        CharacterCombatExpDelta = ReadOptionalInt(oObj, "characterCombatExpDelta", 0),
+                        CharacterTrainingProgressDelta = ReadOptionalInt(oObj, "characterTrainingProgressDelta", 0),
+                        ClanHealInjuryDelta = ReadOptionalInt(oObj, "clanHealInjuryDelta", 0),
+                        ClanReduceFatigueDelta = ReadOptionalInt(oObj, "clanReduceFatigueDelta", 0),
+                        FollowUpTemplateId = oObj.GetOptionalString("followUpTemplateId", string.Empty),
+                        FollowUpDelayDays = ReadOptionalInt(oObj, "followUpDelayDays", 0),
+                        OutcomeLogText = oObj.GetOptionalString("outcomeLogText", string.Empty)
+                    });
+                }
+
+                list.Add(new WorldEventTemplateConfig
+                {
+                    TemplateId = eObj.GetRequiredString("templateId"),
+                    Title = eObj.GetRequiredString("title"),
+                    Description = eObj.GetOptionalString("description", string.Empty),
+                    TriggerType = ParseEnum<WorldEventTriggerType>(eObj.GetRequiredString("triggerType")),
+                    TriggerThreshold = ReadOptionalInt(eObj, "triggerThreshold", 0),
+                    Options = options
+                });
+            }
+
+            return new WorldEventCatalog(schemaVersion, list);
+        }
+
+        private static long ReadOptionalLong(JsonObject obj, string key, long fallback)
+        {
+            if (obj.TryGetValue(key, out JsonValue val) && !val.IsNull) return val.AsLong();
+            return fallback;
         }
 
         public TerrainCatalog LoadTerrainCatalog()

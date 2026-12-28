@@ -8,6 +8,7 @@ using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Logging;
 using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
@@ -53,6 +54,7 @@ namespace Nindoryu.Application.Coordinators
         public SkillCatalog SkillCatalog { get; private set; }
         public TerrainCatalog TerrainCatalog { get; private set; }
         public MissionCatalog MissionCatalog { get; private set; }
+        public WorldEventCatalog EventCatalog { get; private set; }
         public WorldState ActiveWorld { get; private set; }
 
         private TickScheduler _scheduler;
@@ -77,11 +79,13 @@ namespace Nindoryu.Application.Coordinators
             SkillCatalog = _configProvider.LoadSkillCatalog();
             TerrainCatalog = _configProvider.LoadTerrainCatalog();
             MissionCatalog = _configProvider.LoadMissionCatalog();
+            EventCatalog = _configProvider.LoadWorldEventCatalog();
             _logger.Info("Session", "Loaded static configs (World v" + WorldConfig.SchemaVersion +
                 ", Balance v" + BalanceConfig.SchemaVersion +
                 ", Skills v" + SkillCatalog.SchemaVersion + " / " + SkillCatalog.AllSkills.Count + " skills" +
                 ", Terrains v" + TerrainCatalog.SchemaVersion + " / " + TerrainCatalog.AllTerrains.Count + " terrains" +
-                ", Missions v" + MissionCatalog.SchemaVersion + " / " + MissionCatalog.AllTemplates.Count + " templates).");
+                ", Missions v" + MissionCatalog.SchemaVersion + " / " + MissionCatalog.AllTemplates.Count + " templates" +
+                ", Events v" + EventCatalog.SchemaVersion + " / " + EventCatalog.AllTemplates.Count + " events).");
         }
 
         public WorldState StartNewWorld(int seed, string customWorldName = null)
@@ -168,13 +172,14 @@ namespace Nindoryu.Application.Coordinators
             Commands.RegisterHandler(new ClearTrainingQueueHandler());
             Commands.RegisterHandler(new DispatchMissionHandler(() => MissionCatalog, () => BalanceConfig));
             Commands.RegisterHandler(new SettleManualMissionBattleHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new ResolveWorldEventHandler(() => EventCatalog, () => BalanceConfig, EventBus));
         }
 
         private void BindWorld(WorldState world)
         {
             ActiveWorld = world;
             _scheduler = new TickScheduler(world.CurrentDate);
-            _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus, SkillCatalog, TerrainCatalog, MissionCatalog);
+            _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus, SkillCatalog, TerrainCatalog, MissionCatalog, EventCatalog);
             _simulationEngine.Attach(_scheduler);
         }
 

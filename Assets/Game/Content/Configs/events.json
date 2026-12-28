@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "events": [
+    {
+      "templateId": "evt_border_caravan_raid",
+      "title": "边境商队遇袭",
+      "description": "一支隶属本村商路的补给商队在边境遭遇身份不明的忍者伏击，货物失散。",
+      "triggerType": "LowRegionSecurity",
+      "triggerThreshold": 85,
+      "options": [
+        {
+          "optionId": "opt_pursue",
+          "label": "派遣忍族精锐追查",
+          "description": "耗费少量经费顺着足迹追击，或许能端掉流寇巢穴。",
+          "clanWealthDelta": -120,
+          "regionSecurityDelta": 4,
+          "clanReputationDelta": 5,
+          "characterMoraleDelta": 4,
+          "followUpTemplateId": "evt_bandit_hideout_found",
+          "followUpDelayDays": 5,
+          "outcomeLogText": "忍族派出精锐顺藤摸瓜追查商队劫匪踪迹。"
+        },
+        {
+          "optionId": "opt_patrol",
+          "label": "增派边境巡逻",
+          "description": "拨出村务预算强化哨卡，稳步恢复当地治安。",
+          "villageTreasuryDelta": -200,
+          "regionSecurityDelta": 10,
+          "clanReputationDelta": 2,
+          "outcomeLogText": "边境巡逻加强，袭扰势头被暂时压制。"
+        },
+        {
+          "optionId": "opt_negotiate",
+          "label": "与邻近势力交涉",
+          "description": "以声望为筹码交换线索，稳住边境商路。",
+          "clanReputationDelta": -2,
+          "regionSecurityDelta": 3,
+          "clanWealthDelta": 60,
+          "outcomeLogText": "经过外交周旋，部分遗失货款得以挽回。"
+        },
+        {
+          "optionId": "opt_ignore",
+          "label": "暂不处理",
+          "description": "静观其变，但边境治安可能进一步恶化。",
+          "regionSecurityDelta": -6,
+          "characterMoraleDelta": -3,
+          "outcomeLogText": "劫案未被及时追究，商路人心浮动。"
+        }
+      ]
+    },
+    {
+      "templateId": "evt_bandit_hideout_found",
+      "title": "追查线索：发现流寇据点",
+      "description": "追查小队终于在林谷深处锁定了劫掠商队的流寇营地，满载赃物。",
+      "triggerType": "FollowUpOnly",
+      "triggerThreshold": 0,
+      "options": [
+        {
+          "optionId": "opt_raid",
+          "label": "夜袭缴获赃款",
+          "description": "果断突袭营地，追回大量财物并大幅提升族望与实战经验。",
+          "clanWealthDelta": 480,
+          "clanReputationDelta": 12,
+          "regionSecurityDelta": 8,
+          "characterCombatExpDelta": 45,
+          "outcomeLogText": "夜袭成功，劫匪溃散，大批货财重归忍族。"
+        },
+        {
+          "optionId": "opt_report",
+          "label": "上报忍村围剿",
+          "description": "交由忍村统一清剿，稳妥获取赏金与村库补贴。",
+          "clanWealthDelta": 220,
+          "villageTreasuryDelta": 150,
+          "clanReputationDelta": 6,
+          "regionSecurityDelta": 10,
+          "outcomeLogText": "忍村派兵剿灭流寇，边境重归安宁。"
+        }
+      ]
+    },
+    {
+      "templateId": "evt_talented_youth_trial",
+      "title": "族内新秀崭露头角",
+      "description": "近日演武场上，年轻族人展现出远超同龄人的查克拉掌控潜力。",
+      "triggerType": "AnyTime",
+      "triggerThreshold": 0,
+      "options": [
+        {
+          "optionId": "opt_sponsor",
+          "label": "拨款重点培养",
+          "description": "投入家族资源购置秘药与忍具，加速修为突破。",
+          "clanWealthDelta": -150,
+          "characterTrainingProgressDelta": 350,
+          "characterMoraleDelta": 10,
+          "clanReputationDelta": 4,
+          "outcomeLogText": "家族倾力栽培新秀，年轻一代士气高涨。"
+        },
+        {
+          "optionId": "opt_self_temper",
+          "label": "嘱其自行磨砺",
+          "description": "节省家族开支，让其凭毅力稳步成长。",
+          "characterTrainingProgressDelta": 100,
+          "characterMoraleDelta": 2,
+          "outcomeLogText": "新秀铭记教诲，继续勤修不辍。"
+        }
+      ]
+    },
+    {
+      "templateId": "evt_herb_harvest_boom",
+      "title": "药草丰收季",
+      "description": "辖区山林今年雨水充沛，兵粮丸与伤药主材产量大增。",
+      "triggerType": "AnyTime",
+      "triggerThreshold": 0,
+      "options": [
+        {
+          "optionId": "opt_sell",
+          "label": "售往邻村换取经费",
+          "description": "直接变现充实忍族金库。",
+          "clanWealthDelta": 320,
+          "clanReputationDelta": 2,
+          "outcomeLogText": "家族趁高价售出多余药材，库藏渐丰。"
+        },
+        {
+          "optionId": "opt_heal_clan",
+          "label": "熬制伤药分给族人",
+          "description": "全族上下休养生息，大幅缓解伤病与疲劳。",
+          "clanHealInjuryDelta": 20,
+          "clanReduceFatigueDelta": 25,
+          "characterMoraleDelta": 6,
+          "outcomeLogText": "伤药分发全族，众人疲惫尽消、伤势好转。"
+        }
+      ]
+    }
+  ]
+}

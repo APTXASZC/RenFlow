@@ -100,9 +100,22 @@ namespace Nindoryu.Domain.Characters
         public CharacterCondition Condition { get; set; } = new CharacterCondition();
         public AttributeProgress AttributeProgress { get; set; } = new AttributeProgress();
         public List<TrainingTask> TrainingQueue { get; set; } = new List<TrainingTask>();
+        public PersonalityProfile Personality { get; set; } = new PersonalityProfile();
+        public List<BiographyEntry> Biography { get; set; } = new List<BiographyEntry>();
         public int CombatExperience { get; set; }
         public long Wealth { get; set; }
         public long TrainingProgress { get; set; }
+
+        public const int MaxBiographyEntries = 60;
+
+        public void AddBiography(long day, string category, string summary, EntityId relatedEntityId = default)
+        {
+            Biography.Add(new BiographyEntry(day, category, summary, relatedEntityId));
+            if (Biography.Count > MaxBiographyEntries)
+            {
+                Biography.RemoveRange(0, Biography.Count - MaxBiographyEntries);
+            }
+        }
 
         public void WriteToHash(DeterministicHasher hasher)
         {
@@ -134,6 +147,13 @@ namespace Nindoryu.Domain.Characters
             for (int i = 0; i < TrainingQueue.Count; i++)
             {
                 TrainingQueue[i].WriteToHash(hasher);
+            }
+
+            Personality.WriteToHash(hasher);
+            hasher.Write(Biography.Count);
+            for (int i = 0; i < Biography.Count; i++)
+            {
+                Biography[i].WriteToHash(hasher);
             }
 
             hasher.Write(CombatExperience);

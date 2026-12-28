@@ -3,8 +3,10 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
+using Nindoryu.Domain.Relationships;
 
 namespace Nindoryu.Domain.World
 {
@@ -26,6 +28,9 @@ namespace Nindoryu.Domain.World
         public Dictionary<EntityId, ClanRecord> Clans { get; } = new Dictionary<EntityId, ClanRecord>();
         public Dictionary<EntityId, CharacterRecord> Characters { get; } = new Dictionary<EntityId, CharacterRecord>();
         public Dictionary<EntityId, MissionRecord> Missions { get; } = new Dictionary<EntityId, MissionRecord>();
+        public Dictionary<string, RelationshipRecord> Relationships { get; } = new Dictionary<string, RelationshipRecord>(System.StringComparer.Ordinal);
+        public Dictionary<EntityId, ActiveWorldEventRecord> ActiveEvents { get; } = new Dictionary<EntityId, ActiveWorldEventRecord>();
+        public List<ScheduledWorldEvent> ScheduledEvents { get; } = new List<ScheduledWorldEvent>();
         public List<HistoryRecord> HistoryLog { get; } = new List<HistoryRecord>();
 
         public PlayerProfile PlayerProfile { get; set; } = new PlayerProfile();
@@ -118,6 +123,21 @@ namespace Nindoryu.Domain.World
                 List<EntityId> missionIds = SortedKeys(Missions);
                 hasher.Write(missionIds.Count);
                 for (int i = 0; i < missionIds.Count; i++) Missions[missionIds[i]].WriteToHash(hasher);
+
+                // Relationships (按 PairKey 排序)
+                List<string> relKeys = new List<string>(Relationships.Keys);
+                relKeys.Sort(System.StringComparer.Ordinal);
+                hasher.Write(relKeys.Count);
+                for (int i = 0; i < relKeys.Count; i++) Relationships[relKeys[i]].WriteToHash(hasher);
+
+                // ActiveEvents
+                List<EntityId> eventIds = SortedKeys(ActiveEvents);
+                hasher.Write(eventIds.Count);
+                for (int i = 0; i < eventIds.Count; i++) ActiveEvents[eventIds[i]].WriteToHash(hasher);
+
+                // ScheduledEvents
+                hasher.Write(ScheduledEvents.Count);
+                for (int i = 0; i < ScheduledEvents.Count; i++) ScheduledEvents[i].WriteToHash(hasher);
 
                 // HistoryLog (按产生顺序追加)
                 hasher.Write(HistoryLog.Count);

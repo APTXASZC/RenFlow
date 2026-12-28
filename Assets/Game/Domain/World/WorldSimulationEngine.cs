@@ -7,13 +7,14 @@ using Nindoryu.Core.Random;
 using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 
 namespace Nindoryu.Domain.World
 {
     /// <summary>
-    /// 领域层世界模拟引擎：订阅日/月/年 Tick，以确定性顺序推进角色日常、任务结算、月度财政与年度编年史。
+    /// 领域层世界模拟引擎：订阅日/月/年 Tick，以确定性顺序推进角色日常、任务结算、随机事件链、月度财政与年度编年史。
     /// </summary>
     public sealed class WorldSimulationEngine
     {
@@ -26,6 +27,7 @@ namespace Nindoryu.Domain.World
         private readonly SkillCatalog _skillCatalog;
         private readonly TerrainCatalog _terrainCatalog;
         private readonly MissionCatalog _missionCatalog;
+        private readonly WorldEventCatalog _eventCatalog;
 
         private readonly ITickListener _dailyListener;
         private readonly ITickListener _monthlyListener;
@@ -37,7 +39,8 @@ namespace Nindoryu.Domain.World
             IEventBus eventBus,
             SkillCatalog skillCatalog = null,
             TerrainCatalog terrainCatalog = null,
-            MissionCatalog missionCatalog = null)
+            MissionCatalog missionCatalog = null,
+            WorldEventCatalog eventCatalog = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _balance = balance ?? throw new ArgumentNullException(nameof(balance));
@@ -45,6 +48,7 @@ namespace Nindoryu.Domain.World
             _skillCatalog = skillCatalog;
             _terrainCatalog = terrainCatalog;
             _missionCatalog = missionCatalog;
+            _eventCatalog = eventCatalog;
 
             _dailyListener = new DelegateTickListener(100, TickGranularity.Daily, OnDailyTick);
             _monthlyListener = new DelegateTickListener(200, TickGranularity.Monthly, OnMonthlyTick);
@@ -82,6 +86,11 @@ namespace Nindoryu.Domain.World
                 }
             }
 
+            if (_eventCatalog != null)
+            {
+                WorldEventSystem.ProcessDailyScheduledEvents(_world, date, _eventCatalog, _eventBus);
+            }
+
             if (_missionCatalog != null && _skillCatalog != null && _terrainCatalog != null)
             {
                 MissionSystem.ProcessDailyMissions(
@@ -106,14 +115,19 @@ namespace Nindoryu.Domain.World
                 DeterministicRng subRng = DeterministicRng.DeriveSubStream(
                     _world.Seed, character.Id, date.TotalDays, DailyTrainingSalt);
 
-                // 非玩家主控角色在空闲且状态良好时自主排程基础修炼
+                // 非玩家主控角色在空闲时经由性格效用评分 AI 自主决策
                 if (character.Id != _world.PlayerProfile.ControlledCharacterId &&
-                    character.TrainingQueue.Count == 0 &&
-                    character.Condition.CanTrain(_balance) &&
-                    character.Condition.Fatigue < _balance.FatigueWarningThreshold)
+                    character.TrainingQueue.Count == 0)
                 {
-                    TrainingType autoType = (TrainingType)subRng.NextInt(1, 7);
-                    character.TrainingQueue.Add(new TrainingTask(autoType, 15, TrainingIntensity.Normal));
+                    NpcDecisionResult decision = NpcUtilityAi.EvaluateDecision(
+                        _world, character, date, _balance, _missionCatalog, subRng);
+                    NpcUtilityAi.ExecuteDecision(
+                        _world, character, decision, date, _balance, _missionCatalog, subRng, _eventBus);
+
+                    if (decision.Action == NpcActionKind.TakeMission && _world.Index.IsCharacterOnMission(character.Id))
+                    {
+                        continue;
+                    }
                 }
 
                 DailyTrainingReport report = TrainingSystem.ProcessDailyTraining(
@@ -196,6 +210,11 @@ namespace Nindoryu.Domain.World
                     MissionSystem.GenerateVillageMissions(
                         _world, villageIds[i], _balance.MissionBoardTargetPerVillage, _missionCatalog, _world.Rng);
                 }
+            }
+
+            if (_eventCatalog != null)
+            {
+                WorldEventSystem.TryTriggerPeriodicEvent(_world, date, _eventCatalog, _world.Rng, _eventBus);
             }
 
             _eventBus.Publish(new MonthAdvancedEvent(date));

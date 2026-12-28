@@ -103,6 +103,14 @@
 | `MissionRecord` | `Status`（`Available`/`InProgress`/`PendingBattle`/`Completed`/`Failed`/`Expired`）、`ResolutionMode`（`AutoResolve`/`ManualBattle`）、`AssignedClanId`、`AssignedCharacterIds`、`BattleSeed` | 持久化任务实例；运行期忙碌锁由 `WorldIndex._activeCharacterMission` 维护 |
 | `DispatchMissionCommand` / `SettleManualMissionBattleCommand` | 任务派遣与手动战棋结算命令 | 个人模式限单人自控，忍族模式支持小队编成与权限校验 |
 
+### 2.6 性格、关系、传记与事件链模型
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `PersonalityProfile` / `NpcUtilityAi` | 8 种性格特质 + 4 项倾向轴（勇敢/野心/忠诚/社交） | 驱动空闲 Tier 1 NPC 在休养/修炼/接任务/社交间进行效用评分决策 |
+| `RelationshipRecord` | `PairKey`（规范序 `SmallId\|LargeId`）、`Kind`（熟人/挚友/劲敌/仇敌/师徒/亲族）、`Affinity`（`-100..+100`） | **单一事实来源**：仅存于 `WorldState.Relationships`，反向查询走 `WorldIndex.GetCharacterRelationships` |
+| `BiographyEntry` | `OccurredDay`、`Category`、`Summary`、`RelatedEntityId` | 角色结构化人生传记（保留最新 60 条防膨胀） |
+| `WorldEventCatalog` / `ActiveWorldEventRecord` / `ScheduledWorldEvent` | 从 `events.json` 加载的模板与运行期事件/延迟事件链 | `ResolveWorldEventCommand` 执行真实世界状态变更并预约后续事件 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |

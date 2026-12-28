@@ -4,6 +4,7 @@ using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.Player;
+using Nindoryu.Domain.Relationships;
 
 namespace Nindoryu.Domain.World
 {
@@ -125,6 +126,54 @@ namespace Nindoryu.Domain.World
             MissionId = missionId;
             FinalStatus = finalStatus;
             WealthDistributed = wealthDistributed;
+        }
+    }
+
+    public sealed class RelationshipChangedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId CharacterAId { get; }
+        public EntityId CharacterBId { get; }
+        public RelationshipKind Kind { get; }
+        public int Affinity { get; }
+
+        public RelationshipChangedEvent(long occurredDay, EntityId characterAId, EntityId characterBId, RelationshipKind kind, int affinity)
+        {
+            OccurredDay = occurredDay;
+            CharacterAId = characterAId;
+            CharacterBId = characterBId;
+            Kind = kind;
+            Affinity = affinity;
+        }
+    }
+
+    public sealed class WorldEventTriggeredEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId EventId { get; }
+        public string TemplateId { get; }
+        public string Title { get; }
+
+        public WorldEventTriggeredEvent(long occurredDay, EntityId eventId, string templateId, string title)
+        {
+            OccurredDay = occurredDay;
+            EventId = eventId;
+            TemplateId = templateId;
+            Title = title;
+        }
+    }
+
+    public sealed class WorldEventResolvedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId EventId { get; }
+        public string OptionId { get; }
+
+        public WorldEventResolvedEvent(long occurredDay, EntityId eventId, string optionId)
+        {
+            OccurredDay = occurredDay;
+            EventId = eventId;
+            OptionId = optionId;
         }
     }
 }

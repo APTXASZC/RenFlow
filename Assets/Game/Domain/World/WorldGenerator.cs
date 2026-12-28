@@ -7,6 +7,7 @@ using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
+using Nindoryu.Domain.Relationships;
 
 namespace Nindoryu.Domain.World
 {
@@ -149,6 +150,7 @@ namespace Nindoryu.Domain.World
                             : (rank == NinjaRank.Chunin ? world.Rng.NextInt(60, 180) : world.Rng.NextInt(0, 50));
 
                         ChakraAffinities affinities = RollAffinities(world.Rng);
+                        PersonalityProfile personality = RollPersonality(world.Rng);
 
                         CharacterRecord character = new CharacterRecord
                         {
@@ -165,10 +167,13 @@ namespace Nindoryu.Domain.World
                             Attributes = attrs,
                             Talents = talents,
                             ChakraAffinities = affinities,
+                            Personality = personality,
                             CombatExperience = combatExp,
                             Wealth = world.Rng.NextInt(100, 600),
                             TrainingProgress = 0
                         };
+
+                        character.AddBiography(0, "Origin", "出生于 " + clanName + "，隶属 " + villageName + "。", clanId);
 
                         if (skillCatalog != null)
                         {
@@ -222,6 +227,16 @@ namespace Nindoryu.Domain.World
 
             world.RebuildIndex();
 
+            // 建立初始家族族长与继承人亲族纽带
+            foreach (EntityId clanId in WorldState.SortedKeys(world.Clans))
+            {
+                ClanRecord clan = world.Clans[clanId];
+                if (clan.LeaderCharacterId.IsValid && clan.HeirCharacterId.IsValid)
+                {
+                    RelationshipSystem.EstablishKinBond(world, clan.LeaderCharacterId, clan.HeirCharacterId, 0, initialAffinity: 45);
+                }
+            }
+
             if (missionCatalog != null)
             {
                 List<EntityId> sortedVillageIds = WorldState.SortedKeys(world.Villages);
@@ -273,6 +288,31 @@ namespace Nindoryu.Domain.World
             }
 
             return affinities;
+        }
+
+        private static readonly PersonalityTrait[] AllTraits = (PersonalityTrait[])Enum.GetValues(typeof(PersonalityTrait));
+
+        private static PersonalityProfile RollPersonality(Nindoryu.Core.Random.DeterministicRng rng)
+        {
+            PersonalityProfile profile = new PersonalityProfile
+            {
+                Bravery = rng.NextInt(25, 80),
+                Ambition = rng.NextInt(25, 80),
+                Loyalty = rng.NextInt(30, 85),
+                Sociability = rng.NextInt(25, 80)
+            };
+
+            PersonalityTrait t1 = AllTraits[rng.NextInt(0, AllTraits.Length)];
+            PersonalityTrait t2 = AllTraits[rng.NextInt(0, AllTraits.Length)];
+            profile.AddTrait(t1);
+            profile.AddTrait(t2);
+
+            if (profile.HasTrait(PersonalityTrait.Brave)) profile.Bravery = Math.Min(100, profile.Bravery + 18);
+            if (profile.HasTrait(PersonalityTrait.Cautious)) profile.Bravery = Math.Max(0, profile.Bravery - 18);
+            if (profile.HasTrait(PersonalityTrait.Ambitious)) profile.Ambition = Math.Min(100, profile.Ambition + 18);
+            if (profile.HasTrait(PersonalityTrait.Loyal)) profile.Loyalty = Math.Min(100, profile.Loyalty + 18);
+            if (profile.HasTrait(PersonalityTrait.Gentle)) profile.Sociability = Math.Min(100, profile.Sociability + 15);
+            return profile;
         }
 
         private static void GrantStarterSkills(

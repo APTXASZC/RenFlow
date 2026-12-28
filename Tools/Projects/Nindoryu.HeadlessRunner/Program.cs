@@ -74,6 +74,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M1-04 Three-Tier Battle AI", new M1BattleAiTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M2-01 Training & Lifecycle", new M2TrainingLifecycleTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M2-02 Mission System", new M2MissionSystemTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M2-03 Social, AI & Events", new M2SocialAndEventsTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

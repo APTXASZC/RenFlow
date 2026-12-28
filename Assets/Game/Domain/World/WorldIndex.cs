@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using Nindoryu.Core.Common;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
+using Nindoryu.Domain.Relationships;
 
 namespace Nindoryu.Domain.World
 {
@@ -16,9 +18,11 @@ namespace Nindoryu.Domain.World
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _regionCharacters = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageMissions = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly Dictionary<EntityId, EntityId> _activeCharacterMission = new Dictionary<EntityId, EntityId>();
+        private readonly Dictionary<EntityId, SortedSet<string>> _characterRelationships = new Dictionary<EntityId, SortedSet<string>>();
         private readonly SortedSet<EntityId> _tier1Characters = new SortedSet<EntityId>();
 
         private static readonly EntityId[] EmptyIds = new EntityId[0];
+        private static readonly string[] EmptyKeys = new string[0];
 
         public void Rebuild(WorldState world)
         {
@@ -28,6 +32,7 @@ namespace Nindoryu.Domain.World
             _regionCharacters.Clear();
             _villageMissions.Clear();
             _activeCharacterMission.Clear();
+            _characterRelationships.Clear();
             _tier1Characters.Clear();
 
             foreach (ClanRecord clan in world.Clans.Values)
@@ -47,6 +52,18 @@ namespace Nindoryu.Domain.World
             {
                 IndexMission(mission);
             }
+
+            foreach (RelationshipRecord rel in world.Relationships.Values)
+            {
+                IndexRelationship(rel);
+            }
+        }
+
+        public void IndexRelationship(RelationshipRecord relationship)
+        {
+            if (relationship == null || string.IsNullOrEmpty(relationship.PairKey)) return;
+            AddKeyToBucket(_characterRelationships, relationship.CharacterAId, relationship.PairKey);
+            AddKeyToBucket(_characterRelationships, relationship.CharacterBId, relationship.PairKey);
         }
 
         public void IndexMission(MissionRecord mission)
@@ -134,6 +151,32 @@ namespace Nindoryu.Domain.World
         public bool IsCharacterOnMission(EntityId characterId)
         {
             return _activeCharacterMission.ContainsKey(characterId);
+        }
+
+        public IReadOnlyList<string> GetCharacterRelationshipKeys(EntityId characterId)
+        {
+            if (!_characterRelationships.TryGetValue(characterId, out SortedSet<string> set) || set.Count == 0)
+            {
+                return EmptyKeys;
+            }
+            string[] arr = new string[set.Count];
+            set.CopyTo(arr);
+            return arr;
+        }
+
+        public IReadOnlyList<RelationshipRecord> GetCharacterRelationships(WorldState world, EntityId characterId)
+        {
+            IReadOnlyList<string> keys = GetCharacterRelationshipKeys(characterId);
+            if (keys.Count == 0) return new RelationshipRecord[0];
+            List<RelationshipRecord> result = new List<RelationshipRecord>(keys.Count);
+            for (int i = 0; i < keys.Count; i++)
+            {
+                if (world.Relationships.TryGetValue(keys[i], out RelationshipRecord rec))
+                {
+                    result.Add(rec);
+                }
+            }
+            return result;
         }
 
         public IReadOnlyList<EntityId> GetAliveTier1Characters()
@@ -233,7 +276,39 @@ namespace Nindoryu.Domain.World
                 }
             }
 
+            foreach (RelationshipRecord rel in world.Relationships.Values)
+            {
+                if (!world.Characters.ContainsKey(rel.CharacterAId))
+                    errors.Add("Relationship " + rel.PairKey + " references missing CharacterAId " + rel.CharacterAId);
+                if (!world.Characters.ContainsKey(rel.CharacterBId))
+                    errors.Add("Relationship " + rel.PairKey + " references missing CharacterBId " + rel.CharacterBId);
+                if (rel.MentorId.IsValid && !world.Characters.ContainsKey(rel.MentorId))
+                    errors.Add("Relationship " + rel.PairKey + " references missing MentorId " + rel.MentorId);
+            }
+
+            foreach (ActiveWorldEventRecord ev in world.ActiveEvents.Values)
+            {
+                if (ev.RegionId.IsValid && !world.Regions.ContainsKey(ev.RegionId))
+                    errors.Add("WorldEvent " + ev.Id + " references missing RegionId " + ev.RegionId);
+                if (ev.VillageId.IsValid && !world.Villages.ContainsKey(ev.VillageId))
+                    errors.Add("WorldEvent " + ev.Id + " references missing VillageId " + ev.VillageId);
+                if (ev.ClanId.IsValid && !world.Clans.ContainsKey(ev.ClanId))
+                    errors.Add("WorldEvent " + ev.Id + " references missing ClanId " + ev.ClanId);
+                if (ev.CharacterId.IsValid && !world.Characters.ContainsKey(ev.CharacterId))
+                    errors.Add("WorldEvent " + ev.Id + " references missing CharacterId " + ev.CharacterId);
+            }
+
             return errors;
+        }
+
+        private static void AddKeyToBucket(Dictionary<EntityId, SortedSet<string>> dict, EntityId key, string value)
+        {
+            if (!dict.TryGetValue(key, out SortedSet<string> set))
+            {
+                set = new SortedSet<string>(System.StringComparer.Ordinal);
+                dict[key] = set;
+            }
+            set.Add(value);
         }
 
         private static void AddToBucket(Dictionary<EntityId, SortedSet<EntityId>> dict, EntityId key, EntityId value)

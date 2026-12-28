@@ -8,6 +8,7 @@ using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.NinjaArts;
+using Nindoryu.Domain.Relationships;
 using Nindoryu.Domain.World;
 
 namespace Nindoryu.Domain.Missions
@@ -352,6 +353,7 @@ namespace Nindoryu.Domain.Missions
             }
 
             world.Index.OnMissionStatusChanged(mission);
+            RecordSquadMissionBondsAndBiography(world, mission, victory, eventBus);
             eventBus?.Publish(new MissionSettledEvent(world.CurrentDay, mission.Id, mission.Status, wealthDistributed));
         }
 
@@ -462,7 +464,40 @@ namespace Nindoryu.Domain.Missions
             }
 
             world.Index.OnMissionStatusChanged(mission);
+            RecordSquadMissionBondsAndBiography(world, mission, success, eventBus);
             eventBus?.Publish(new MissionSettledEvent(date.TotalDays, mission.Id, mission.Status, wealthDistributed));
+        }
+
+        private static void RecordSquadMissionBondsAndBiography(
+            WorldState world,
+            MissionRecord mission,
+            bool victory,
+            IEventBus eventBus)
+        {
+            string resultLabel = victory ? "完成" : "受挫于";
+            for (int i = 0; i < mission.AssignedCharacterIds.Count; i++)
+            {
+                if (world.Characters.TryGetValue(mission.AssignedCharacterIds[i], out CharacterRecord ch))
+                {
+                    ch.AddBiography(world.CurrentDay, "Mission", resultLabel + "[" + mission.Rank + "]级任务「" + mission.Title + "」", mission.Id);
+                }
+            }
+
+            int affinityDelta = victory ? 6 : 3;
+            for (int i = 0; i < mission.AssignedCharacterIds.Count; i++)
+            {
+                for (int j = i + 1; j < mission.AssignedCharacterIds.Count; j++)
+                {
+                    RelationshipSystem.ModifyAffinity(
+                        world,
+                        mission.AssignedCharacterIds[i],
+                        mission.AssignedCharacterIds[j],
+                        affinityDelta,
+                        world.CurrentDay,
+                        "同队执行任务「" + mission.Title + "」",
+                        eventBus);
+                }
+            }
         }
 
         private static long DistributeRewards(WorldState world, MissionRecord mission, GlobalBalanceConfig balance)

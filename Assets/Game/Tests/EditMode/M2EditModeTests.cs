@@ -42,5 +42,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void MissionManualBattle_PendingBattlePauses_AndSettlesIdenticallyToAutoResolve() => _specs.MissionManualBattle_PendingBattlePauses_AndSettlesIdenticallyToAutoResolve();
         [Test] public void MissionSystem_InProgressSaveLoadRoundtrip_MatchesContinuousHash() => _specs.MissionSystem_InProgressSaveLoadRoundtrip_MatchesContinuousHash();
     }
+
+    public sealed class M2SocialAndEventsEditModeTests
+    {
+        private M2SocialAndEventsTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M2SocialAndEventsTests(configDir);
+        }
+
+        [Test] public void Personality_And_NpcUtilityAi_DifferentiatesBraveVsCautiousDecisions() => _specs.Personality_And_NpcUtilityAi_DifferentiatesBraveVsCautiousDecisions();
+        [Test] public void RelationshipSystem_SingleSourceOfTruth_AffinityPromotion_And_Integrity() => _specs.RelationshipSystem_SingleSourceOfTruth_AffinityPromotion_And_Integrity();
+        [Test] public void CharacterBiography_RecordsMilestonesFromMissionsAndRelationships() => _specs.CharacterBiography_RecordsMilestonesFromMissionsAndRelationships();
+        [Test] public void WorldEventCatalog_LoadsAndValidatesAllEventTemplatesAndChains() => _specs.WorldEventCatalog_LoadsAndValidatesAllEventTemplatesAndChains();
+        [Test] public void WorldEventChain_CaravanRaid_OptionReallyMutatesWorldAndTriggersFollowUp() => _specs.WorldEventChain_CaravanRaid_OptionReallyMutatesWorldAndTriggersFollowUp();
+        [Test] public void M2SocialAndEvents_SaveLoadRoundtrip_MatchesContinuousHash() => _specs.M2SocialAndEvents_SaveLoadRoundtrip_MatchesContinuousHash();
+    }
 }
 #endif

@@ -7,9 +7,11 @@ using Nindoryu.Application.Ports;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
 using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
+using Nindoryu.Domain.Relationships;
 using Nindoryu.Domain.World;
 using Nindoryu.Infrastructure.Serialization;
 
@@ -337,6 +339,29 @@ namespace Nindoryu.Infrastructure.Persistence
                         .Set("targetSkillId", qt.TargetSkillId ?? string.Empty)));
                 }
 
+                List<PersonalityTrait> sortedTraits = new List<PersonalityTrait>(ch.Personality.Traits);
+                sortedTraits.Sort();
+                List<JsonValue> traitArr = new List<JsonValue>(sortedTraits.Count);
+                for (int t = 0; t < sortedTraits.Count; t++) traitArr.Add(new JsonValue(sortedTraits[t].ToString()));
+
+                JsonObject personalityObj = new JsonObject()
+                    .Set("traits", traitArr)
+                    .Set("bravery", ch.Personality.Bravery)
+                    .Set("ambition", ch.Personality.Ambition)
+                    .Set("loyalty", ch.Personality.Loyalty)
+                    .Set("sociability", ch.Personality.Sociability);
+
+                List<JsonValue> bioArr = new List<JsonValue>(ch.Biography.Count);
+                for (int b = 0; b < ch.Biography.Count; b++)
+                {
+                    BiographyEntry be = ch.Biography[b];
+                    bioArr.Add(new JsonValue(new JsonObject()
+                        .Set("occurredDay", be.OccurredDay)
+                        .Set("category", be.Category ?? string.Empty)
+                        .Set("summary", be.Summary ?? string.Empty)
+                        .Set("relatedEntityId", be.RelatedEntityId.ToString())));
+                }
+
                 charArr.Add(new JsonValue(new JsonObject()
                     .Set("id", ch.Id.ToString())
                     .Set("name", ch.Name)
@@ -355,6 +380,8 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("condition", condObj)
                     .Set("attributeProgress", progObj)
                     .Set("trainingQueue", queueArr)
+                    .Set("personality", personalityObj)
+                    .Set("biography", bioArr)
                     .Set("combatExperience", ch.CombatExperience)
                     .Set("wealth", ch.Wealth)
                     .Set("trainingProgress", ch.TrainingProgress)));
@@ -399,12 +426,62 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("outcomeSummary", m.OutcomeSummary ?? string.Empty)));
             }
 
+            List<string> relKeys = new List<string>(world.Relationships.Keys);
+            relKeys.Sort(StringComparer.Ordinal);
+            List<JsonValue> relArr = new List<JsonValue>(relKeys.Count);
+            for (int i = 0; i < relKeys.Count; i++)
+            {
+                RelationshipRecord rel = world.Relationships[relKeys[i]];
+                relArr.Add(new JsonValue(new JsonObject()
+                    .Set("pairKey", rel.PairKey)
+                    .Set("characterAId", rel.CharacterAId.ToString())
+                    .Set("characterBId", rel.CharacterBId.ToString())
+                    .Set("kind", rel.Kind.ToString())
+                    .Set("affinity", rel.Affinity)
+                    .Set("mentorId", rel.MentorId.ToString())
+                    .Set("lastInteractionDay", rel.LastInteractionDay)));
+            }
+
+            List<JsonValue> activeEvArr = new List<JsonValue>();
+            foreach (EntityId id in WorldState.SortedKeys(world.ActiveEvents))
+            {
+                ActiveWorldEventRecord ev = world.ActiveEvents[id];
+                activeEvArr.Add(new JsonValue(new JsonObject()
+                    .Set("id", ev.Id.ToString())
+                    .Set("templateId", ev.TemplateId)
+                    .Set("title", ev.Title)
+                    .Set("triggeredDay", ev.TriggeredDay)
+                    .Set("regionId", ev.RegionId.ToString())
+                    .Set("villageId", ev.VillageId.ToString())
+                    .Set("clanId", ev.ClanId.ToString())
+                    .Set("characterId", ev.CharacterId.ToString())
+                    .Set("isResolved", ev.IsResolved)
+                    .Set("chosenOptionId", ev.ChosenOptionId ?? string.Empty)
+                    .Set("resolvedDay", ev.ResolvedDay)));
+            }
+
+            List<JsonValue> schedEvArr = new List<JsonValue>(world.ScheduledEvents.Count);
+            for (int i = 0; i < world.ScheduledEvents.Count; i++)
+            {
+                ScheduledWorldEvent sv = world.ScheduledEvents[i];
+                schedEvArr.Add(new JsonValue(new JsonObject()
+                    .Set("scheduledDay", sv.ScheduledDay)
+                    .Set("templateId", sv.TemplateId)
+                    .Set("regionId", sv.RegionId.ToString())
+                    .Set("villageId", sv.VillageId.ToString())
+                    .Set("clanId", sv.ClanId.ToString())
+                    .Set("characterId", sv.CharacterId.ToString())));
+            }
+
             JsonObject entitiesObj = new JsonObject()
                 .Set("regions", regionArr)
                 .Set("villages", villageArr)
                 .Set("clans", clanArr)
                 .Set("characters", charArr)
-                .Set("missions", missionArr);
+                .Set("missions", missionArr)
+                .Set("relationships", relArr)
+                .Set("activeEvents", activeEvArr)
+                .Set("scheduledEvents", schedEvArr);
 
             List<JsonValue> permArr = new List<JsonValue>();
             for (int i = 0; i < world.PlayerProfile.Permissions.Count; i++)
@@ -620,6 +697,8 @@ namespace Nindoryu.Infrastructure.Persistence
                         ChakraControl = progObj.GetRequiredInt("chakraControl")
                     },
                     TrainingQueue = queue,
+                    Personality = ReadPersonality(chObj),
+                    Biography = ReadBiography(chObj),
                     CombatExperience = chObj.GetRequiredInt("combatExperience"),
                     Wealth = chObj.GetRequiredLong("wealth"),
                     TrainingProgress = chObj.GetRequiredLong("trainingProgress")
@@ -669,6 +748,65 @@ namespace Nindoryu.Infrastructure.Persistence
                 }
             }
 
+            if (entitiesObj.TryGetValue("relationships", out JsonValue relsVal) && !relsVal.IsNull)
+            {
+                foreach (JsonValue item in relsVal.AsArray())
+                {
+                    JsonObject rObj = item.AsObject();
+                    RelationshipRecord rel = new RelationshipRecord
+                    {
+                        PairKey = rObj.GetRequiredString("pairKey"),
+                        CharacterAId = EntityId.Parse(rObj.GetRequiredString("characterAId")),
+                        CharacterBId = EntityId.Parse(rObj.GetRequiredString("characterBId")),
+                        Kind = (RelationshipKind)Enum.Parse(typeof(RelationshipKind), rObj.GetRequiredString("kind"), false),
+                        Affinity = rObj.GetRequiredInt("affinity"),
+                        MentorId = EntityId.Parse(rObj.GetRequiredString("mentorId")),
+                        LastInteractionDay = rObj.GetRequiredLong("lastInteractionDay")
+                    };
+                    world.Relationships[rel.PairKey] = rel;
+                }
+            }
+
+            if (entitiesObj.TryGetValue("activeEvents", out JsonValue activeEvVal) && !activeEvVal.IsNull)
+            {
+                foreach (JsonValue item in activeEvVal.AsArray())
+                {
+                    JsonObject eObj = item.AsObject();
+                    ActiveWorldEventRecord ev = new ActiveWorldEventRecord
+                    {
+                        Id = EntityId.Parse(eObj.GetRequiredString("id")),
+                        TemplateId = eObj.GetRequiredString("templateId"),
+                        Title = eObj.GetRequiredString("title"),
+                        TriggeredDay = eObj.GetRequiredLong("triggeredDay"),
+                        RegionId = EntityId.Parse(eObj.GetRequiredString("regionId")),
+                        VillageId = EntityId.Parse(eObj.GetRequiredString("villageId")),
+                        ClanId = EntityId.Parse(eObj.GetRequiredString("clanId")),
+                        CharacterId = EntityId.Parse(eObj.GetRequiredString("characterId")),
+                        IsResolved = eObj.GetRequiredBool("isResolved"),
+                        ChosenOptionId = eObj.GetOptionalString("chosenOptionId", string.Empty),
+                        ResolvedDay = eObj.GetRequiredLong("resolvedDay")
+                    };
+                    world.ActiveEvents[ev.Id] = ev;
+                }
+            }
+
+            if (entitiesObj.TryGetValue("scheduledEvents", out JsonValue schedEvVal) && !schedEvVal.IsNull)
+            {
+                foreach (JsonValue item in schedEvVal.AsArray())
+                {
+                    JsonObject sObj = item.AsObject();
+                    world.ScheduledEvents.Add(new ScheduledWorldEvent
+                    {
+                        ScheduledDay = sObj.GetRequiredLong("scheduledDay"),
+                        TemplateId = sObj.GetRequiredString("templateId"),
+                        RegionId = EntityId.Parse(sObj.GetRequiredString("regionId")),
+                        VillageId = EntityId.Parse(sObj.GetRequiredString("villageId")),
+                        ClanId = EntityId.Parse(sObj.GetRequiredString("clanId")),
+                        CharacterId = EntityId.Parse(sObj.GetRequiredString("characterId"))
+                    });
+                }
+            }
+
             JsonObject playerObj = bundle.Player;
             PlayerProfile profile = new PlayerProfile
             {
@@ -704,6 +842,38 @@ namespace Nindoryu.Infrastructure.Persistence
             }
 
             return world;
+        }
+
+        private static PersonalityProfile ReadPersonality(JsonObject chObj)
+        {
+            PersonalityProfile profile = new PersonalityProfile();
+            if (!chObj.TryGetValue("personality", out JsonValue pVal) || pVal.IsNull) return profile;
+            JsonObject pObj = pVal.AsObject();
+            foreach (JsonValue tv in pObj.GetRequiredArray("traits"))
+            {
+                profile.AddTrait((PersonalityTrait)Enum.Parse(typeof(PersonalityTrait), tv.AsString(), false));
+            }
+            profile.Bravery = pObj.GetRequiredInt("bravery");
+            profile.Ambition = pObj.GetRequiredInt("ambition");
+            profile.Loyalty = pObj.GetRequiredInt("loyalty");
+            profile.Sociability = pObj.GetRequiredInt("sociability");
+            return profile;
+        }
+
+        private static List<BiographyEntry> ReadBiography(JsonObject chObj)
+        {
+            List<BiographyEntry> list = new List<BiographyEntry>();
+            if (!chObj.TryGetValue("biography", out JsonValue bVal) || bVal.IsNull) return list;
+            foreach (JsonValue item in bVal.AsArray())
+            {
+                JsonObject bObj = item.AsObject();
+                list.Add(new BiographyEntry(
+                    bObj.GetRequiredLong("occurredDay"),
+                    bObj.GetOptionalString("category", string.Empty),
+                    bObj.GetOptionalString("summary", string.Empty),
+                    EntityId.Parse(bObj.GetRequiredString("relatedEntityId"))));
+            }
+            return list;
         }
 
         private static void WriteJsonFile(string path, JsonObject obj)
