@@ -3,7 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using Nindoryu.Application.Coordinators;
+using Nindoryu.Application.Services;
 using Nindoryu.Core.Logging;
+using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.NinjaArts;
+using Nindoryu.Domain.Battle;
 using Nindoryu.Infrastructure.Config;
 using Nindoryu.Infrastructure.Persistence;
 using Nindoryu.TestSpecs;
@@ -40,9 +44,17 @@ namespace Nindoryu.HeadlessRunner
                 return RunHeadlessSimulation(configDir, saveDir, seed, days);
             }
 
+            if (HasFlag(args, "--battle-sim"))
+            {
+                int count = ParseIntOption(args, "--count", 1000);
+                int seed = ParseIntOption(args, "--seed", 20260401);
+                return RunBattleBenchmark(configDir, count, seed);
+            }
+
             Console.WriteLine("Usage:");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --test");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --simulate [--seed 20261228] [--days 360] [--save-dir <dir>]");
+            Console.WriteLine("  Nindoryu.HeadlessRunner.exe --battle-sim [--count 1000] [--seed 20260401]");
             return 2;
         }
 
@@ -59,6 +71,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M1-01 Character & Damage", new M1CharacterAndDamageTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M1-02 Ninja Arts & Pipeline", new M1NinjaArtsTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M1-03 SRPG Battle Engine", new M1BattleEngineTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M1-04 Three-Tier Battle AI", new M1BattleAiTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 
@@ -120,6 +133,37 @@ namespace Nindoryu.HeadlessRunner
             Console.WriteLine("Elapsed:     " + sw.ElapsedMilliseconds + " ms");
 
             return hashMatch ? 0 : 1;
+        }
+
+        private static int RunBattleBenchmark(string configDir, int count, int seed)
+        {
+            Console.WriteLine("=== Nindoryu 4v4 SRPG Battle AI Benchmark ===");
+            Console.WriteLine("Matches: " + count + ", BaseSeed: " + seed);
+
+            JsonConfigProvider provider = new JsonConfigProvider(configDir);
+            GlobalBalanceConfig balance = provider.LoadGlobalBalanceConfig();
+            SkillCatalog skills = provider.LoadSkillCatalog();
+            TerrainCatalog terrains = provider.LoadTerrainCatalog();
+
+            BattleBenchmarkService service = new BattleBenchmarkService();
+            BattleBenchmarkReport report = service.Run4v4Benchmark(count, seed, balance, skills, terrains);
+
+            Console.WriteLine("Player Wins:   " + report.PlayerWins + " (" + (report.PlayerWinRate * 100.0).ToString("F2") + "%)");
+            Console.WriteLine("Enemy Wins:    " + report.EnemyWins + " (" + ((double)report.EnemyWins / report.TotalMatches * 100.0).ToString("F2") + "%)");
+            Console.WriteLine("Draw/Timeouts: " + report.DrawTimeouts + " (" + (report.DrawRate * 100.0).ToString("F2") + "%)");
+            Console.WriteLine("Rounds:        Avg=" + report.AverageRounds.ToString("F2") +
+                              ", Min=" + report.MinRounds + ", Max=" + report.MaxRounds);
+            Console.WriteLine("Elapsed:       " + report.ElapsedMs + " ms (" +
+                              ((double)report.ElapsedMs / report.TotalMatches).ToString("F2") + " ms/match)");
+            Console.WriteLine("--- Element Win Rates ---");
+            for (int i = 0; i < report.ElementStats.Count; i++)
+            {
+                ElementWinStats st = report.ElementStats[i];
+                Console.WriteLine("  " + st.Element.ToDisplayName() + " (" + st.Element + "): " +
+                                  st.Wins + "/" + st.Appearances + " (" + (st.WinRate * 100.0).ToString("F2") + "%)");
+            }
+
+            return 0;
         }
 
         private static string LocateRepoRoot()

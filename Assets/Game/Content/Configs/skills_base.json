@@ -103,10 +103,10 @@
       "skillType": "Ninjutsu",
       "element": "Gale",
       "rank": "C",
-      "chakraCost": 22,
-      "cooldown": 1,
+      "chakraCost": 24,
+      "cooldown": 2,
       "minRange": 1,
-      "maxRange": 4,
+      "maxRange": 3,
       "areaShape": "Line",
       "areaRadius": 2,
       "targetRule": "Enemy",
@@ -116,7 +116,7 @@
       "requiredMind": 12,
       "requiredChakraControl": 14,
       "effects": [
-        { "kind": "Damage", "damageCategory": "Ninjutsu", "powerMultiplier": 1.35 },
+        { "kind": "Damage", "damageCategory": "Ninjutsu", "powerMultiplier": 1.25 },
         { "kind": "Knockback", "magnitude": 1 }
       ]
     },
@@ -127,7 +127,7 @@
       "skillType": "Ninjutsu",
       "element": "Thunder",
       "rank": "C",
-      "chakraCost": 26,
+      "chakraCost": 22,
       "cooldown": 2,
       "minRange": 1,
       "maxRange": 3,
@@ -140,8 +140,8 @@
       "requiredMind": 14,
       "requiredChakraControl": 16,
       "effects": [
-        { "kind": "Damage", "damageCategory": "Ninjutsu", "powerMultiplier": 1.50 },
-        { "kind": "ApplyStatus", "statusType": "Paralyze", "triggerChance": 0.35, "durationTurns": 1, "magnitude": 0 }
+        { "kind": "Damage", "damageCategory": "Ninjutsu", "powerMultiplier": 1.85 },
+        { "kind": "ApplyStatus", "statusType": "Paralyze", "triggerChance": 0.45, "durationTurns": 1, "magnitude": 0 }
       ]
     },
     {
@@ -152,7 +152,7 @@
       "element": "Earth",
       "rank": "C",
       "chakraCost": 22,
-      "cooldown": 2,
+      "cooldown": 3,
       "minRange": 0,
       "maxRange": 2,
       "areaShape": "Single",
@@ -164,7 +164,7 @@
       "requiredMind": 10,
       "requiredChakraControl": 12,
       "effects": [
-        { "kind": "Shield", "powerMultiplier": 1.40 },
+        { "kind": "Shield", "powerMultiplier": 1.20 },
         { "kind": "ApplyStatus", "statusType": "DefenseUp", "triggerChance": 1.0, "durationTurns": 2, "magnitude": 0 }
       ]
     },
@@ -175,8 +175,8 @@
       "skillType": "Ninjutsu",
       "element": "Earth",
       "rank": "B",
-      "chakraCost": 28,
-      "cooldown": 3,
+      "chakraCost": 24,
+      "cooldown": 2,
       "minRange": 1,
       "maxRange": 3,
       "areaShape": "Single",
@@ -188,7 +188,7 @@
       "requiredMind": 20,
       "requiredChakraControl": 20,
       "effects": [
-        { "kind": "Damage", "damageCategory": "Ninjutsu", "powerMultiplier": 1.20 },
+        { "kind": "Damage", "damageCategory": "Ninjutsu", "powerMultiplier": 1.50 },
         { "kind": "ChangeTerrain", "targetTerrain": "Mountain" }
       ]
     },
@@ -212,7 +212,7 @@
       "requiredMind": 12,
       "requiredChakraControl": 14,
       "effects": [
-        { "kind": "Damage", "damageCategory": "Ninjutsu", "powerMultiplier": 1.30 },
+        { "kind": "Damage", "damageCategory": "Ninjutsu", "powerMultiplier": 1.45 },
         { "kind": "ApplyStatus", "statusType": "Wet", "triggerChance": 0.90, "durationTurns": 2, "magnitude": 0 },
         { "kind": "ChangeTerrain", "targetTerrain": "River" }
       ]
@@ -225,7 +225,7 @@
       "element": "Tide",
       "rank": "C",
       "chakraCost": 20,
-      "cooldown": 1,
+      "cooldown": 2,
       "minRange": 0,
       "maxRange": 2,
       "areaShape": "Single",
@@ -237,7 +237,7 @@
       "requiredMind": 12,
       "requiredChakraControl": 14,
       "effects": [
-        { "kind": "Heal", "powerMultiplier": 1.50 },
+        { "kind": "Heal", "powerMultiplier": 1.25 },
         { "kind": "DispelDebuffs" }
       ]
     },
@@ -271,8 +271,8 @@
       "skillType": "Tactical",
       "element": "None",
       "rank": "D",
-      "chakraCost": 16,
-      "cooldown": 3,
+      "chakraCost": 20,
+      "cooldown": 4,
       "minRange": 0,
       "maxRange": 0,
       "areaShape": "Self",

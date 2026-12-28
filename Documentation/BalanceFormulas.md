@@ -54,6 +54,11 @@ $$D = \max\left(D_{\min},\; A \times M \times \frac{C}{C + R \times K} \times E_
   - 击退碰撞伤害 `knockbackCollisionDamage`：`15`（撞墙或撞击其他单位双方受创）
   - 燃烧地块伤害 `burningTileDamage`：`10`（踏入或回合开始结算）
   - 最大攀爬高度差 `maxClimbHeight`：`2`
+- **三层战斗 AI 评分权重（`balance_global.json`）**：
+  - 击杀额外激励 `aiKillBonus`：`200.0`
+  - 医疗救护权重 `aiHealWeight`：`1.35`（低于 `aiWoundedHpThreshold = 0.45` 时触发紧急护卫姿态）
+  - 地形掩体权重 `aiTerrainCoverWeight`：`2.5`；高地权重 `aiElevationWeight`：`8.0`
+  - 燃烧地块惩罚 `aiBurningTilePenalty`：`45.0`；查克拉消耗惩罚 `aiChakraCostPenalty`：`0.35`
 
 ## 4. 派生战斗属性公式（`CharacterStatCalculator`）
 

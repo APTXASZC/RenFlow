@@ -63,5 +63,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void BattleEngine_Move_Skill_HighGround_KnockbackCollision_And_TerrainChange() => _specs.BattleEngine_Move_Skill_HighGround_KnockbackCollision_And_TerrainChange();
         [Test] public void BattleEngine_Full4v4DeterministicBattle_ReachesVictory_AndMatchesHashOnReplay() => _specs.BattleEngine_Full4v4DeterministicBattle_ReachesVictory_AndMatchesHashOnReplay();
     }
+
+    public sealed class M1BattleAiEditModeTests
+    {
+        private M1BattleAiTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M1BattleAiTests(configDir);
+        }
+
+        [Test] public void TacticalLayer_SelectsPosture_BasedOnTeamHealthAndNumbers() => _specs.TacticalLayer_SelectsPosture_BasedOnTeamHealthAndNumbers();
+        [Test] public void UnitAi_PrioritizesLethalKill_AndAvoidsBurningTile() => _specs.UnitAi_PrioritizesLethalKill_AndAvoidsBurningTile();
+        [Test] public void UnitAi_UsesMedicalHealOnCriticallyWoundedAlly() => _specs.UnitAi_UsesMedicalHealOnCriticallyWoundedAlly();
+        [Test] public void UnitAi_UsesStealthAndSubstitutionTactically() => _specs.UnitAi_UsesStealthAndSubstitutionTactically();
+        [Test] public void AutoBattle_SameSeed_Produces100PercentIdenticalBattleHash() => _specs.AutoBattle_SameSeed_Produces100PercentIdenticalBattleHash();
+        [Test] public void BattleBenchmark_100Matches_HealthyRoundsLowDrawsBalancedWinRate() => _specs.BattleBenchmark_100Matches_HealthyRoundsLowDrawsBalancedWinRate();
+    }
 }
 #endif

@@ -59,15 +59,15 @@ namespace Nindoryu.Domain.Configs
         public long BaseMonthlyNinjaSalary { get; set; } = 50;
 
         // 派生战斗属性参数
-        public int BaseMaxHp { get; set; } = 100;
-        public int HpPerBody { get; set; } = 12;
+        public int BaseMaxHp { get; set; } = 80;
+        public int HpPerBody { get; set; } = 8;
         public int BaseMaxChakra { get; set; } = 50;
         public int ChakraPerPool { get; set; } = 10;
         public double ChakraRegenPerPool { get; set; } = 0.25;
         public double ChakraRegenPerControl { get; set; } = 0.15;
-        public double PhysicalAttackPerBody { get; set; } = 2.2;
+        public double PhysicalAttackPerBody { get; set; } = 2.5;
         public double PhysicalAttackPerAgility { get; set; } = 0.6;
-        public double NinjutsuAttackPerMind { get; set; } = 2.0;
+        public double NinjutsuAttackPerMind { get; set; } = 2.3;
         public double NinjutsuAttackPerControl { get; set; } = 1.0;
         public double PhysicalDefensePerBody { get; set; } = 1.6;
         public double NinjutsuDefensePerMind { get; set; } = 1.4;
@@ -124,6 +124,15 @@ namespace Nindoryu.Domain.Configs
         public int BurningTileDamage { get; set; } = 10;
         public int MaxClimbHeight { get; set; } = 2;
 
+        // 三层战斗 AI 评分权重
+        public double AiKillBonus { get; set; } = 200.0;
+        public double AiHealWeight { get; set; } = 1.35;
+        public double AiWoundedHpThreshold { get; set; } = 0.45;
+        public double AiTerrainCoverWeight { get; set; } = 2.5;
+        public double AiElevationWeight { get; set; } = 8.0;
+        public double AiBurningTilePenalty { get; set; } = 45.0;
+        public double AiChakraCostPenalty { get; set; } = 0.35;
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -179,6 +188,14 @@ namespace Nindoryu.Domain.Configs
             if (KnockbackCollisionDamage < 0) throw new InvalidOperationException("KnockbackCollisionDamage cannot be negative.");
             if (BurningTileDamage < 0) throw new InvalidOperationException("BurningTileDamage cannot be negative.");
             if (MaxClimbHeight < 0) throw new InvalidOperationException("MaxClimbHeight cannot be negative.");
+            if (AiKillBonus < 0.0) throw new InvalidOperationException("AiKillBonus cannot be negative.");
+            if (AiHealWeight < 0.0) throw new InvalidOperationException("AiHealWeight cannot be negative.");
+            if (AiWoundedHpThreshold <= 0.0 || AiWoundedHpThreshold >= 1.0)
+                throw new InvalidOperationException("AiWoundedHpThreshold must be in (0, 1).");
+            if (AiTerrainCoverWeight < 0.0) throw new InvalidOperationException("AiTerrainCoverWeight cannot be negative.");
+            if (AiElevationWeight < 0.0) throw new InvalidOperationException("AiElevationWeight cannot be negative.");
+            if (AiBurningTilePenalty < 0.0) throw new InvalidOperationException("AiBurningTilePenalty cannot be negative.");
+            if (AiChakraCostPenalty < 0.0) throw new InvalidOperationException("AiChakraCostPenalty cannot be negative.");
         }
     }
 }

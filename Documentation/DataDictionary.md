@@ -90,6 +90,8 @@
 | `GridPathfinder` | `ComputeReachable`（Dijkstra）、`FindPath`（A*） | 支持地形消耗、最大攀爬高差、友军穿行与障碍/敌军阻挡 |
 | `SkillAreaCalculator` | `GetCastableTargetTiles`、`GetAffectedCells` | 覆盖 `Single`/`Self`/`Line`/`Cross`/`Circle`/`Cone` |
 | `BattleUnit` / `BattleEngine` | `ChargeTime`、回合行动标记、`MoveActiveUnit`、`UseSkill`、`EndTurn`、`GetTurnOrderPreview` | 整数 CT 行动条、高地/掩体修正、击退碰撞、地形改造与胜负结算 |
+| `TacticalPosture` / `BattleAiPlan` | `Aggressive` / `Balanced` / `Defensive` / `ProtectWounded` / `Retreat`；自由技、移动格、主技能与目标格 | 三层确定性战术 AI（`BattleAiController`）输出 |
+| `AutoBattleSummary` / `BattleBenchmarkReport` | 胜负、回合数、存活数、哈希；千场压测胜率/平局率/五属性胜率统计 | `BattleAiController.RunBattleToCompletion` 与 `BattleBenchmarkService` 输出 |
 
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |

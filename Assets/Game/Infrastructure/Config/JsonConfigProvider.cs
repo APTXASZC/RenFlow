@@ -136,7 +136,14 @@ namespace Nindoryu.Infrastructure.Config
                 LowGroundMaxPenalty = root.GetRequiredDouble("lowGroundMaxPenalty"),
                 KnockbackCollisionDamage = root.GetRequiredInt("knockbackCollisionDamage"),
                 BurningTileDamage = root.GetRequiredInt("burningTileDamage"),
-                MaxClimbHeight = root.GetRequiredInt("maxClimbHeight")
+                MaxClimbHeight = root.GetRequiredInt("maxClimbHeight"),
+                AiKillBonus = root.GetRequiredDouble("aiKillBonus"),
+                AiHealWeight = root.GetRequiredDouble("aiHealWeight"),
+                AiWoundedHpThreshold = root.GetRequiredDouble("aiWoundedHpThreshold"),
+                AiTerrainCoverWeight = root.GetRequiredDouble("aiTerrainCoverWeight"),
+                AiElevationWeight = root.GetRequiredDouble("aiElevationWeight"),
+                AiBurningTilePenalty = root.GetRequiredDouble("aiBurningTilePenalty"),
+                AiChakraCostPenalty = root.GetRequiredDouble("aiChakraCostPenalty")
             };
 
             config.Validate();
