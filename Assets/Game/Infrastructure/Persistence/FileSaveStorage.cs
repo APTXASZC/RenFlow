@@ -311,6 +311,31 @@ namespace Nindoryu.Infrastructure.Persistence
                         .Set("proficiency", sk.Proficiency)));
                 }
 
+                JsonObject condObj = new JsonObject()
+                    .Set("fatigue", ch.Condition.Fatigue)
+                    .Set("injurySeverity", ch.Condition.InjurySeverity)
+                    .Set("morale", ch.Condition.Morale);
+
+                JsonObject progObj = new JsonObject()
+                    .Set("body", ch.AttributeProgress.Body)
+                    .Set("agility", ch.AttributeProgress.Agility)
+                    .Set("mind", ch.AttributeProgress.Mind)
+                    .Set("perception", ch.AttributeProgress.Perception)
+                    .Set("chakraPool", ch.AttributeProgress.ChakraPool)
+                    .Set("chakraControl", ch.AttributeProgress.ChakraControl);
+
+                List<JsonValue> queueArr = new List<JsonValue>(ch.TrainingQueue.Count);
+                for (int q = 0; q < ch.TrainingQueue.Count; q++)
+                {
+                    TrainingTask qt = ch.TrainingQueue[q];
+                    queueArr.Add(new JsonValue(new JsonObject()
+                        .Set("type", qt.Type.ToString())
+                        .Set("intensity", qt.Intensity.ToString())
+                        .Set("remainingDays", qt.RemainingDays)
+                        .Set("mentorId", qt.MentorId.ToString())
+                        .Set("targetSkillId", qt.TargetSkillId ?? string.Empty)));
+                }
+
                 charArr.Add(new JsonValue(new JsonObject()
                     .Set("id", ch.Id.ToString())
                     .Set("name", ch.Name)
@@ -326,6 +351,9 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("talents", talentObj)
                     .Set("chakraAffinities", affinityObj)
                     .Set("learnedSkills", skillsArr)
+                    .Set("condition", condObj)
+                    .Set("attributeProgress", progObj)
+                    .Set("trainingQueue", queueArr)
                     .Set("combatExperience", ch.CombatExperience)
                     .Set("wealth", ch.Wealth)
                     .Set("trainingProgress", ch.TrainingProgress)));
@@ -487,6 +515,20 @@ namespace Nindoryu.Infrastructure.Persistence
                         skObj.GetRequiredInt("proficiency")));
                 }
 
+                JsonObject condObj = chObj.GetRequiredObject("condition");
+                JsonObject progObj = chObj.GetRequiredObject("attributeProgress");
+                List<TrainingTask> queue = new List<TrainingTask>();
+                foreach (JsonValue qVal in chObj.GetRequiredArray("trainingQueue"))
+                {
+                    JsonObject qObj = qVal.AsObject();
+                    queue.Add(new TrainingTask(
+                        (TrainingType)Enum.Parse(typeof(TrainingType), qObj.GetRequiredString("type"), false),
+                        qObj.GetRequiredInt("remainingDays"),
+                        (TrainingIntensity)Enum.Parse(typeof(TrainingIntensity), qObj.GetRequiredString("intensity"), false),
+                        EntityId.Parse(qObj.GetRequiredString("mentorId")),
+                        qObj.GetOptionalString("targetSkillId", string.Empty)));
+                }
+
                 CharacterRecord ch = new CharacterRecord
                 {
                     Id = EntityId.Parse(chObj.GetRequiredString("id")),
@@ -521,6 +563,22 @@ namespace Nindoryu.Infrastructure.Persistence
                         affinityObj.GetRequiredInt("earth"),
                         affinityObj.GetRequiredInt("tide")),
                     LearnedSkills = learnedSkills,
+                    Condition = new CharacterCondition
+                    {
+                        Fatigue = condObj.GetRequiredInt("fatigue"),
+                        InjurySeverity = condObj.GetRequiredInt("injurySeverity"),
+                        Morale = condObj.GetRequiredInt("morale")
+                    },
+                    AttributeProgress = new AttributeProgress
+                    {
+                        Body = progObj.GetRequiredInt("body"),
+                        Agility = progObj.GetRequiredInt("agility"),
+                        Mind = progObj.GetRequiredInt("mind"),
+                        Perception = progObj.GetRequiredInt("perception"),
+                        ChakraPool = progObj.GetRequiredInt("chakraPool"),
+                        ChakraControl = progObj.GetRequiredInt("chakraControl")
+                    },
+                    TrainingQueue = queue,
                     CombatExperience = chObj.GetRequiredInt("combatExperience"),
                     Wealth = chObj.GetRequiredLong("wealth"),
                     TrainingProgress = chObj.GetRequiredLong("trainingProgress")

@@ -154,13 +154,15 @@ namespace Nindoryu.Application.Coordinators
         {
             Commands.RegisterHandler(new SwitchViewModeHandler(EventBus));
             Commands.RegisterHandler(new GrantClanAllowanceHandler());
+            Commands.RegisterHandler(new EnqueueTrainingHandler(() => BalanceConfig, () => SkillCatalog));
+            Commands.RegisterHandler(new ClearTrainingQueueHandler());
         }
 
         private void BindWorld(WorldState world)
         {
             ActiveWorld = world;
             _scheduler = new TickScheduler(world.CurrentDate);
-            _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus);
+            _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus, SkillCatalog);
             _simulationEngine.Attach(_scheduler);
         }
 

@@ -133,6 +133,22 @@ namespace Nindoryu.Domain.Configs
         public double AiBurningTilePenalty { get; set; } = 45.0;
         public double AiChakraCostPenalty { get; set; } = 0.35;
 
+        // 修炼队列、生命周期与伤病恢复参数
+        public int TrainingPointsPerAttribute { get; set; } = 1000;
+        public double BaseDailyTrainingGain { get; set; } = 35.0;
+        public int MaxTrainingQueueLength { get; set; } = 3;
+        public double MentorMaxBonus { get; set; } = 0.35;
+        public double FacilityBonusPerLevel { get; set; } = 0.10;
+        public int FatigueMax { get; set; } = 100;
+        public int FatigueWarningThreshold { get; set; } = 65;
+        public int FatigueDailyRestRecovery { get; set; } = 25;
+        public int TrainingBaseFatigueCost { get; set; } = 12;
+        public double InjuryBaseRiskAtMaxFatigue { get; set; } = 0.25;
+        public int InjuryDailyHealRate { get; set; } = 8;
+        public int InjuryDisableThreshold { get; set; } = 60;
+        public double MaxFatigueTrainingPenalty { get; set; } = 0.60;
+        public List<double> LifeStageLearningMultipliers { get; set; } = new List<double> { 0.40, 1.20, 1.15, 1.00, 0.75, 0.45 };
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -196,6 +212,29 @@ namespace Nindoryu.Domain.Configs
             if (AiElevationWeight < 0.0) throw new InvalidOperationException("AiElevationWeight cannot be negative.");
             if (AiBurningTilePenalty < 0.0) throw new InvalidOperationException("AiBurningTilePenalty cannot be negative.");
             if (AiChakraCostPenalty < 0.0) throw new InvalidOperationException("AiChakraCostPenalty cannot be negative.");
+            if (TrainingPointsPerAttribute < 100) throw new InvalidOperationException("TrainingPointsPerAttribute must be >= 100.");
+            if (BaseDailyTrainingGain <= 0.0) throw new InvalidOperationException("BaseDailyTrainingGain must be > 0.");
+            if (MaxTrainingQueueLength < 1) throw new InvalidOperationException("MaxTrainingQueueLength must be >= 1.");
+            if (MentorMaxBonus < 0.0) throw new InvalidOperationException("MentorMaxBonus cannot be negative.");
+            if (FatigueMax < 10) throw new InvalidOperationException("FatigueMax must be >= 10.");
+            if (FatigueWarningThreshold < 0 || FatigueWarningThreshold >= FatigueMax)
+                throw new InvalidOperationException("FatigueWarningThreshold must be in [0, FatigueMax).");
+            if (FatigueDailyRestRecovery < 1) throw new InvalidOperationException("FatigueDailyRestRecovery must be >= 1.");
+            if (TrainingBaseFatigueCost < 0) throw new InvalidOperationException("TrainingBaseFatigueCost cannot be negative.");
+            if (InjuryBaseRiskAtMaxFatigue < 0.0 || InjuryBaseRiskAtMaxFatigue > 1.0)
+                throw new InvalidOperationException("InjuryBaseRiskAtMaxFatigue must be in [0, 1].");
+            if (InjuryDailyHealRate < 1) throw new InvalidOperationException("InjuryDailyHealRate must be >= 1.");
+            if (InjuryDisableThreshold < 1 || InjuryDisableThreshold > 100)
+                throw new InvalidOperationException("InjuryDisableThreshold must be in [1, 100].");
+            if (MaxFatigueTrainingPenalty < 0.0 || MaxFatigueTrainingPenalty >= 1.0)
+                throw new InvalidOperationException("MaxFatigueTrainingPenalty must be in [0, 1).");
+            if (LifeStageLearningMultipliers == null || LifeStageLearningMultipliers.Count != 6)
+                throw new InvalidOperationException("LifeStageLearningMultipliers must contain exactly 6 values.");
+            for (int i = 0; i < LifeStageLearningMultipliers.Count; i++)
+            {
+                if (LifeStageLearningMultipliers[i] <= 0.0)
+                    throw new InvalidOperationException("All LifeStageLearningMultipliers must be > 0.");
+            }
         }
     }
 }

@@ -72,6 +72,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M1-02 Ninja Arts & Pipeline", new M1NinjaArtsTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M1-03 SRPG Battle Engine", new M1BattleEngineTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M1-04 Three-Tier Battle AI", new M1BattleAiTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M2-01 Training & Lifecycle", new M2TrainingLifecycleTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

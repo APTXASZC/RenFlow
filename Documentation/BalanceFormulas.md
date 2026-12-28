@@ -83,12 +83,17 @@ $$D = \max\left(D_{\min},\; A \times M \times \frac{C}{C + R \times K} \times E_
 ## 5. 天赋与修炼收益模型
 
 - **十级天赋底层值**：底层保存 `1 ~ 100` 连续整数分数（`BodyPotential`、`ChakraPotential`、`NinjutsuPotential`、`TaijutsuPotential`、`GenjutsuPotential`、`CombatPotential`），每 10 分对应 1 个展示评级（`1~10 资质低劣` 至 `91~100 绝世天骄`）。
-- **单日修炼收益公式**：
+- **单日修炼收益公式（`TrainingSystem.ProcessDailyTraining`）**：
 
-$$G = B \times Q \times P_{\text{talent}} \times E_{\text{env}} \times \frac{1}{1 + \lambda \cdot \text{CurrentAttr}} \times (1 - \text{FatiguePenalty})$$
+$$G = B \times I_{\text{intensity}} \times P_{\text{talent}} \times (1 + M_{\text{mentor}} + F_{\text{facility}}) \times L_{\text{stage}} \times \frac{1}{1 + \lambda \cdot \text{CurrentAttr}} \times (1 - \text{FatiguePenalty}) \times (1 - \text{InjuryPenalty}) \times \eta$$
 
-- 随着当前属性逼近角色潜力软上限，边际收益平滑递减（由 $\lambda$ 控制），杜绝前期无脑挂机刷爆属性。
-- 过度训练累计疲劳值，超过阈值显著提升伤病触发概率。
+- 关键参数（全部读取 `balance_global.json`）：
+  - 基础日收益 `baseDailyTrainingGain = 35.0`，每升 1 点属性需要 `trainingPointsPerAttribute = 1000`
+  - 强度倍率：轻度 `0.75× / 0.5× 疲劳`、常规 `1.0× / 1.0×`、高强度 `1.35× / 1.6×`
+  - 导师加成封顶 `mentorMaxBonus = 0.35`（导师对应属性高于弟子时生效）
+  - 六阶段学习倍率 `lifeStageLearningMultipliers`：`[0.40, 1.20, 1.15, 1.00, 0.75, 0.45]`（幼年/学习/成长/巅峰/衰退/老年）
+  - 疲劳预警 `fatigueWarningThreshold = 65`，满疲劳训练效率惩罚上限 `0.60`，伤病基础风险 `0.25`（高强度 `1.5×`）
+  - 伤势严重度 `>= injuryDisableThreshold (60)` 时强制休养恢复（每日减疲劳 `25`、愈伤 `8`）
 
 ## 6. 经济与实力评价约束
 

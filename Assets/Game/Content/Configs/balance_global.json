@@ -79,5 +79,19 @@
   "aiTerrainCoverWeight": 2.5,
   "aiElevationWeight": 8.0,
   "aiBurningTilePenalty": 45.0,
-  "aiChakraCostPenalty": 0.35
+  "aiChakraCostPenalty": 0.35,
+  "trainingPointsPerAttribute": 1000,
+  "baseDailyTrainingGain": 35.0,
+  "maxTrainingQueueLength": 3,
+  "mentorMaxBonus": 0.35,
+  "facilityBonusPerLevel": 0.10,
+  "fatigueMax": 100,
+  "fatigueWarningThreshold": 65,
+  "fatigueDailyRestRecovery": 25,
+  "trainingBaseFatigueCost": 12,
+  "injuryBaseRiskAtMaxFatigue": 0.25,
+  "injuryDailyHealRate": 8,
+  "injuryDisableThreshold": 60,
+  "maxFatigueTrainingPenalty": 0.60,
+  "lifeStageLearningMultipliers": [0.40, 1.20, 1.15, 1.00, 0.75, 0.45]
 }

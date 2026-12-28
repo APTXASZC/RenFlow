@@ -1,6 +1,7 @@
 using Nindoryu.Core.Common;
 using Nindoryu.Core.EventBus;
 using Nindoryu.Core.GameTime;
+using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Player;
 
 namespace Nindoryu.Domain.World
@@ -65,6 +66,36 @@ namespace Nindoryu.Domain.World
             PreviousMode = previousMode;
             CurrentMode = currentMode;
             SelectedEntityId = selectedEntityId;
+        }
+    }
+
+    public sealed class CharacterAttributeImprovedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId CharacterId { get; }
+        public TrainingType TrainingType { get; }
+        public int PointsGained { get; }
+
+        public CharacterAttributeImprovedEvent(long occurredDay, EntityId characterId, TrainingType trainingType, int pointsGained)
+        {
+            OccurredDay = occurredDay;
+            CharacterId = characterId;
+            TrainingType = trainingType;
+            PointsGained = pointsGained;
+        }
+    }
+
+    public sealed class CharacterInjuredEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId CharacterId { get; }
+        public int InjurySeverity { get; }
+
+        public CharacterInjuredEvent(long occurredDay, EntityId characterId, int injurySeverity)
+        {
+            OccurredDay = occurredDay;
+            CharacterId = characterId;
+            InjurySeverity = injurySeverity;
         }
     }
 }

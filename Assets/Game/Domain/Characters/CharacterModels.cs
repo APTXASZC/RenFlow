@@ -97,6 +97,9 @@ namespace Nindoryu.Domain.Characters
         public CharacterTalents Talents { get; set; } = new CharacterTalents();
         public ChakraAffinities ChakraAffinities { get; set; } = new ChakraAffinities();
         public List<CharacterSkillState> LearnedSkills { get; set; } = new List<CharacterSkillState>();
+        public CharacterCondition Condition { get; set; } = new CharacterCondition();
+        public AttributeProgress AttributeProgress { get; set; } = new AttributeProgress();
+        public List<TrainingTask> TrainingQueue { get; set; } = new List<TrainingTask>();
         public int CombatExperience { get; set; }
         public long Wealth { get; set; }
         public long TrainingProgress { get; set; }
@@ -123,6 +126,14 @@ namespace Nindoryu.Domain.Characters
             for (int i = 0; i < sortedSkills.Count; i++)
             {
                 sortedSkills[i].WriteToHash(hasher);
+            }
+
+            Condition.WriteToHash(hasher);
+            AttributeProgress.WriteToHash(hasher);
+            hasher.Write(TrainingQueue.Count);
+            for (int i = 0; i < TrainingQueue.Count; i++)
+            {
+                TrainingQueue[i].WriteToHash(hasher);
             }
 
             hasher.Write(CombatExperience);

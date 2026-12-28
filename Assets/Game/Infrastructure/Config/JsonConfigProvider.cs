@@ -143,7 +143,21 @@ namespace Nindoryu.Infrastructure.Config
                 AiTerrainCoverWeight = root.GetRequiredDouble("aiTerrainCoverWeight"),
                 AiElevationWeight = root.GetRequiredDouble("aiElevationWeight"),
                 AiBurningTilePenalty = root.GetRequiredDouble("aiBurningTilePenalty"),
-                AiChakraCostPenalty = root.GetRequiredDouble("aiChakraCostPenalty")
+                AiChakraCostPenalty = root.GetRequiredDouble("aiChakraCostPenalty"),
+                TrainingPointsPerAttribute = root.GetRequiredInt("trainingPointsPerAttribute"),
+                BaseDailyTrainingGain = root.GetRequiredDouble("baseDailyTrainingGain"),
+                MaxTrainingQueueLength = root.GetRequiredInt("maxTrainingQueueLength"),
+                MentorMaxBonus = root.GetRequiredDouble("mentorMaxBonus"),
+                FacilityBonusPerLevel = root.GetRequiredDouble("facilityBonusPerLevel"),
+                FatigueMax = root.GetRequiredInt("fatigueMax"),
+                FatigueWarningThreshold = root.GetRequiredInt("fatigueWarningThreshold"),
+                FatigueDailyRestRecovery = root.GetRequiredInt("fatigueDailyRestRecovery"),
+                TrainingBaseFatigueCost = root.GetRequiredInt("trainingBaseFatigueCost"),
+                InjuryBaseRiskAtMaxFatigue = root.GetRequiredDouble("injuryBaseRiskAtMaxFatigue"),
+                InjuryDailyHealRate = root.GetRequiredInt("injuryDailyHealRate"),
+                InjuryDisableThreshold = root.GetRequiredInt("injuryDisableThreshold"),
+                MaxFatigueTrainingPenalty = root.GetRequiredDouble("maxFatigueTrainingPenalty"),
+                LifeStageLearningMultipliers = ReadRequiredDoubleList(root, "lifeStageLearningMultipliers")
             };
 
             config.Validate();
@@ -241,6 +255,17 @@ namespace Nindoryu.Infrastructure.Config
             for (int i = 0; i < array.Count; i++)
             {
                 list.Add(array[i].AsInt());
+            }
+            return list;
+        }
+
+        private static List<double> ReadRequiredDoubleList(JsonObject root, string key)
+        {
+            List<JsonValue> array = root.GetRequiredArray(key);
+            List<double> list = new List<double>(array.Count);
+            for (int i = 0; i < array.Count; i++)
+            {
+                list.Add(array[i].AsDouble());
             }
             return list;
         }

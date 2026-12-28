@@ -6,6 +6,7 @@ using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.NinjaArts;
 
 namespace Nindoryu.Domain.World
 {
@@ -20,16 +21,22 @@ namespace Nindoryu.Domain.World
         private readonly WorldState _world;
         private readonly GlobalBalanceConfig _balance;
         private readonly IEventBus _eventBus;
+        private readonly SkillCatalog _skillCatalog;
 
         private readonly ITickListener _dailyListener;
         private readonly ITickListener _monthlyListener;
         private readonly ITickListener _yearlyListener;
 
-        public WorldSimulationEngine(WorldState world, GlobalBalanceConfig balance, IEventBus eventBus)
+        public WorldSimulationEngine(
+            WorldState world,
+            GlobalBalanceConfig balance,
+            IEventBus eventBus,
+            SkillCatalog skillCatalog = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _balance = balance ?? throw new ArgumentNullException(nameof(balance));
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
+            _skillCatalog = skillCatalog;
 
             _dailyListener = new DelegateTickListener(100, TickGranularity.Daily, OnDailyTick);
             _monthlyListener = new DelegateTickListener(200, TickGranularity.Monthly, OnMonthlyTick);
@@ -65,18 +72,33 @@ namespace Nindoryu.Domain.World
                     continue;
                 }
 
-                // 使用实体独立确定性子流计算当日基础修炼进度
+                // 使用实体独立确定性子流推进修炼队列/休养恢复
                 DeterministicRng subRng = DeterministicRng.DeriveSubStream(
                     _world.Seed, character.Id, date.TotalDays, DailyTrainingSalt);
 
-                int gain = subRng.NextInt(12, 28);
-                character.TrainingProgress += gain;
-
-                if (character.TrainingProgress >= TrainingProgressThreshold)
+                // 非玩家主控角色在空闲且状态良好时自主排程基础修炼
+                if (character.Id != _world.PlayerProfile.ControlledCharacterId &&
+                    character.TrainingQueue.Count == 0 &&
+                    character.Condition.CanTrain(_balance) &&
+                    character.Condition.Fatigue < _balance.FatigueWarningThreshold)
                 {
-                    character.TrainingProgress -= TrainingProgressThreshold;
-                    int attrIndex = subRng.NextInt(0, 6);
-                    ApplyAttributePoint(character.Attributes, attrIndex, _balance.BaseAttributeSoftCap);
+                    TrainingType autoType = (TrainingType)subRng.NextInt(1, 7);
+                    character.TrainingQueue.Add(new TrainingTask(autoType, 15, TrainingIntensity.Normal));
+                }
+
+                DailyTrainingReport report = TrainingSystem.ProcessDailyTraining(
+                    character, _world, date, _balance, _skillCatalog, subRng);
+
+                if (report.AttributePointsGained > 0)
+                {
+                    _eventBus.Publish(new CharacterAttributeImprovedEvent(
+                        date.TotalDays, character.Id, report.ExecutedType, report.AttributePointsGained));
+                }
+
+                if (report.SufferedNewInjury)
+                {
+                    _eventBus.Publish(new CharacterInjuredEvent(
+                        date.TotalDays, character.Id, character.Condition.InjurySeverity));
                 }
             }
 

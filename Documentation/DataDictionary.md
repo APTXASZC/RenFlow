@@ -68,6 +68,9 @@
 | `Talents` | `CharacterTalents` | 6 维成长潜力（`1~100` 整数，对应 `TalentGrade` 十级展示评级） |
 | `ChakraAffinities` | `ChakraAffinities` | 原创五属性亲和度（`0..100`）与主属性 `PrimaryElement` |
 | `LearnedSkills` | `List<CharacterSkillState>` | 已习得技能动态状态（`SkillId`、`Level`、`Proficiency`），与静态配置分离 |
+| `Condition` | `CharacterCondition` | 运行时身心状态（`Fatigue`、`InjurySeverity`、`Morale`、派生 `InjuryLevel`） |
+| `AttributeProgress` | `AttributeProgress` | 6 维基础属性各自的修炼累计进度桶 |
+| `TrainingQueue` | `List<TrainingTask>` | 修炼队列（类型、强度、剩余天数、导师 ID、目标技能 ID，上限由配置决定） |
 | `CombatExperience` | `int` | 实战经验积累，参与 `PowerRank` 综合评估 |
 | `Wealth` | `long` | 个人资产（整数防浮点漂移） |
 | `TrainingProgress` | `long` | 当前修炼累计进度 |
