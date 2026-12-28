@@ -35,10 +35,18 @@ $$D = \max\left(D_{\min},\; A \times M \times \frac{C}{C + R \times K} \times E_
 
 采用“温和克制 + 战场地形联动”双轨机制：
 - **属性循环**：`炎 → 岚 → 霆 → 岩 → 潮 → 炎`（克制增伤 `+15%`，被克制 `-10%`）。
-- **特色场地联动（M1 战斗核心亮点）**：
-  - `潮` 制造水域/潮湿地块 → `霆` 命中潮湿目标触发连锁传导/高概率麻痹。
-  - `岚` 吹过火焰/焦土地块 → 扩大 `炎` 灼烧范围并增伤。
-  - `岩` 生成临时岩壁/高地 → 改变视线（LOS）与制高点加成。
+- **特色场地联动（`ElementRules.GetTerrainSynergyMultiplier`）**：
+  - `潮` 在 `River`/`Lake`/`Coast`/`Swamp` 水域地形 → 增伤 `elementTerrainSynergyBonus`（默认 `1.15`）
+  - `霆` 命中潮湿目标或水域地形 → 增伤 `1.15` 并额外提升麻痹触发率 `+wetThunderParalyzeBonus`（默认 `+0.25`）
+  - `岚` 命中灼烧目标或火焰地块 → 增伤 `1.15`
+  - `岩` 在 `Mountain` 山地地形 → 增伤 `1.15`
+  - `炎` 在 `Forest`/`Desert` 地形 → 增伤 `1.15`
+- **技能等级与状态效果系数（`balance_global.json`）**：
+  - 技能倍率成长：`BaseMultiplier × (1 + (Level - 1) × skillLevelBonusPerLevel)`（默认每级 `+6%`，满级 `10` 级）
+  - `Stealth`（雾影潜行）：闪避 `+stealthEvasionBonus`（`+35`），下次攻击奇袭增伤 `stealthAttackDamageBonus`（`1.25×`）并解除隐匿
+  - `Substitution`（替身术）：自动拦截下次敌方攻击的全部伤害与负面效果并消耗替身
+  - `Paralyze`（麻痹）：回合开始有 `paralyzeSkipTurnChance`（`35%`）概率跳过行动
+  - `AttackUp` / `DefenseUp`：`+20%`；`SpeedDown`：`-25%`
 
 ## 4. 派生战斗属性公式（`CharacterStatCalculator`）
 

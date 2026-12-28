@@ -7,6 +7,7 @@ using Nindoryu.Core.EventBus;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Logging;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.World;
 
@@ -47,6 +48,7 @@ namespace Nindoryu.Application.Coordinators
         public CommandDispatcher Commands { get; }
         public WorldGenerationConfig WorldConfig { get; private set; }
         public GlobalBalanceConfig BalanceConfig { get; private set; }
+        public SkillCatalog SkillCatalog { get; private set; }
         public WorldState ActiveWorld { get; private set; }
 
         private TickScheduler _scheduler;
@@ -68,14 +70,17 @@ namespace Nindoryu.Application.Coordinators
         {
             WorldConfig = _configProvider.LoadWorldGenerationConfig();
             BalanceConfig = _configProvider.LoadGlobalBalanceConfig();
-            _logger.Info("Session", "Loaded static configs (World v" + WorldConfig.SchemaVersion + ", Balance v" + BalanceConfig.SchemaVersion + ").");
+            SkillCatalog = _configProvider.LoadSkillCatalog();
+            _logger.Info("Session", "Loaded static configs (World v" + WorldConfig.SchemaVersion +
+                ", Balance v" + BalanceConfig.SchemaVersion +
+                ", Skills v" + SkillCatalog.SchemaVersion + " / " + SkillCatalog.AllSkills.Count + " skills).");
         }
 
         public WorldState StartNewWorld(int seed, string customWorldName = null)
         {
             DetachSimulation();
 
-            WorldState world = _worldGenerator.Generate(seed, WorldConfig, BalanceConfig);
+            WorldState world = _worldGenerator.Generate(seed, WorldConfig, BalanceConfig, SkillCatalog);
             if (!string.IsNullOrWhiteSpace(customWorldName))
             {
                 world.WorldName = customWorldName;

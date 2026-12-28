@@ -23,5 +23,25 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void DamageCalculator_ElementCritVariance_And_Determinism() => _specs.DamageCalculator_ElementCritVariance_And_Determinism();
         [Test] public void WorldGenerator_And_SaveLoad_PreserveTalentsAndCombatExp_Deterministically() => _specs.WorldGenerator_And_SaveLoad_PreserveTalentsAndCombatExp_Deterministically();
     }
+
+    public sealed class M1NinjaArtsEditModeTests
+    {
+        private M1NinjaArtsTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M1NinjaArtsTests(configDir);
+        }
+
+        [Test] public void ElementRules_FiveElementCycle_And_TerrainSynergies() => _specs.ElementRules_FiveElementCycle_And_TerrainSynergies();
+        [Test] public void SkillCatalog_LoadsAndValidatesAllBaseSkills() => _specs.SkillCatalog_LoadsAndValidatesAllBaseSkills();
+        [Test] public void SkillLearning_Prerequisites_ProficiencyLevelUp_And_PowerQualityScore() => _specs.SkillLearning_Prerequisites_ProficiencyLevelUp_And_PowerQualityScore();
+        [Test] public void SkillPipeline_ChakraCostReduction_Cooldown_And_DamageExecution() => _specs.SkillPipeline_ChakraCostReduction_Cooldown_And_DamageExecution();
+        [Test] public void SkillPipeline_StealthAmbush_And_SubstitutionIntercept() => _specs.SkillPipeline_StealthAmbush_And_SubstitutionIntercept();
+        [Test] public void SkillPipeline_Heal_Shield_Dispel_And_StatusTurnTick() => _specs.SkillPipeline_Heal_Shield_Dispel_And_StatusTurnTick();
+        [Test] public void SkillPipeline_WetThunderSynergy_And_SaveLoadRoundtrip() => _specs.SkillPipeline_WetThunderSynergy_And_SaveLoadRoundtrip();
+    }
 }
 #endif

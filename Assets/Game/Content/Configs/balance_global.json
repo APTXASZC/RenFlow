@@ -52,5 +52,16 @@
   "powerWeightTalent": 0.5,
   "powerWeightSkills": 1.5,
   "powerWeightExperience": 0.05,
-  "powerRatingThresholds": [100, 160, 230, 310, 400, 500, 620, 760]
+  "powerRatingThresholds": [100, 160, 230, 310, 400, 500, 620, 760],
+  "maxSkillLevel": 10,
+  "skillProficiencyPerLevel": 100,
+  "skillLevelBonusPerLevel": 0.06,
+  "elementTerrainSynergyBonus": 1.15,
+  "wetThunderParalyzeBonus": 0.25,
+  "stealthEvasionBonus": 35.0,
+  "stealthAttackDamageBonus": 1.25,
+  "paralyzeSkipTurnChance": 0.35,
+  "attackUpPercent": 0.20,
+  "defenseUpPercent": 0.20,
+  "speedDownPercent": 0.25
 }

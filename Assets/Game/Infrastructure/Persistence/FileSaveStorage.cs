@@ -7,6 +7,7 @@ using Nindoryu.Application.Ports;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.Random;
 using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 using Nindoryu.Domain.World;
 using Nindoryu.Infrastructure.Serialization;
@@ -290,6 +291,26 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("genjutsuPotential", ch.Talents.GenjutsuPotential)
                     .Set("combatPotential", ch.Talents.CombatPotential);
 
+                JsonObject affinityObj = new JsonObject()
+                    .Set("primaryElement", ch.ChakraAffinities.PrimaryElement.ToString())
+                    .Set("flame", ch.ChakraAffinities.Flame)
+                    .Set("gale", ch.ChakraAffinities.Gale)
+                    .Set("thunder", ch.ChakraAffinities.Thunder)
+                    .Set("earth", ch.ChakraAffinities.Earth)
+                    .Set("tide", ch.ChakraAffinities.Tide);
+
+                List<CharacterSkillState> sortedSkills = new List<CharacterSkillState>(ch.LearnedSkills);
+                sortedSkills.Sort((a, b) => string.CompareOrdinal(a.SkillId, b.SkillId));
+                List<JsonValue> skillsArr = new List<JsonValue>(sortedSkills.Count);
+                for (int s = 0; s < sortedSkills.Count; s++)
+                {
+                    CharacterSkillState sk = sortedSkills[s];
+                    skillsArr.Add(new JsonValue(new JsonObject()
+                        .Set("skillId", sk.SkillId)
+                        .Set("level", sk.Level)
+                        .Set("proficiency", sk.Proficiency)));
+                }
+
                 charArr.Add(new JsonValue(new JsonObject()
                     .Set("id", ch.Id.ToString())
                     .Set("name", ch.Name)
@@ -303,6 +324,8 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("regionId", ch.RegionId.ToString())
                     .Set("attributes", attrObj)
                     .Set("talents", talentObj)
+                    .Set("chakraAffinities", affinityObj)
+                    .Set("learnedSkills", skillsArr)
                     .Set("combatExperience", ch.CombatExperience)
                     .Set("wealth", ch.Wealth)
                     .Set("trainingProgress", ch.TrainingProgress)));
@@ -453,6 +476,17 @@ namespace Nindoryu.Infrastructure.Persistence
                 JsonObject chObj = item.AsObject();
                 JsonObject attrObj = chObj.GetRequiredObject("attributes");
                 JsonObject talentObj = chObj.GetRequiredObject("talents");
+                JsonObject affinityObj = chObj.GetRequiredObject("chakraAffinities");
+                List<CharacterSkillState> learnedSkills = new List<CharacterSkillState>();
+                foreach (JsonValue skVal in chObj.GetRequiredArray("learnedSkills"))
+                {
+                    JsonObject skObj = skVal.AsObject();
+                    learnedSkills.Add(new CharacterSkillState(
+                        skObj.GetRequiredString("skillId"),
+                        skObj.GetRequiredInt("level"),
+                        skObj.GetRequiredInt("proficiency")));
+                }
+
                 CharacterRecord ch = new CharacterRecord
                 {
                     Id = EntityId.Parse(chObj.GetRequiredString("id")),
@@ -479,6 +513,14 @@ namespace Nindoryu.Infrastructure.Persistence
                         talentObj.GetRequiredInt("taijutsuPotential"),
                         talentObj.GetRequiredInt("genjutsuPotential"),
                         talentObj.GetRequiredInt("combatPotential")),
+                    ChakraAffinities = new ChakraAffinities(
+                        (ChakraElement)Enum.Parse(typeof(ChakraElement), affinityObj.GetRequiredString("primaryElement"), false),
+                        affinityObj.GetRequiredInt("flame"),
+                        affinityObj.GetRequiredInt("gale"),
+                        affinityObj.GetRequiredInt("thunder"),
+                        affinityObj.GetRequiredInt("earth"),
+                        affinityObj.GetRequiredInt("tide")),
+                    LearnedSkills = learnedSkills,
                     CombatExperience = chObj.GetRequiredInt("combatExperience"),
                     Wealth = chObj.GetRequiredLong("wealth"),
                     TrainingProgress = chObj.GetRequiredLong("trainingProgress")

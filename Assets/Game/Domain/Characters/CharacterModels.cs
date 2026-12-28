@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using Nindoryu.Core.Common;
+using Nindoryu.Domain.NinjaArts;
 
 namespace Nindoryu.Domain.Characters
 {
@@ -92,6 +95,8 @@ namespace Nindoryu.Domain.Characters
 
         public CoreAttributes Attributes { get; set; } = new CoreAttributes();
         public CharacterTalents Talents { get; set; } = new CharacterTalents();
+        public ChakraAffinities ChakraAffinities { get; set; } = new ChakraAffinities();
+        public List<CharacterSkillState> LearnedSkills { get; set; } = new List<CharacterSkillState>();
         public int CombatExperience { get; set; }
         public long Wealth { get; set; }
         public long TrainingProgress { get; set; }
@@ -110,6 +115,16 @@ namespace Nindoryu.Domain.Characters
             hasher.Write(RegionId);
             Attributes.WriteToHash(hasher);
             Talents.WriteToHash(hasher);
+            ChakraAffinities.WriteToHash(hasher);
+
+            List<CharacterSkillState> sortedSkills = new List<CharacterSkillState>(LearnedSkills);
+            sortedSkills.Sort((a, b) => string.CompareOrdinal(a.SkillId, b.SkillId));
+            hasher.Write(sortedSkills.Count);
+            for (int i = 0; i < sortedSkills.Count; i++)
+            {
+                sortedSkills[i].WriteToHash(hasher);
+            }
+
             hasher.Write(CombatExperience);
             hasher.Write(Wealth);
             hasher.Write(TrainingProgress);

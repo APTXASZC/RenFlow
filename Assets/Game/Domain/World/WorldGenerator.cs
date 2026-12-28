@@ -4,6 +4,7 @@ using Nindoryu.Core.Common;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.NinjaArts;
 using Nindoryu.Domain.Player;
 
 namespace Nindoryu.Domain.World
@@ -14,8 +15,20 @@ namespace Nindoryu.Domain.World
     public sealed class WorldGenerator
     {
         private static readonly TerrainType[] AllTerrains = (TerrainType[])Enum.GetValues(typeof(TerrainType));
+        private static readonly ChakraElement[] FiveElements = new ChakraElement[]
+        {
+            ChakraElement.Flame,
+            ChakraElement.Gale,
+            ChakraElement.Thunder,
+            ChakraElement.Earth,
+            ChakraElement.Tide
+        };
 
-        public WorldState Generate(int seed, WorldGenerationConfig config, GlobalBalanceConfig balance)
+        public WorldState Generate(
+            int seed,
+            WorldGenerationConfig config,
+            GlobalBalanceConfig balance,
+            SkillCatalog skillCatalog = null)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
             if (balance == null) throw new ArgumentNullException(nameof(balance));
@@ -133,6 +146,8 @@ namespace Nindoryu.Domain.World
                             ? world.Rng.NextInt(200, 500)
                             : (rank == NinjaRank.Chunin ? world.Rng.NextInt(60, 180) : world.Rng.NextInt(0, 50));
 
+                        ChakraAffinities affinities = RollAffinities(world.Rng);
+
                         CharacterRecord character = new CharacterRecord
                         {
                             Id = charId,
@@ -147,10 +162,16 @@ namespace Nindoryu.Domain.World
                             RegionId = hostRegionId,
                             Attributes = attrs,
                             Talents = talents,
+                            ChakraAffinities = affinities,
                             CombatExperience = combatExp,
                             Wealth = world.Rng.NextInt(100, 600),
                             TrainingProgress = 0
                         };
+
+                        if (skillCatalog != null)
+                        {
+                            GrantStarterSkills(character, skillCatalog, world.Rng);
+                        }
 
                         world.Characters[charId] = character;
 
@@ -222,6 +243,71 @@ namespace Nindoryu.Domain.World
             if (roll < balance.TalentScoreMin) return balance.TalentScoreMin;
             if (roll > balance.TalentScoreMax) return balance.TalentScoreMax;
             return roll;
+        }
+
+        private static ChakraAffinities RollAffinities(Nindoryu.Core.Random.DeterministicRng rng)
+        {
+            ChakraElement primary = FiveElements[rng.NextInt(0, FiveElements.Length)];
+            ChakraAffinities affinities = new ChakraAffinities
+            {
+                PrimaryElement = primary
+            };
+
+            for (int i = 0; i < FiveElements.Length; i++)
+            {
+                ChakraElement el = FiveElements[i];
+                int score = el == primary ? rng.NextInt(55, 96) : rng.NextInt(10, 51);
+                affinities.SetAffinity(el, score);
+            }
+
+            return affinities;
+        }
+
+        private static void GrantStarterSkills(
+            CharacterRecord character,
+            SkillCatalog catalog,
+            Nindoryu.Core.Random.DeterministicRng rng)
+        {
+            if (catalog.TryGet("sk_basic_strike", out SkillConfig basic))
+            {
+                SkillLearningService.LearnSkill(character, basic, ignorePrerequisites: true);
+            }
+
+            if (catalog.TryGet("sk_body_substitution", out SkillConfig sub) && SkillLearningService.CanLearn(character, sub))
+            {
+                SkillLearningService.LearnSkill(character, sub);
+            }
+
+            // 尝试赋予 1 个契合主属性的入门忍术
+            IReadOnlyList<SkillConfig> elementSkills = catalog.GetByElement(character.ChakraAffinities.PrimaryElement);
+            for (int i = 0; i < elementSkills.Count; i++)
+            {
+                SkillConfig candidate = elementSkills[i];
+                if (candidate.Rank <= SkillRank.C && SkillLearningService.CanLearn(character, candidate))
+                {
+                    SkillLearningService.LearnSkill(character, candidate);
+                    break;
+                }
+            }
+
+            // 上忍额外掌握一项战术/高阶忍术
+            if (character.NinjaRank >= NinjaRank.Jonin)
+            {
+                List<SkillConfig> pool = new List<SkillConfig>();
+                for (int i = 0; i < catalog.AllSkills.Count; i++)
+                {
+                    SkillConfig candidate = catalog.AllSkills[i];
+                    if (SkillLearningService.CanLearn(character, candidate))
+                    {
+                        pool.Add(candidate);
+                    }
+                }
+
+                if (pool.Count > 0)
+                {
+                    SkillLearningService.LearnSkill(character, rng.Pick(pool));
+                }
+            }
         }
     }
 }

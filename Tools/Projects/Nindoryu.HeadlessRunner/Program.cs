@@ -57,6 +57,7 @@ namespace Nindoryu.HeadlessRunner
 
             PrintSuiteResults("M0 Foundation", new M0FoundationTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M1-01 Character & Damage", new M1CharacterAndDamageTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M1-02 Ninja Arts & Pipeline", new M1NinjaArtsTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 

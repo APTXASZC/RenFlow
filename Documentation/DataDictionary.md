@@ -66,9 +66,21 @@
 | `RegionId` | `EntityId` | 当前所在区域 |
 | `Attributes` | `CoreAttributes` | 6 维精简基础属性（体魄/敏捷/精神/感知/查克拉量/查克拉控制） |
 | `Talents` | `CharacterTalents` | 6 维成长潜力（`1~100` 整数，对应 `TalentGrade` 十级展示评级） |
+| `ChakraAffinities` | `ChakraAffinities` | 原创五属性亲和度（`0..100`）与主属性 `PrimaryElement` |
+| `LearnedSkills` | `List<CharacterSkillState>` | 已习得技能动态状态（`SkillId`、`Level`、`Proficiency`），与静态配置分离 |
 | `CombatExperience` | `int` | 实战经验积累，参与 `PowerRank` 综合评估 |
 | `Wealth` | `long` | 个人资产（整数防浮点漂移） |
 | `TrainingProgress` | `long` | 当前修炼累计进度 |
+
+### 2.3 忍术、查克拉与战斗运行时模型（`Nindoryu.Domain.NinjaArts`）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `ChakraElement` | `None` / `Flame(炎)` / `Gale(岚)` / `Thunder(霆)` / `Earth(岩)` / `Tide(潮)` | 五属性循环相克及地形/状态联动规则（`ElementRules`） |
+| `SkillConfig` / `SkillCatalog` | `SkillId`、`SkillType`、`Element`、`Rank`、`ChakraCost`、`Cooldown`、`MinRange`/`MaxRange`、`AreaShape`、`Effects` | 纯 C# 只读技能配置，从 `skills_base.json` 加载并校验 |
+| `SkillEffectConfig` | `Damage` / `Heal` / `Shield` / `ApplyStatus` / `DispelDebuffs` / `Knockback` / `ChangeTerrain` | 数据驱动的模块化技能效果定义 |
+| `ActiveStatusEffect` | `Burn` / `Paralyze` / `Wet` / `Stealth` / `Substitution` / `AttackUp` / `DefenseUp` / `SpeedDown` | 战斗单位身上的持续状态效果 |
+| `CombatActorState` | `CurrentHp`、`CurrentChakra`、`CurrentShield`、`ActiveStatuses`、冷却表 | 由 `CharacterRecord` 初始化的战斗运行时单位状态 |
+| `SkillExecutionPipeline` | `Execute(request, balance, rng)` | 统一结算消耗、冷却、隐匿奇袭、替身拦截、伤害、治疗、护盾、状态、净化、击退与地形变更钩子 |
 
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |

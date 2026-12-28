@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Nindoryu.Application.Ports;
+using Nindoryu.Domain.Battle;
 using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.NinjaArts;
+using Nindoryu.Domain.World;
 using Nindoryu.Infrastructure.Serialization;
 
 namespace Nindoryu.Infrastructure.Config
@@ -113,11 +116,78 @@ namespace Nindoryu.Infrastructure.Config
                 PowerWeightTalent = root.GetRequiredDouble("powerWeightTalent"),
                 PowerWeightSkills = root.GetRequiredDouble("powerWeightSkills"),
                 PowerWeightExperience = root.GetRequiredDouble("powerWeightExperience"),
-                PowerRatingThresholds = ReadRequiredIntList(root, "powerRatingThresholds")
+                PowerRatingThresholds = ReadRequiredIntList(root, "powerRatingThresholds"),
+                MaxSkillLevel = root.GetRequiredInt("maxSkillLevel"),
+                SkillProficiencyPerLevel = root.GetRequiredInt("skillProficiencyPerLevel"),
+                SkillLevelBonusPerLevel = root.GetRequiredDouble("skillLevelBonusPerLevel"),
+                ElementTerrainSynergyBonus = root.GetRequiredDouble("elementTerrainSynergyBonus"),
+                WetThunderParalyzeBonus = root.GetRequiredDouble("wetThunderParalyzeBonus"),
+                StealthEvasionBonus = root.GetRequiredDouble("stealthEvasionBonus"),
+                StealthAttackDamageBonus = root.GetRequiredDouble("stealthAttackDamageBonus"),
+                ParalyzeSkipTurnChance = root.GetRequiredDouble("paralyzeSkipTurnChance"),
+                AttackUpPercent = root.GetRequiredDouble("attackUpPercent"),
+                DefenseUpPercent = root.GetRequiredDouble("defenseUpPercent"),
+                SpeedDownPercent = root.GetRequiredDouble("speedDownPercent")
             };
 
             config.Validate();
             return config;
+        }
+
+        public SkillCatalog LoadSkillCatalog()
+        {
+            JsonObject root = ReadJsonObject("skills_base.json");
+            int schemaVersion = root.GetRequiredInt("schemaVersion");
+            EnsureSupportedVersion("skills_base.json", schemaVersion);
+
+            List<JsonValue> skillNodes = root.GetRequiredArray("skills");
+            List<SkillConfig> skills = new List<SkillConfig>(skillNodes.Count);
+            for (int i = 0; i < skillNodes.Count; i++)
+            {
+                JsonObject sObj = skillNodes[i].AsObject();
+                List<JsonValue> effectNodes = sObj.GetRequiredArray("effects");
+                List<SkillEffectConfig> effects = new List<SkillEffectConfig>(effectNodes.Count);
+                for (int e = 0; e < effectNodes.Count; e++)
+                {
+                    JsonObject eObj = effectNodes[e].AsObject();
+                    effects.Add(new SkillEffectConfig
+                    {
+                        Kind = ParseEnum<SkillEffectKind>(eObj.GetRequiredString("kind")),
+                        DamageCategory = ReadOptionalEnum(eObj, "damageCategory", DamageCategory.Ninjutsu),
+                        PowerMultiplier = ReadOptionalDouble(eObj, "powerMultiplier", 0.0),
+                        StatusType = ReadOptionalEnum(eObj, "statusType", StatusEffectType.None),
+                        TriggerChance = ReadOptionalDouble(eObj, "triggerChance", 1.0),
+                        DurationTurns = ReadOptionalInt(eObj, "durationTurns", 0),
+                        Magnitude = ReadOptionalInt(eObj, "magnitude", 0),
+                        TargetTerrain = ReadOptionalEnum(eObj, "targetTerrain", TerrainType.Plain)
+                    });
+                }
+
+                skills.Add(new SkillConfig
+                {
+                    SkillId = sObj.GetRequiredString("skillId"),
+                    Name = sObj.GetRequiredString("name"),
+                    Description = sObj.GetOptionalString("description", string.Empty),
+                    SkillType = ParseEnum<SkillType>(sObj.GetRequiredString("skillType")),
+                    Element = ParseEnum<ChakraElement>(sObj.GetRequiredString("element")),
+                    Rank = ParseEnum<SkillRank>(sObj.GetRequiredString("rank")),
+                    ChakraCost = sObj.GetRequiredInt("chakraCost"),
+                    Cooldown = sObj.GetRequiredInt("cooldown"),
+                    MinRange = sObj.GetRequiredInt("minRange"),
+                    MaxRange = sObj.GetRequiredInt("maxRange"),
+                    AreaShape = ParseEnum<AreaShape>(sObj.GetRequiredString("areaShape")),
+                    AreaRadius = ReadOptionalInt(sObj, "areaRadius", 0),
+                    TargetRule = ParseEnum<SkillTargetRule>(sObj.GetRequiredString("targetRule")),
+                    CanUseAfterMove = ReadOptionalBool(sObj, "canUseAfterMove", true),
+                    EndsTurn = ReadOptionalBool(sObj, "endsTurn", true),
+                    RequiredBody = ReadOptionalInt(sObj, "requiredBody", 0),
+                    RequiredMind = ReadOptionalInt(sObj, "requiredMind", 0),
+                    RequiredChakraControl = ReadOptionalInt(sObj, "requiredChakraControl", 0),
+                    Effects = effects
+                });
+            }
+
+            return new SkillCatalog(schemaVersion, skills);
         }
 
         private static List<int> ReadRequiredIntList(JsonObject root, string key)
@@ -129,6 +199,38 @@ namespace Nindoryu.Infrastructure.Config
                 list.Add(array[i].AsInt());
             }
             return list;
+        }
+
+        private static int ReadOptionalInt(JsonObject obj, string key, int fallback)
+        {
+            if (obj.TryGetValue(key, out JsonValue val) && !val.IsNull) return val.AsInt();
+            return fallback;
+        }
+
+        private static double ReadOptionalDouble(JsonObject obj, string key, double fallback)
+        {
+            if (obj.TryGetValue(key, out JsonValue val) && !val.IsNull) return val.AsDouble();
+            return fallback;
+        }
+
+        private static bool ReadOptionalBool(JsonObject obj, string key, bool fallback)
+        {
+            if (obj.TryGetValue(key, out JsonValue val) && !val.IsNull) return val.AsBool();
+            return fallback;
+        }
+
+        private static TEnum ReadOptionalEnum<TEnum>(JsonObject obj, string key, TEnum fallback) where TEnum : struct
+        {
+            if (obj.TryGetValue(key, out JsonValue val) && !val.IsNull)
+            {
+                return ParseEnum<TEnum>(val.AsString());
+            }
+            return fallback;
+        }
+
+        private static TEnum ParseEnum<TEnum>(string raw) where TEnum : struct
+        {
+            return (TEnum)Enum.Parse(typeof(TEnum), raw, false);
         }
 
         private JsonObject ReadJsonObject(string fileName)

@@ -100,6 +100,19 @@ namespace Nindoryu.Domain.Configs
         public double PowerWeightExperience { get; set; } = 0.05;
         public List<int> PowerRatingThresholds { get; set; } = new List<int> { 100, 160, 230, 310, 400, 500, 620, 760 };
 
+        // 忍术熟练度、元素场地联动与状态效果参数
+        public int MaxSkillLevel { get; set; } = 10;
+        public int SkillProficiencyPerLevel { get; set; } = 100;
+        public double SkillLevelBonusPerLevel { get; set; } = 0.06;
+        public double ElementTerrainSynergyBonus { get; set; } = 1.15;
+        public double WetThunderParalyzeBonus { get; set; } = 0.25;
+        public double StealthEvasionBonus { get; set; } = 35.0;
+        public double StealthAttackDamageBonus { get; set; } = 1.25;
+        public double ParalyzeSkipTurnChance { get; set; } = 0.35;
+        public double AttackUpPercent { get; set; } = 0.20;
+        public double DefenseUpPercent { get; set; } = 0.20;
+        public double SpeedDownPercent { get; set; } = 0.25;
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -132,6 +145,19 @@ namespace Nindoryu.Domain.Configs
                 if (PowerRatingThresholds[i] <= PowerRatingThresholds[i - 1])
                     throw new InvalidOperationException("PowerRatingThresholds must be strictly ascending.");
             }
+            if (MaxSkillLevel < 1) throw new InvalidOperationException("MaxSkillLevel must be >= 1.");
+            if (SkillProficiencyPerLevel < 1) throw new InvalidOperationException("SkillProficiencyPerLevel must be >= 1.");
+            if (SkillLevelBonusPerLevel < 0.0) throw new InvalidOperationException("SkillLevelBonusPerLevel cannot be negative.");
+            if (ElementTerrainSynergyBonus < 1.0) throw new InvalidOperationException("ElementTerrainSynergyBonus must be >= 1.0.");
+            if (WetThunderParalyzeBonus < 0.0 || WetThunderParalyzeBonus > 1.0)
+                throw new InvalidOperationException("WetThunderParalyzeBonus must be between 0 and 1.");
+            if (StealthAttackDamageBonus < 1.0) throw new InvalidOperationException("StealthAttackDamageBonus must be >= 1.0.");
+            if (ParalyzeSkipTurnChance < 0.0 || ParalyzeSkipTurnChance > 1.0)
+                throw new InvalidOperationException("ParalyzeSkipTurnChance must be between 0 and 1.");
+            if (AttackUpPercent < 0.0) throw new InvalidOperationException("AttackUpPercent cannot be negative.");
+            if (DefenseUpPercent < 0.0) throw new InvalidOperationException("DefenseUpPercent cannot be negative.");
+            if (SpeedDownPercent < 0.0 || SpeedDownPercent >= 1.0)
+                throw new InvalidOperationException("SpeedDownPercent must be in [0, 1).");
         }
     }
 }
