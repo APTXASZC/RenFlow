@@ -106,6 +106,25 @@ namespace Nindoryu.Domain.Relationships
             rec.Kind = RelationshipKind.Kin;
             rec.Affinity = Math.Max(-100, Math.Min(100, initialAffinity));
             rec.LastInteractionDay = currentDay;
+            world.Index.OnRelationshipChanged(rec);
+            return rec;
+        }
+
+        public static RelationshipRecord EstablishSpouseBond(
+            WorldState world,
+            EntityId a,
+            EntityId b,
+            long currentDay,
+            int minAffinity = 50,
+            IEventBus eventBus = null)
+        {
+            RelationshipRecord rec = GetOrCreate(world, a, b, currentDay);
+            rec.Kind = RelationshipKind.Spouse;
+            if (rec.Affinity < minAffinity) rec.Affinity = minAffinity;
+            if (rec.Affinity > 100) rec.Affinity = 100;
+            rec.LastInteractionDay = currentDay;
+            world.Index.OnRelationshipChanged(rec);
+            eventBus?.Publish(new RelationshipChangedEvent(currentDay, rec.CharacterAId, rec.CharacterBId, rec.Kind, rec.Affinity));
             return rec;
         }
     }

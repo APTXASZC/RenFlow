@@ -26,12 +26,22 @@ namespace Nindoryu.Domain.World
             ChakraElement.Tide
         };
 
+        private static readonly string[] StarterBloodlineRotation = new string[]
+        {
+            "bl_crimson_flame",
+            "bl_azure_gale",
+            "bl_steel_bone",
+            "bl_void_eye",
+            BloodlineCatalog.CommonBloodlineId
+        };
+
         public WorldState Generate(
             int seed,
             WorldGenerationConfig config,
             GlobalBalanceConfig balance,
             SkillCatalog skillCatalog = null,
-            MissionCatalog missionCatalog = null)
+            MissionCatalog missionCatalog = null,
+            BloodlineCatalog bloodlineCatalog = null)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
             if (balance == null) throw new ArgumentNullException(nameof(balance));
@@ -98,13 +108,24 @@ namespace Nindoryu.Domain.World
                         : clanSurname + "分家-" + (clanNameCursor + 1);
                     clanNameCursor++;
 
+                    string founderBloodlineId = BloodlineCatalog.CommonBloodlineId;
+                    if (bloodlineCatalog != null)
+                    {
+                        string candidateBl = StarterBloodlineRotation[(clanNameCursor - 1) % StarterBloodlineRotation.Length];
+                        if (bloodlineCatalog.TryGet(candidateBl, out _))
+                        {
+                            founderBloodlineId = candidateBl;
+                        }
+                    }
+
                     ClanRecord clan = new ClanRecord
                     {
                         Id = clanId,
                         Name = clanName,
                         VillageId = villageId,
                         Wealth = world.Rng.NextInt(2000, 5000),
-                        Reputation = world.Rng.NextInt(20, 60)
+                        Reputation = world.Rng.NextInt(20, 60),
+                        FounderBloodlineId = founderBloodlineId
                     };
                     world.Clans[clanId] = clan;
 
@@ -151,6 +172,8 @@ namespace Nindoryu.Domain.World
 
                         ChakraAffinities affinities = RollAffinities(world.Rng);
                         PersonalityProfile personality = RollPersonality(world.Rng);
+                        CharacterBloodlineState bloodline = RollStarterBloodline(
+                            founderBloodlineId, bloodlineCatalog, isLeader, isHeir, ageYears, combatExp, world.Rng);
 
                         CharacterRecord character = new CharacterRecord
                         {
@@ -164,6 +187,12 @@ namespace Nindoryu.Domain.World
                             ClanId = clanId,
                             VillageId = villageId,
                             RegionId = hostRegionId,
+                            FatherId = EntityId.None,
+                            MotherId = EntityId.None,
+                            DeathDay = -1,
+                            CauseOfDeath = string.Empty,
+                            Generation = isLeader ? 1 : (isHeir ? 2 : 1),
+                            Bloodline = bloodline,
                             Attributes = attrs,
                             Talents = talents,
                             ChakraAffinities = affinities,
@@ -313,6 +342,44 @@ namespace Nindoryu.Domain.World
             if (profile.HasTrait(PersonalityTrait.Loyal)) profile.Loyalty = Math.Min(100, profile.Loyalty + 18);
             if (profile.HasTrait(PersonalityTrait.Gentle)) profile.Sociability = Math.Min(100, profile.Sociability + 15);
             return profile;
+        }
+
+        private static CharacterBloodlineState RollStarterBloodline(
+            string clanBloodlineId,
+            BloodlineCatalog catalog,
+            bool isLeader,
+            bool isHeir,
+            int ageYears,
+            int combatExp,
+            Nindoryu.Core.Random.DeterministicRng rng)
+        {
+            if (catalog == null || BloodlineSystem.IsCommon(clanBloodlineId) || !catalog.TryGet(clanBloodlineId, out BloodlineConfig cfg))
+            {
+                return BloodlineSystem.CreateInitialBloodline(BloodlineCatalog.CommonBloodlineId, 100, false, rng.NextInt(25, 75));
+            }
+
+            if (isLeader || isHeir)
+            {
+                int purity = rng.NextInt(75, 96);
+                int potential = rng.NextInt(55, 90);
+                bool awakened = isLeader && ageYears >= cfg.AwakeningMinAge && combatExp >= cfg.AwakeningMinCombatExp;
+                return BloodlineSystem.CreateInitialBloodline(clanBloodlineId, purity, awakened, potential);
+            }
+
+            if (rng.NextDouble() < 0.70)
+            {
+                int purity = rng.NextInt(45, 86);
+                int potential = rng.NextInt(30, 80);
+                bool awakened = ageYears >= cfg.AwakeningMinAge && combatExp >= cfg.AwakeningMinCombatExp && rng.NextDouble() < 0.50;
+                return BloodlineSystem.CreateInitialBloodline(clanBloodlineId, purity, awakened, potential);
+            }
+
+            CharacterBloodlineState carrier = BloodlineSystem.CreateInitialBloodline(BloodlineCatalog.CommonBloodlineId, 100, false, rng.NextInt(25, 75));
+            if (rng.NextDouble() < 0.50)
+            {
+                carrier.RecessiveBloodlineId = clanBloodlineId;
+            }
+            return carrier;
         }
 
         private static void GrantStarterSkills(

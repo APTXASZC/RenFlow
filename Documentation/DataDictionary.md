@@ -107,9 +107,18 @@
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |
 | `PersonalityProfile` / `NpcUtilityAi` | 8 种性格特质 + 4 项倾向轴（勇敢/野心/忠诚/社交） | 驱动空闲 Tier 1 NPC 在休养/修炼/接任务/社交间进行效用评分决策 |
-| `RelationshipRecord` | `PairKey`（规范序 `SmallId\|LargeId`）、`Kind`（熟人/挚友/劲敌/仇敌/师徒/亲族）、`Affinity`（`-100..+100`） | **单一事实来源**：仅存于 `WorldState.Relationships`，反向查询走 `WorldIndex.GetCharacterRelationships` |
+| `RelationshipRecord` | `PairKey`（规范序 `SmallId\|LargeId`）、`Kind`（熟人/挚友/劲敌/仇敌/师徒/亲族/配偶）、`Affinity`（`-100..+100`） | **单一事实来源**：仅存于 `WorldState.Relationships`，反向查询走 `WorldIndex.GetCharacterRelationships` / `GetAliveSpouse` |
 | `BiographyEntry` | `OccurredDay`、`Category`、`Summary`、`RelatedEntityId` | 角色结构化人生传记（保留最新 60 条防膨胀） |
 | `WorldEventCatalog` / `ActiveWorldEventRecord` / `ScheduledWorldEvent` | 从 `events.json` 加载的模板与运行期事件/延迟事件链 | `ResolveWorldEventCommand` 执行真实世界状态变更并预约后续事件 |
+
+### 2.7 血统遗传与家族谱系传代模型（M3-01）
+| 类型 | 关键字段 | 说明 |
+| ---- | -------- | ---- |
+| `BloodlineTier` / `BloodlineConfig` / `BloodlineCatalog` | `Common` / `Superior` / `Special` / `Legacy`、`InheritChance`、`ManifestChance`、`AtavismChance`、`DecayPerGeneration`、`AwakeningMinAge`、`AwakeningMinCombatExp`、天赋与战斗属性加成 | 从 `bloodlines.json` 加载的 5 个原创血统只读目录（强制包含凡脉 `bl_common`） |
+| `CharacterBloodlineState` | `BloodlineId`、`RecessiveBloodlineId`、`Purity(0..100)`、`IsAwakened`、`AwakeningPotential` | 单显性主血统 + 可选隐性基因（支持隔代遗传），严禁叠加父母双血统 |
+| `CharacterRecord` 谱系扩展 | `FatherId`、`MotherId`、`DeathDay`、`CauseOfDeath`、`Generation`、`Bloodline` | 单一事实来源：子女与配偶反向查询统一走 `WorldIndex.GetChildren` / `GetAliveSpouse` |
+| `ClanRecord` 扩展 | `FounderBloodlineId` | 忍族创族血统标识 |
+| `ArrangeMarriageCommand` / `DesignateClanHeirCommand` | 联姻与指定继承人受控命令 | 校验适婚年龄、非近亲、无在世配偶及管理权限 |
 
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
@@ -136,6 +145,7 @@
 | `balance_global.json` | `GlobalBalanceConfig` | 全局数值常数（防御常数 `C`、属性软上限、修炼衰减、薪资系数等） |
 | `skills_base.json` | `SkillConfigCatalog` | 基础忍术/体术/幻术配置表（M1 填充） |
 | `terrains.json` | `TerrainConfigCatalog` | 战棋与大地图地形移动消耗、防御/隐蔽/元素加成（M1 填充） |
+| `bloodlines.json` | `BloodlineCatalog` | 四层原创血统配置表（遗传率/表现率/隔代率/纯度衰退/觉醒门槛与加成，M3-01） |
 
 ## 4. 只读查询服务与视图模型 DTO（`Nindoryu.Application.Queries`）
 
@@ -149,6 +159,7 @@
 | `WorldQueryService.GetPendingBattleMissions()` | 返回所有处于 `PendingBattle` 状态等待手动战棋指挥或结算的任务 |
 | `WorldQueryService.GetUnresolvedEvents()` | 返回 `IReadOnlyList<PendingWorldEventDto>`（含各选项 `EventOptionDto` 与后续事件链标识） |
 | `WorldQueryService.GetRecentHistory(int maxCount)` | 按倒序返回最新 `HistoryEntryDto` 世界历史记录 |
+| `WorldQueryService.GetClanBloodlineArchive(EntityId)` | 返回 `ClanBloodlineArchiveDto`（创族血统、在世/已故人数、觉醒人数、最大世代与 `BloodlineCountDto` 分布） |
 
 ## 5. 存档信封协议（`SaveManifest`）
 

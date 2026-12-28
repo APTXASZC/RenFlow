@@ -65,6 +65,7 @@ namespace Nindoryu.Domain.World
         public EntityId HeirCharacterId { get; set; } = EntityId.None;
         public long Wealth { get; set; }
         public int Reputation { get; set; }
+        public string FounderBloodlineId { get; set; } = "bl_common";
 
         public void WriteToHash(DeterministicHasher hasher)
         {
@@ -75,6 +76,7 @@ namespace Nindoryu.Domain.World
             hasher.Write(HeirCharacterId);
             hasher.Write(Wealth);
             hasher.Write(Reputation);
+            hasher.Write(FounderBloodlineId ?? "bl_common");
         }
     }
 

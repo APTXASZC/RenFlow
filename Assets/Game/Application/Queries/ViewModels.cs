@@ -114,6 +114,24 @@ namespace Nindoryu.Application.Queries
         public TalentGrade TalentGrade { get; set; }
         public ChakraElement PrimaryElement { get; set; }
 
+        public string BloodlineId { get; set; } = string.Empty;
+        public string BloodlineName { get; set; } = string.Empty;
+        public BloodlineTier BloodlineTier { get; set; }
+        public int BloodlinePurity { get; set; }
+        public bool IsBloodlineAwakened { get; set; }
+        public string RecessiveBloodlineId { get; set; } = string.Empty;
+
+        public EntityId FatherId { get; set; }
+        public string FatherName { get; set; } = string.Empty;
+        public EntityId MotherId { get; set; }
+        public string MotherName { get; set; } = string.Empty;
+        public EntityId SpouseId { get; set; }
+        public string SpouseName { get; set; } = string.Empty;
+        public int Generation { get; set; }
+        public IReadOnlyList<EntityId> ChildrenIds { get; set; } = new EntityId[0];
+        public long DeathDay { get; set; } = -1;
+        public string CauseOfDeath { get; set; } = string.Empty;
+
         public int MaxHp { get; set; }
         public int MaxChakra { get; set; }
         public int ChakraRegenPerTurn { get; set; }
@@ -166,6 +184,8 @@ namespace Nindoryu.Application.Queries
         public string LeaderName { get; set; } = string.Empty;
         public EntityId HeirCharacterId { get; set; }
         public string HeirName { get; set; } = string.Empty;
+        public string FounderBloodlineId { get; set; } = string.Empty;
+        public string FounderBloodlineName { get; set; } = string.Empty;
         public long Wealth { get; set; }
         public int Reputation { get; set; }
         public int MemberCount { get; set; }
@@ -253,6 +273,34 @@ namespace Nindoryu.Application.Queries
         public EntityId CharacterId { get; set; }
         public string CharacterName { get; set; } = string.Empty;
         public IReadOnlyList<EventOptionDto> Options { get; set; } = new EventOptionDto[0];
+    }
+
+    /// <summary>
+    /// 只读血统档案分布条目 DTO。
+    /// </summary>
+    public sealed class BloodlineCountDto
+    {
+        public string BloodlineId { get; set; } = string.Empty;
+        public string BloodlineName { get; set; } = string.Empty;
+        public BloodlineTier Tier { get; set; }
+        public int TotalCount { get; set; }
+        public int AwakenedCount { get; set; }
+    }
+
+    /// <summary>
+    /// 只读忍族血统与世代档案 DTO。
+    /// </summary>
+    public sealed class ClanBloodlineArchiveDto
+    {
+        public EntityId ClanId { get; set; }
+        public string ClanName { get; set; } = string.Empty;
+        public string FounderBloodlineId { get; set; } = string.Empty;
+        public string FounderBloodlineName { get; set; } = string.Empty;
+        public int AliveCount { get; set; }
+        public int DeceasedCount { get; set; }
+        public int AwakenedCount { get; set; }
+        public int MaxGeneration { get; set; }
+        public IReadOnlyList<BloodlineCountDto> Distribution { get; set; } = new BloodlineCountDto[0];
     }
 
     /// <summary>

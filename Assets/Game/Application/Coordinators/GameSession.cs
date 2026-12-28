@@ -8,6 +8,7 @@ using Nindoryu.Core.EventBus;
 using Nindoryu.Core.GameTime;
 using Nindoryu.Core.Logging;
 using Nindoryu.Domain.Battle;
+using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
@@ -56,6 +57,7 @@ namespace Nindoryu.Application.Coordinators
         public TerrainCatalog TerrainCatalog { get; private set; }
         public MissionCatalog MissionCatalog { get; private set; }
         public WorldEventCatalog EventCatalog { get; private set; }
+        public BloodlineCatalog BloodlineCatalog { get; private set; }
         public WorldQueryService Queries { get; private set; }
         public WorldState ActiveWorld { get; private set; }
 
@@ -82,19 +84,21 @@ namespace Nindoryu.Application.Coordinators
             TerrainCatalog = _configProvider.LoadTerrainCatalog();
             MissionCatalog = _configProvider.LoadMissionCatalog();
             EventCatalog = _configProvider.LoadWorldEventCatalog();
+            BloodlineCatalog = _configProvider.LoadBloodlineCatalog();
             _logger.Info("Session", "Loaded static configs (World v" + WorldConfig.SchemaVersion +
                 ", Balance v" + BalanceConfig.SchemaVersion +
                 ", Skills v" + SkillCatalog.SchemaVersion + " / " + SkillCatalog.AllSkills.Count + " skills" +
                 ", Terrains v" + TerrainCatalog.SchemaVersion + " / " + TerrainCatalog.AllTerrains.Count + " terrains" +
                 ", Missions v" + MissionCatalog.SchemaVersion + " / " + MissionCatalog.AllTemplates.Count + " templates" +
-                ", Events v" + EventCatalog.SchemaVersion + " / " + EventCatalog.AllTemplates.Count + " events).");
+                ", Events v" + EventCatalog.SchemaVersion + " / " + EventCatalog.AllTemplates.Count + " events" +
+                ", Bloodlines v" + BloodlineCatalog.SchemaVersion + " / " + BloodlineCatalog.AllBloodlines.Count + " bloodlines).");
         }
 
         public WorldState StartNewWorld(int seed, string customWorldName = null)
         {
             DetachSimulation();
 
-            WorldState world = _worldGenerator.Generate(seed, WorldConfig, BalanceConfig, SkillCatalog, MissionCatalog);
+            WorldState world = _worldGenerator.Generate(seed, WorldConfig, BalanceConfig, SkillCatalog, MissionCatalog, BloodlineCatalog);
             if (!string.IsNullOrWhiteSpace(customWorldName))
             {
                 world.WorldName = customWorldName;
@@ -175,14 +179,16 @@ namespace Nindoryu.Application.Coordinators
             Commands.RegisterHandler(new DispatchMissionHandler(() => MissionCatalog, () => BalanceConfig));
             Commands.RegisterHandler(new SettleManualMissionBattleHandler(() => BalanceConfig, EventBus));
             Commands.RegisterHandler(new ResolveWorldEventHandler(() => EventCatalog, () => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new ArrangeMarriageHandler(() => BalanceConfig, EventBus));
+            Commands.RegisterHandler(new DesignateClanHeirHandler());
         }
 
         private void BindWorld(WorldState world)
         {
             ActiveWorld = world;
-            Queries = new WorldQueryService(world, BalanceConfig, SkillCatalog, MissionCatalog, EventCatalog);
+            Queries = new WorldQueryService(world, BalanceConfig, SkillCatalog, MissionCatalog, EventCatalog, BloodlineCatalog);
             _scheduler = new TickScheduler(world.CurrentDate);
-            _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus, SkillCatalog, TerrainCatalog, MissionCatalog, EventCatalog);
+            _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus, SkillCatalog, TerrainCatalog, MissionCatalog, EventCatalog, BloodlineCatalog, WorldConfig);
             _simulationEngine.Attach(_scheduler);
         }
 

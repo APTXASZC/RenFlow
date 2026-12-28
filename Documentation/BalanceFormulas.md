@@ -99,7 +99,27 @@ $$G = B \times I_{\text{intensity}} \times P_{\text{talent}} \times (1 + M_{\tex
   - 家族派遣赏金抽成比例 `clanMissionRewardShare = 0.40`（余下 `60%` 均分至参战队员，余数给首名成员，确保总赏金守恒）
   - 战后伤病折算：战败倒地 `+45` 伤势；存活且血量 `< 85%` 按 `round((1 - hpRatio) × 45)` 折算伤势
 
-## 6. 经济与实力评价约束
+## 6. 血统遗传、婚育与自然寿元模型（M3-01）
+
+所有参数集中在 `balance_global.json` 与 `bloodlines.json`，杜绝“父母双血统叠加”：
+
+- **血统遗传规则（`BloodlineSystem.InheritBloodline`）**：
+  - 隐性隔代候选：若父母显性为 `bl_common` 且携带 `RecessiveBloodlineId`，按 `atavismChance` 触发隔代显性候选（纯度 `max(15, 45 - decay/2)`）。
+  - 同源父母：纯度 `clamp((pA + pB)/2 + sameBloodlinePurityBonus, 15, 100)`，遗传率 `min(0.98, inheritChance + 0.15)`。
+  - 混合父母（不同非凡血统）：按 `inheritChance × purity` 权重二选一作为唯一显性候选，另一方仅可写入 `RecessiveBloodlineId`，纯度扣除 `decayPerGeneration`（最低 `15`）。
+  - 单方携带：有效遗传率 `inheritChance × (purity / 100)`，命中后纯度扣除 `decayPerGeneration`；未中则以 `50%` 概率留存隐性基因。
+- **血统觉醒条件与加成**：
+  - 条件：存活、未觉醒、非凡脉、`age >= awakeningMinAge` 且 `combatExp >= awakeningMinCombatExp`。
+  - 觉醒概率：`min(0.95, manifestChance × (0.4 + 0.6 × purity/100) × (0.5 + 0.5 × awakeningPotential/100))`。
+  - 仅在觉醒后激活对应战斗属性 `StatBonus` 与修炼速度加成 `trainingSpeedBonus`。
+- **天赋与亲和遗传**：
+  - 单维天赋：`round((f + m)/2 + triangular(-1..1) × talentInheritanceVariance + mutationBonus + bloodlineBonus)`（默认方差 `12`，突变概率 `5%` 额外 `+10..20`）。
+  - 五属性亲和：`clamp(round((f + m) × 0.45) + rand(5..24) + primaryElementBiasBonus(15), 0, 100)`。
+- **婚育与自然寿元死亡率**：
+  - 适婚最小年龄 `minMarriageAge = 16`，适育上限 `maxFertileAge = 45`，单对夫妻子女上限 `maxChildrenPerCouple = 4`，生育冷却 `childbirthCooldownDays = 540`，年生育概率 `annualChildbirthChance = 0.28`。
+  - 年自然死亡率（`age >= mortalityStartAge (60)`）：`min(0.95, mortalityBaseAnnualRate (0.03) + (age - 60) × mortalityRatePerYearAfterStart (0.025) + heavyInjuryBonus(0.10))`；达到 `maxLifespanAge (95)` 时必定寿终正寝。
+
+## 7. 经济与实力评价约束
 
 - **所有金钱/资产严格采用 `long` 整数**，防止浮点舍入误差破坏财务平衡。
 - **综合实力评级（F ~ SSS，`PowerRatingCalculator`）**：仅作为 UI 展示与 AI 威胁初筛的综合评分，战斗结算一律使用实时派生数值：

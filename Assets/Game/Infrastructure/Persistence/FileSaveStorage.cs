@@ -271,7 +271,8 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("leaderCharacterId", c.LeaderCharacterId.ToString())
                     .Set("heirCharacterId", c.HeirCharacterId.ToString())
                     .Set("wealth", c.Wealth)
-                    .Set("reputation", c.Reputation)));
+                    .Set("reputation", c.Reputation)
+                    .Set("founderBloodlineId", c.FounderBloodlineId ?? BloodlineCatalog.CommonBloodlineId)));
             }
 
             List<JsonValue> charArr = new List<JsonValue>();
@@ -362,6 +363,14 @@ namespace Nindoryu.Infrastructure.Persistence
                         .Set("relatedEntityId", be.RelatedEntityId.ToString())));
                 }
 
+                CharacterBloodlineState bl = ch.Bloodline ?? new CharacterBloodlineState();
+                JsonObject bloodlineObj = new JsonObject()
+                    .Set("bloodlineId", bl.BloodlineId ?? BloodlineCatalog.CommonBloodlineId)
+                    .Set("recessiveBloodlineId", bl.RecessiveBloodlineId ?? string.Empty)
+                    .Set("purity", bl.Purity)
+                    .Set("isAwakened", bl.IsAwakened)
+                    .Set("awakeningPotential", bl.AwakeningPotential);
+
                 charArr.Add(new JsonValue(new JsonObject()
                     .Set("id", ch.Id.ToString())
                     .Set("name", ch.Name)
@@ -373,6 +382,12 @@ namespace Nindoryu.Infrastructure.Persistence
                     .Set("clanId", ch.ClanId.ToString())
                     .Set("villageId", ch.VillageId.ToString())
                     .Set("regionId", ch.RegionId.ToString())
+                    .Set("fatherId", ch.FatherId.ToString())
+                    .Set("motherId", ch.MotherId.ToString())
+                    .Set("deathDay", ch.DeathDay)
+                    .Set("causeOfDeath", ch.CauseOfDeath ?? string.Empty)
+                    .Set("generation", ch.Generation)
+                    .Set("bloodline", bloodlineObj)
                     .Set("attributes", attrObj)
                     .Set("talents", talentObj)
                     .Set("chakraAffinities", affinityObj)
@@ -612,7 +627,8 @@ namespace Nindoryu.Infrastructure.Persistence
                     LeaderCharacterId = EntityId.Parse(cObj.GetRequiredString("leaderCharacterId")),
                     HeirCharacterId = EntityId.Parse(cObj.GetRequiredString("heirCharacterId")),
                     Wealth = cObj.GetRequiredLong("wealth"),
-                    Reputation = cObj.GetRequiredInt("reputation")
+                    Reputation = cObj.GetRequiredInt("reputation"),
+                    FounderBloodlineId = cObj.GetOptionalString("founderBloodlineId", BloodlineCatalog.CommonBloodlineId)
                 };
                 world.Clans[c.Id] = c;
             }
@@ -659,6 +675,20 @@ namespace Nindoryu.Infrastructure.Persistence
                     ClanId = EntityId.Parse(chObj.GetRequiredString("clanId")),
                     VillageId = EntityId.Parse(chObj.GetRequiredString("villageId")),
                     RegionId = EntityId.Parse(chObj.GetRequiredString("regionId")),
+                    FatherId = chObj.TryGetValue("fatherId", out JsonValue fatherVal) && !fatherVal.IsNull
+                        ? EntityId.Parse(fatherVal.AsString())
+                        : EntityId.None,
+                    MotherId = chObj.TryGetValue("motherId", out JsonValue motherVal) && !motherVal.IsNull
+                        ? EntityId.Parse(motherVal.AsString())
+                        : EntityId.None,
+                    DeathDay = chObj.TryGetValue("deathDay", out JsonValue deathVal) && !deathVal.IsNull
+                        ? deathVal.AsLong()
+                        : -1L,
+                    CauseOfDeath = chObj.GetOptionalString("causeOfDeath", string.Empty),
+                    Generation = chObj.TryGetValue("generation", out JsonValue genVal) && !genVal.IsNull
+                        ? genVal.AsInt()
+                        : 1,
+                    Bloodline = ReadBloodline(chObj),
                     Attributes = new CoreAttributes(
                         attrObj.GetRequiredInt("body"),
                         attrObj.GetRequiredInt("agility"),
@@ -842,6 +872,24 @@ namespace Nindoryu.Infrastructure.Persistence
             }
 
             return world;
+        }
+
+        private static CharacterBloodlineState ReadBloodline(JsonObject chObj)
+        {
+            if (!chObj.TryGetValue("bloodline", out JsonValue blVal) || blVal.IsNull)
+            {
+                return new CharacterBloodlineState();
+            }
+
+            JsonObject blObj = blVal.AsObject();
+            return new CharacterBloodlineState
+            {
+                BloodlineId = blObj.GetOptionalString("bloodlineId", BloodlineCatalog.CommonBloodlineId),
+                RecessiveBloodlineId = blObj.GetOptionalString("recessiveBloodlineId", string.Empty),
+                Purity = blObj.GetRequiredInt("purity"),
+                IsAwakened = blObj.GetRequiredBool("isAwakened"),
+                AwakeningPotential = blObj.GetRequiredInt("awakeningPotential")
+            };
         }
 
         private static PersonalityProfile ReadPersonality(JsonObject chObj)

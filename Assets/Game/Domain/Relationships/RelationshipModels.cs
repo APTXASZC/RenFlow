@@ -10,7 +10,8 @@ namespace Nindoryu.Domain.Relationships
         Rival = 2,
         Enemy = 3,
         MentorStudent = 4,
-        Kin = 5
+        Kin = 5,
+        Spouse = 6
     }
 
     /// <summary>

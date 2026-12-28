@@ -19,6 +19,8 @@ namespace Nindoryu.Domain.World
         private readonly Dictionary<EntityId, SortedSet<EntityId>> _villageMissions = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly Dictionary<EntityId, EntityId> _activeCharacterMission = new Dictionary<EntityId, EntityId>();
         private readonly Dictionary<EntityId, SortedSet<string>> _characterRelationships = new Dictionary<EntityId, SortedSet<string>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _characterChildren = new Dictionary<EntityId, SortedSet<EntityId>>();
+        private readonly Dictionary<EntityId, SortedSet<EntityId>> _characterSpouses = new Dictionary<EntityId, SortedSet<EntityId>>();
         private readonly SortedSet<EntityId> _tier1Characters = new SortedSet<EntityId>();
 
         private static readonly EntityId[] EmptyIds = new EntityId[0];
@@ -33,6 +35,8 @@ namespace Nindoryu.Domain.World
             _villageMissions.Clear();
             _activeCharacterMission.Clear();
             _characterRelationships.Clear();
+            _characterChildren.Clear();
+            _characterSpouses.Clear();
             _tier1Characters.Clear();
 
             foreach (ClanRecord clan in world.Clans.Values)
@@ -64,6 +68,27 @@ namespace Nindoryu.Domain.World
             if (relationship == null || string.IsNullOrEmpty(relationship.PairKey)) return;
             AddKeyToBucket(_characterRelationships, relationship.CharacterAId, relationship.PairKey);
             AddKeyToBucket(_characterRelationships, relationship.CharacterBId, relationship.PairKey);
+
+            if (relationship.Kind == RelationshipKind.Spouse)
+            {
+                AddToBucket(_characterSpouses, relationship.CharacterAId, relationship.CharacterBId);
+                AddToBucket(_characterSpouses, relationship.CharacterBId, relationship.CharacterAId);
+            }
+        }
+
+        public void OnRelationshipChanged(RelationshipRecord relationship)
+        {
+            if (relationship == null || string.IsNullOrEmpty(relationship.PairKey)) return;
+            if (relationship.Kind == RelationshipKind.Spouse)
+            {
+                AddToBucket(_characterSpouses, relationship.CharacterAId, relationship.CharacterBId);
+                AddToBucket(_characterSpouses, relationship.CharacterBId, relationship.CharacterAId);
+            }
+            else
+            {
+                RemoveFromBucket(_characterSpouses, relationship.CharacterAId, relationship.CharacterBId);
+                RemoveFromBucket(_characterSpouses, relationship.CharacterBId, relationship.CharacterAId);
+            }
         }
 
         public void IndexMission(MissionRecord mission)
@@ -113,10 +138,25 @@ namespace Nindoryu.Domain.World
                 AddToBucket(_regionCharacters, character.RegionId, character.Id);
             }
 
+            if (character.FatherId.IsValid)
+            {
+                AddToBucket(_characterChildren, character.FatherId, character.Id);
+            }
+
+            if (character.MotherId.IsValid && character.MotherId != character.FatherId)
+            {
+                AddToBucket(_characterChildren, character.MotherId, character.Id);
+            }
+
             if (character.SimulationTier == SimulationTier.Tier1Full && character.IsAlive)
             {
                 _tier1Characters.Add(character.Id);
             }
+        }
+
+        public void OnCharacterDied(EntityId characterId)
+        {
+            _tier1Characters.Remove(characterId);
         }
 
         public void OnCharacterClanChanged(EntityId characterId, EntityId oldClanId, EntityId newClanId)
@@ -142,6 +182,25 @@ namespace Nindoryu.Domain.World
         public IReadOnlyList<EntityId> GetVillageClans(EntityId villageId) => SnapshotBucket(_villageClans, villageId);
         public IReadOnlyList<EntityId> GetRegionCharacters(EntityId regionId) => SnapshotBucket(_regionCharacters, regionId);
         public IReadOnlyList<EntityId> GetVillageMissions(EntityId villageId) => SnapshotBucket(_villageMissions, villageId);
+        public IReadOnlyList<EntityId> GetChildren(EntityId parentId) => SnapshotBucket(_characterChildren, parentId);
+
+        public EntityId GetAliveSpouse(WorldState world, EntityId characterId)
+        {
+            if (world == null || !_characterSpouses.TryGetValue(characterId, out SortedSet<EntityId> set) || set.Count == 0)
+            {
+                return EntityId.None;
+            }
+
+            foreach (EntityId spouseId in set)
+            {
+                if (world.Characters.TryGetValue(spouseId, out CharacterRecord spouse) && spouse.IsAlive)
+                {
+                    return spouseId;
+                }
+            }
+
+            return EntityId.None;
+        }
 
         public EntityId GetActiveMissionForCharacter(EntityId characterId)
         {
@@ -243,6 +302,20 @@ namespace Nindoryu.Domain.World
                 if (character.RegionId.IsValid && !world.Regions.ContainsKey(character.RegionId))
                 {
                     errors.Add("Character " + character.Id + " references missing RegionId " + character.RegionId);
+                }
+                if (character.FatherId.IsValid)
+                {
+                    if (character.FatherId == character.Id)
+                        errors.Add("Character " + character.Id + " references self as FatherId.");
+                    else if (!world.Characters.ContainsKey(character.FatherId))
+                        errors.Add("Character " + character.Id + " references missing FatherId " + character.FatherId);
+                }
+                if (character.MotherId.IsValid)
+                {
+                    if (character.MotherId == character.Id)
+                        errors.Add("Character " + character.Id + " references self as MotherId.");
+                    else if (!world.Characters.ContainsKey(character.MotherId))
+                        errors.Add("Character " + character.Id + " references missing MotherId " + character.MotherId);
                 }
             }
 

@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using Nindoryu.Application.Ports;
 using Nindoryu.Domain.Battle;
+using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
@@ -161,11 +162,70 @@ namespace Nindoryu.Infrastructure.Config
                 MaxFatigueTrainingPenalty = root.GetRequiredDouble("maxFatigueTrainingPenalty"),
                 LifeStageLearningMultipliers = ReadRequiredDoubleList(root, "lifeStageLearningMultipliers"),
                 MissionBoardTargetPerVillage = root.GetRequiredInt("missionBoardTargetPerVillage"),
-                ClanMissionRewardShare = root.GetRequiredDouble("clanMissionRewardShare")
+                ClanMissionRewardShare = root.GetRequiredDouble("clanMissionRewardShare"),
+                MinMarriageAge = root.GetRequiredInt("minMarriageAge"),
+                MaxFertileAge = root.GetRequiredInt("maxFertileAge"),
+                MaxChildrenPerCouple = root.GetRequiredInt("maxChildrenPerCouple"),
+                ChildbirthCooldownDays = root.GetRequiredInt("childbirthCooldownDays"),
+                AnnualChildbirthChance = root.GetRequiredDouble("annualChildbirthChance"),
+                TalentInheritanceVariance = root.GetRequiredInt("talentInheritanceVariance"),
+                TalentMutationChance = root.GetRequiredDouble("talentMutationChance"),
+                SameBloodlinePurityBonus = root.GetRequiredInt("sameBloodlinePurityBonus"),
+                MortalityStartAge = root.GetRequiredInt("mortalityStartAge"),
+                MortalityBaseAnnualRate = root.GetRequiredDouble("mortalityBaseAnnualRate"),
+                MortalityRatePerYearAfterStart = root.GetRequiredDouble("mortalityRatePerYearAfterStart"),
+                MaxLifespanAge = root.GetRequiredInt("maxLifespanAge")
             };
 
             config.Validate();
             return config;
+        }
+
+        public BloodlineCatalog LoadBloodlineCatalog()
+        {
+            JsonObject root = ReadJsonObject("bloodlines.json");
+            int schemaVersion = root.GetRequiredInt("schemaVersion");
+            EnsureSupportedVersion("bloodlines.json", schemaVersion);
+
+            List<JsonValue> nodes = root.GetRequiredArray("bloodlines");
+            List<BloodlineConfig> list = new List<BloodlineConfig>(nodes.Count);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                JsonObject obj = nodes[i].AsObject();
+                list.Add(new BloodlineConfig
+                {
+                    BloodlineId = obj.GetRequiredString("bloodlineId"),
+                    Name = obj.GetRequiredString("name"),
+                    Description = obj.GetOptionalString("description", string.Empty),
+                    Tier = ParseEnum<BloodlineTier>(obj.GetRequiredString("tier")),
+                    InheritChance = obj.GetRequiredDouble("inheritChance"),
+                    ManifestChance = obj.GetRequiredDouble("manifestChance"),
+                    AtavismChance = obj.GetRequiredDouble("atavismChance"),
+                    DecayPerGeneration = obj.GetRequiredInt("decayPerGeneration"),
+                    AwakeningMinAge = obj.GetRequiredInt("awakeningMinAge"),
+                    AwakeningMinCombatExp = obj.GetRequiredInt("awakeningMinCombatExp"),
+                    PrimaryElementBias = ParseEnum<ChakraElement>(obj.GetOptionalString("primaryElementBias", "None")),
+                    BodyTalentBonus = ReadOptionalInt(obj, "bodyTalentBonus", 0),
+                    ChakraTalentBonus = ReadOptionalInt(obj, "chakraTalentBonus", 0),
+                    NinjutsuTalentBonus = ReadOptionalInt(obj, "ninjutsuTalentBonus", 0),
+                    TaijutsuTalentBonus = ReadOptionalInt(obj, "taijutsuTalentBonus", 0),
+                    GenjutsuTalentBonus = ReadOptionalInt(obj, "genjutsuTalentBonus", 0),
+                    CombatTalentBonus = ReadOptionalInt(obj, "combatTalentBonus", 0),
+                    TrainingSpeedBonus = ReadOptionalDouble(obj, "trainingSpeedBonus", 0.0),
+                    BonusMaxHp = ReadOptionalInt(obj, "bonusMaxHp", 0),
+                    BonusMaxChakra = ReadOptionalInt(obj, "bonusMaxChakra", 0),
+                    BonusPhysicalAttack = ReadOptionalInt(obj, "bonusPhysicalAttack", 0),
+                    BonusNinjutsuAttack = ReadOptionalInt(obj, "bonusNinjutsuAttack", 0),
+                    BonusPhysicalDefense = ReadOptionalInt(obj, "bonusPhysicalDefense", 0),
+                    BonusNinjutsuDefense = ReadOptionalInt(obj, "bonusNinjutsuDefense", 0),
+                    BonusActionSpeed = ReadOptionalInt(obj, "bonusActionSpeed", 0),
+                    BonusAccuracy = ReadOptionalDouble(obj, "bonusAccuracy", 0.0),
+                    BonusEvasion = ReadOptionalDouble(obj, "bonusEvasion", 0.0),
+                    BonusCritChance = ReadOptionalDouble(obj, "bonusCritChance", 0.0)
+                });
+            }
+
+            return new BloodlineCatalog(schemaVersion, list);
         }
 
         public MissionCatalog LoadMissionCatalog()

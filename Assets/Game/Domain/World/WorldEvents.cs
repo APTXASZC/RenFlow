@@ -176,4 +176,95 @@ namespace Nindoryu.Domain.World
             OptionId = optionId;
         }
     }
+
+    public sealed class BloodlineAwakenedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId CharacterId { get; }
+        public string BloodlineId { get; }
+        public int Purity { get; }
+
+        public BloodlineAwakenedEvent(long occurredDay, EntityId characterId, string bloodlineId, int purity)
+        {
+            OccurredDay = occurredDay;
+            CharacterId = characterId;
+            BloodlineId = bloodlineId;
+            Purity = purity;
+        }
+    }
+
+    public sealed class CharactersMarriedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId SpouseAId { get; }
+        public EntityId SpouseBId { get; }
+        public EntityId ClanId { get; }
+
+        public CharactersMarriedEvent(long occurredDay, EntityId spouseAId, EntityId spouseBId, EntityId clanId)
+        {
+            OccurredDay = occurredDay;
+            SpouseAId = spouseAId;
+            SpouseBId = spouseBId;
+            ClanId = clanId;
+        }
+    }
+
+    public sealed class CharacterBornEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId ChildId { get; }
+        public EntityId FatherId { get; }
+        public EntityId MotherId { get; }
+        public EntityId ClanId { get; }
+        public string BloodlineId { get; }
+
+        public CharacterBornEvent(long occurredDay, EntityId childId, EntityId fatherId, EntityId motherId, EntityId clanId, string bloodlineId)
+        {
+            OccurredDay = occurredDay;
+            ChildId = childId;
+            FatherId = fatherId;
+            MotherId = motherId;
+            ClanId = clanId;
+            BloodlineId = bloodlineId;
+        }
+    }
+
+    public sealed class CharacterDiedEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId CharacterId { get; }
+        public int AgeYears { get; }
+        public string CauseOfDeath { get; }
+
+        public CharacterDiedEvent(long occurredDay, EntityId characterId, int ageYears, string causeOfDeath)
+        {
+            OccurredDay = occurredDay;
+            CharacterId = characterId;
+            AgeYears = ageYears;
+            CauseOfDeath = causeOfDeath;
+        }
+    }
+
+    public sealed class SuccessionOccurredEvent : IGameEvent
+    {
+        public long OccurredDay { get; }
+        public EntityId OrganizationId { get; }
+        public EntityId PreviousLeaderId { get; }
+        public EntityId NewLeaderId { get; }
+        public bool IsPlayerProtagonistSwitch { get; }
+
+        public SuccessionOccurredEvent(
+            long occurredDay,
+            EntityId organizationId,
+            EntityId previousLeaderId,
+            EntityId newLeaderId,
+            bool isPlayerProtagonistSwitch)
+        {
+            OccurredDay = occurredDay;
+            OrganizationId = organizationId;
+            PreviousLeaderId = previousLeaderId;
+            NewLeaderId = newLeaderId;
+            IsPlayerProtagonistSwitch = isPlayerProtagonistSwitch;
+        }
+    }
 }

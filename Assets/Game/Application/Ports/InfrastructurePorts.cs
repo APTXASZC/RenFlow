@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Nindoryu.Domain.Battle;
+using Nindoryu.Domain.Characters;
 using Nindoryu.Domain.Configs;
 using Nindoryu.Domain.Events;
 using Nindoryu.Domain.Missions;
@@ -19,6 +20,7 @@ namespace Nindoryu.Application.Ports
         TerrainCatalog LoadTerrainCatalog();
         MissionCatalog LoadMissionCatalog();
         WorldEventCatalog LoadWorldEventCatalog();
+        BloodlineCatalog LoadBloodlineCatalog();
     }
 
     /// <summary>

@@ -112,7 +112,8 @@ namespace Nindoryu.Domain.Characters
             GlobalBalanceConfig balance,
             SkillCatalog skills,
             DeterministicRng subRng,
-            double facilityBonus = 0.0)
+            double facilityBonus = 0.0,
+            BloodlineCatalog bloodlineCatalog = null)
         {
             if (character == null) throw new ArgumentNullException(nameof(character));
             if (world == null) throw new ArgumentNullException(nameof(world));
@@ -188,11 +189,12 @@ namespace Nindoryu.Domain.Characters
             double injuryPenalty = (character.Condition.InjurySeverity / 100.0) * 0.5;
             double variance = subRng.NextRange(0.92, 1.08);
 
+            double bloodlineBonus = BloodlineSystem.GetActiveTrainingBonus(character, bloodlineCatalog);
             double rawGain =
                 balance.BaseDailyTrainingGain *
                 intensityGainMult *
                 talentMult *
-                (1.0 + mentorBonus + Math.Max(0.0, facilityBonus)) *
+                (1.0 + mentorBonus + Math.Max(0.0, facilityBonus) + bloodlineBonus) *
                 stageMult *
                 diminishing *
                 (1.0 - fatiguePenalty) *

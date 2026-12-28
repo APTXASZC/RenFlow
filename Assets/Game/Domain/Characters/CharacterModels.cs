@@ -93,6 +93,13 @@ namespace Nindoryu.Domain.Characters
         public EntityId VillageId { get; set; } = EntityId.None;
         public EntityId RegionId { get; set; } = EntityId.None;
 
+        public EntityId FatherId { get; set; } = EntityId.None;
+        public EntityId MotherId { get; set; } = EntityId.None;
+        public long DeathDay { get; set; } = -1;
+        public string CauseOfDeath { get; set; } = string.Empty;
+        public int Generation { get; set; } = 1;
+        public CharacterBloodlineState Bloodline { get; set; } = new CharacterBloodlineState();
+
         public CoreAttributes Attributes { get; set; } = new CoreAttributes();
         public CharacterTalents Talents { get; set; } = new CharacterTalents();
         public ChakraAffinities ChakraAffinities { get; set; } = new ChakraAffinities();
@@ -129,6 +136,12 @@ namespace Nindoryu.Domain.Characters
             hasher.Write(ClanId);
             hasher.Write(VillageId);
             hasher.Write(RegionId);
+            hasher.Write(FatherId);
+            hasher.Write(MotherId);
+            hasher.Write(DeathDay);
+            hasher.Write(CauseOfDeath ?? string.Empty);
+            hasher.Write(Generation);
+            (Bloodline ?? new CharacterBloodlineState()).WriteToHash(hasher);
             Attributes.WriteToHash(hasher);
             Talents.WriteToHash(hasher);
             ChakraAffinities.WriteToHash(hasher);

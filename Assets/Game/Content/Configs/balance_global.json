@@ -95,5 +95,17 @@
   "maxFatigueTrainingPenalty": 0.60,
   "lifeStageLearningMultipliers": [0.40, 1.20, 1.15, 1.00, 0.75, 0.45],
   "missionBoardTargetPerVillage": 4,
-  "clanMissionRewardShare": 0.40
+  "clanMissionRewardShare": 0.40,
+  "minMarriageAge": 16,
+  "maxFertileAge": 45,
+  "maxChildrenPerCouple": 4,
+  "childbirthCooldownDays": 540,
+  "annualChildbirthChance": 0.28,
+  "talentInheritanceVariance": 12,
+  "talentMutationChance": 0.05,
+  "sameBloodlinePurityBonus": 8,
+  "mortalityStartAge": 60,
+  "mortalityBaseAnnualRate": 0.03,
+  "mortalityRatePerYearAfterStart": 0.025,
+  "maxLifespanAge": 95
 }

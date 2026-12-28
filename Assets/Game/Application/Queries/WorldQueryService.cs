@@ -22,19 +22,22 @@ namespace Nindoryu.Application.Queries
         private readonly SkillCatalog _skills;
         private readonly MissionCatalog _missions;
         private readonly WorldEventCatalog _events;
+        private readonly BloodlineCatalog _bloodlines;
 
         public WorldQueryService(
             WorldState world,
             GlobalBalanceConfig balance,
             SkillCatalog skills,
             MissionCatalog missions,
-            WorldEventCatalog events)
+            WorldEventCatalog events,
+            BloodlineCatalog bloodlines = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _balance = balance ?? throw new ArgumentNullException(nameof(balance));
             _skills = skills;
             _missions = missions;
             _events = events;
+            _bloodlines = bloodlines;
         }
 
         public CharacterSheetDto GetCharacterSheet(EntityId characterId)
@@ -46,10 +49,18 @@ namespace Nindoryu.Application.Queries
 
             int ageYears = ComputeAgeYears(ch.BirthDay);
             LifeStage lifeStage = LifeStageRules.ResolveStage(ageYears);
-            DerivedCombatStats derived = CharacterStatCalculator.Calculate(ch.Attributes, _balance);
+            StatBonus bloodlineBonus = BloodlineSystem.GetActiveStatBonus(ch, _bloodlines);
+            DerivedCombatStats derived = CharacterStatCalculator.Calculate(ch.Attributes, _balance, bloodlineBonus);
             double skillQuality = SkillLearningService.ComputeCharacterSkillQualityScore(ch, _skills, _balance);
             PowerEvaluation power = PowerRatingCalculator.Evaluate(ch, _balance, skillQuality);
             EntityId activeMissionId = _world.Index.GetActiveMissionForCharacter(ch.Id);
+            EntityId spouseId = _world.Index.GetAliveSpouse(_world, ch.Id);
+            IReadOnlyList<EntityId> childIdsRaw = _world.Index.GetChildren(ch.Id);
+            List<EntityId> childIds = new List<EntityId>(childIdsRaw);
+
+            CharacterBloodlineState blState = ch.Bloodline ?? new CharacterBloodlineState();
+            BloodlineConfig blCfg = null;
+            if (_bloodlines != null) _bloodlines.TryGet(blState.BloodlineId, out blCfg);
 
             List<PersonalityTrait> traits = new List<PersonalityTrait>(ch.Personality.Traits);
             traits.Sort();
@@ -147,6 +158,24 @@ namespace Nindoryu.Application.Queries
                 TalentAverageScore = ch.Talents.AverageScore,
                 TalentGrade = ch.Talents.GetOverallGrade(_balance),
                 PrimaryElement = ch.ChakraAffinities.PrimaryElement,
+
+                BloodlineId = blState.BloodlineId ?? BloodlineCatalog.CommonBloodlineId,
+                BloodlineName = blCfg != null ? blCfg.Name : (blState.BloodlineId ?? BloodlineCatalog.CommonBloodlineId),
+                BloodlineTier = blCfg != null ? blCfg.Tier : BloodlineTier.Common,
+                BloodlinePurity = blState.Purity,
+                IsBloodlineAwakened = blState.IsAwakened,
+                RecessiveBloodlineId = blState.RecessiveBloodlineId ?? string.Empty,
+
+                FatherId = ch.FatherId,
+                FatherName = ResolveCharacterName(ch.FatherId),
+                MotherId = ch.MotherId,
+                MotherName = ResolveCharacterName(ch.MotherId),
+                SpouseId = spouseId,
+                SpouseName = ResolveCharacterName(spouseId),
+                Generation = ch.Generation,
+                ChildrenIds = childIds.AsReadOnly(),
+                DeathDay = ch.DeathDay,
+                CauseOfDeath = ch.CauseOfDeath ?? string.Empty,
 
                 MaxHp = derived.MaxHp,
                 MaxChakra = derived.MaxChakra,
@@ -266,6 +295,8 @@ namespace Nindoryu.Application.Queries
                 LeaderName = ResolveCharacterName(clan.LeaderCharacterId),
                 HeirCharacterId = clan.HeirCharacterId,
                 HeirName = ResolveCharacterName(clan.HeirCharacterId),
+                FounderBloodlineId = clan.FounderBloodlineId ?? BloodlineCatalog.CommonBloodlineId,
+                FounderBloodlineName = ResolveBloodlineName(clan.FounderBloodlineId),
                 Wealth = clan.Wealth,
                 Reputation = clan.Reputation,
                 MemberCount = members.Count,
@@ -444,6 +475,67 @@ namespace Nindoryu.Application.Queries
             };
         }
 
+        public ClanBloodlineArchiveDto GetClanBloodlineArchive(EntityId clanId)
+        {
+            if (!_world.Clans.TryGetValue(clanId, out ClanRecord clan))
+            {
+                return null;
+            }
+
+            IReadOnlyList<EntityId> memberIds = _world.Index.GetClanMembers(clanId);
+            Dictionary<string, BloodlineCountDto> counts = new Dictionary<string, BloodlineCountDto>(StringComparer.Ordinal);
+            int aliveCount = 0;
+            int deceasedCount = 0;
+            int awakenedCount = 0;
+            int maxGeneration = 1;
+
+            for (int i = 0; i < memberIds.Count; i++)
+            {
+                if (!_world.Characters.TryGetValue(memberIds[i], out CharacterRecord ch)) continue;
+                if (ch.IsAlive) aliveCount++;
+                else deceasedCount++;
+                if (ch.Generation > maxGeneration) maxGeneration = ch.Generation;
+
+                CharacterBloodlineState bl = ch.Bloodline ?? new CharacterBloodlineState();
+                string blId = string.IsNullOrEmpty(bl.BloodlineId) ? BloodlineCatalog.CommonBloodlineId : bl.BloodlineId;
+                if (!counts.TryGetValue(blId, out BloodlineCountDto entry))
+                {
+                    BloodlineConfig cfg = null;
+                    if (_bloodlines != null) _bloodlines.TryGet(blId, out cfg);
+                    entry = new BloodlineCountDto
+                    {
+                        BloodlineId = blId,
+                        BloodlineName = cfg != null ? cfg.Name : blId,
+                        Tier = cfg != null ? cfg.Tier : BloodlineTier.Common
+                    };
+                    counts[blId] = entry;
+                }
+
+                entry.TotalCount++;
+                if (bl.IsAwakened)
+                {
+                    entry.AwakenedCount++;
+                    awakenedCount++;
+                }
+            }
+
+            List<BloodlineCountDto> distribution = new List<BloodlineCountDto>(counts.Values);
+            distribution.Sort((a, b) => string.CompareOrdinal(a.BloodlineId, b.BloodlineId));
+
+            return new ClanBloodlineArchiveDto
+            {
+                ClanId = clan.Id,
+                ClanName = clan.Name,
+                FounderBloodlineId = clan.FounderBloodlineId ?? BloodlineCatalog.CommonBloodlineId,
+                FounderBloodlineName = ResolveBloodlineName(clan.FounderBloodlineId),
+                AliveCount = aliveCount,
+                DeceasedCount = deceasedCount,
+                AwakenedCount = awakenedCount,
+                MaxGeneration = maxGeneration,
+                Distribution = distribution.AsReadOnly()
+            };
+        }
+
         private int ComputeAgeYears(long birthDay)
         {
             int daysPerYear = _balance.DaysPerMonth * _balance.MonthsPerYear;
@@ -470,6 +562,16 @@ namespace Nindoryu.Application.Queries
         private string ResolveRegionName(EntityId id)
         {
             return id.IsValid && _world.Regions.TryGetValue(id, out RegionRecord region) ? region.Name : string.Empty;
+        }
+
+        private string ResolveBloodlineName(string bloodlineId)
+        {
+            string normalized = string.IsNullOrEmpty(bloodlineId) ? BloodlineCatalog.CommonBloodlineId : bloodlineId;
+            if (_bloodlines != null && _bloodlines.TryGet(normalized, out BloodlineConfig cfg))
+            {
+                return cfg.Name;
+            }
+            return normalized;
         }
     }
 }

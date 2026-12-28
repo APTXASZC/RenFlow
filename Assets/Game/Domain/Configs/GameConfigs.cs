@@ -153,6 +153,20 @@ namespace Nindoryu.Domain.Configs
         public int MissionBoardTargetPerVillage { get; set; } = 4;
         public double ClanMissionRewardShare { get; set; } = 0.40;
 
+        // 血统遗传、婚育与自然寿元参数（M3-01）
+        public int MinMarriageAge { get; set; } = 16;
+        public int MaxFertileAge { get; set; } = 45;
+        public int MaxChildrenPerCouple { get; set; } = 4;
+        public int ChildbirthCooldownDays { get; set; } = 540;
+        public double AnnualChildbirthChance { get; set; } = 0.28;
+        public int TalentInheritanceVariance { get; set; } = 12;
+        public double TalentMutationChance { get; set; } = 0.05;
+        public int SameBloodlinePurityBonus { get; set; } = 8;
+        public int MortalityStartAge { get; set; } = 60;
+        public double MortalityBaseAnnualRate { get; set; } = 0.03;
+        public double MortalityRatePerYearAfterStart { get; set; } = 0.025;
+        public int MaxLifespanAge { get; set; } = 95;
+
         public void Validate()
         {
             if (SchemaVersion < 1) throw new InvalidOperationException("GlobalBalanceConfig.SchemaVersion must be >= 1.");
@@ -243,6 +257,26 @@ namespace Nindoryu.Domain.Configs
                 throw new InvalidOperationException("MissionBoardTargetPerVillage must be >= 1.");
             if (ClanMissionRewardShare < 0.0 || ClanMissionRewardShare > 1.0)
                 throw new InvalidOperationException("ClanMissionRewardShare must be in [0, 1].");
+            if (MinMarriageAge < 12 || MaxFertileAge < MinMarriageAge)
+                throw new InvalidOperationException("Invalid marriage/fertile age bounds.");
+            if (MaxChildrenPerCouple < 1)
+                throw new InvalidOperationException("MaxChildrenPerCouple must be >= 1.");
+            if (ChildbirthCooldownDays < 30)
+                throw new InvalidOperationException("ChildbirthCooldownDays must be >= 30.");
+            if (AnnualChildbirthChance < 0.0 || AnnualChildbirthChance > 1.0)
+                throw new InvalidOperationException("AnnualChildbirthChance must be in [0, 1].");
+            if (TalentInheritanceVariance < 0)
+                throw new InvalidOperationException("TalentInheritanceVariance cannot be negative.");
+            if (TalentMutationChance < 0.0 || TalentMutationChance > 1.0)
+                throw new InvalidOperationException("TalentMutationChance must be in [0, 1].");
+            if (SameBloodlinePurityBonus < 0)
+                throw new InvalidOperationException("SameBloodlinePurityBonus cannot be negative.");
+            if (MortalityStartAge < 20 || MaxLifespanAge <= MortalityStartAge)
+                throw new InvalidOperationException("Invalid lifespan age bounds.");
+            if (MortalityBaseAnnualRate < 0.0 || MortalityBaseAnnualRate > 1.0)
+                throw new InvalidOperationException("MortalityBaseAnnualRate must be in [0, 1].");
+            if (MortalityRatePerYearAfterStart < 0.0)
+                throw new InvalidOperationException("MortalityRatePerYearAfterStart cannot be negative.");
         }
     }
 }

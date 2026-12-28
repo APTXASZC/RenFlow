@@ -28,6 +28,8 @@ namespace Nindoryu.Domain.World
         private readonly TerrainCatalog _terrainCatalog;
         private readonly MissionCatalog _missionCatalog;
         private readonly WorldEventCatalog _eventCatalog;
+        private readonly BloodlineCatalog _bloodlineCatalog;
+        private readonly WorldGenerationConfig _worldConfig;
 
         private readonly ITickListener _dailyListener;
         private readonly ITickListener _monthlyListener;
@@ -40,7 +42,9 @@ namespace Nindoryu.Domain.World
             SkillCatalog skillCatalog = null,
             TerrainCatalog terrainCatalog = null,
             MissionCatalog missionCatalog = null,
-            WorldEventCatalog eventCatalog = null)
+            WorldEventCatalog eventCatalog = null,
+            BloodlineCatalog bloodlineCatalog = null,
+            WorldGenerationConfig worldConfig = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _balance = balance ?? throw new ArgumentNullException(nameof(balance));
@@ -49,6 +53,8 @@ namespace Nindoryu.Domain.World
             _terrainCatalog = terrainCatalog;
             _missionCatalog = missionCatalog;
             _eventCatalog = eventCatalog;
+            _bloodlineCatalog = bloodlineCatalog;
+            _worldConfig = worldConfig;
 
             _dailyListener = new DelegateTickListener(100, TickGranularity.Daily, OnDailyTick);
             _monthlyListener = new DelegateTickListener(200, TickGranularity.Monthly, OnMonthlyTick);
@@ -131,7 +137,7 @@ namespace Nindoryu.Domain.World
                 }
 
                 DailyTrainingReport report = TrainingSystem.ProcessDailyTraining(
-                    character, _world, date, _balance, _skillCatalog, subRng);
+                    character, _world, date, _balance, _skillCatalog, subRng, bloodlineCatalog: _bloodlineCatalog);
 
                 if (report.AttributePointsGained > 0)
                 {
@@ -230,9 +236,19 @@ namespace Nindoryu.Domain.World
                 region.CivilianPopulation += (region.CivilianPopulation * growthPermille) / 1000;
             }
 
+            LineageSystem.ProcessYearlyLifecycle(
+                _world, date, _balance, _bloodlineCatalog, _skillCatalog, _worldConfig, _eventBus);
+
+            int aliveCount = 0;
+            List<EntityId> allCharIds = WorldState.SortedKeys(_world.Characters);
+            for (int i = 0; i < allCharIds.Count; i++)
+            {
+                if (_world.Characters[allCharIds[i]].IsAlive) aliveCount++;
+            }
+
             _world.AddHistory(
                 "AnnualChronicle",
-                "忍界步入第" + date.Year + "年，在册忍者" + _world.Characters.Count + "人。",
+                "忍界步入第" + date.Year + "年，在世忍者" + aliveCount + "人。",
                 _world.WorldId,
                 EntityId.None);
 
