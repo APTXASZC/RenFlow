@@ -137,7 +137,20 @@
 | `skills_base.json` | `SkillConfigCatalog` | 基础忍术/体术/幻术配置表（M1 填充） |
 | `terrains.json` | `TerrainConfigCatalog` | 战棋与大地图地形移动消耗、防御/隐蔽/元素加成（M1 填充） |
 
-## 4. 存档信封协议（`SaveManifest`）
+## 4. 只读查询服务与视图模型 DTO（`Nindoryu.Application.Queries`）
+
+> 所有向 UI / `Presentation` 与外部工具暴露的数据统一经由 `GameSession.Queries`（`WorldQueryService`）返回**解耦的只读 DTO 快照**，集合均使用 `AsReadOnly()` 封装，严禁泄露可变领域引用。
+
+| 类型 / 方法 | 说明 |
+| ----------- | ---- |
+| `WorldQueryService.GetCharacterSheet(EntityId)` | 返回 `CharacterSheetDto`（含 6 维基础属性、派生战斗属性、实力评级、生命周期/伤病/疲劳、性格特质、已习得技能、修炼队列、人际关系与传记） |
+| `WorldQueryService.GetClanDashboard(EntityId)` | 返回 `ClanDashboardDto`（忍族资金/声望、族长/继承人、总战力、活跃任务与待战数量及 `CharacterBriefDto` 成员卡片列表） |
+| `WorldQueryService.GetVillageMissionBoard(EntityId, includeHistorical)` | 返回 `IReadOnlyList<MissionBoardItemDto>`（默认仅返回未完结任务；传 `true` 包含已完成/失败/过期历史） |
+| `WorldQueryService.GetPendingBattleMissions()` | 返回所有处于 `PendingBattle` 状态等待手动战棋指挥或结算的任务 |
+| `WorldQueryService.GetUnresolvedEvents()` | 返回 `IReadOnlyList<PendingWorldEventDto>`（含各选项 `EventOptionDto` 与后续事件链标识） |
+| `WorldQueryService.GetRecentHistory(int maxCount)` | 按倒序返回最新 `HistoryEntryDto` 世界历史记录 |
+
+## 5. 存档信封协议（`SaveManifest`）
 
 | 字段 | 类型 | 说明 |
 | ---- | ---- | ---- |

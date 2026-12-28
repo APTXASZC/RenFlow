@@ -1,0 +1,271 @@
+using System.Collections.Generic;
+using Nindoryu.Core.Common;
+using Nindoryu.Core.GameTime;
+using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Missions;
+using Nindoryu.Domain.NinjaArts;
+using Nindoryu.Domain.Relationships;
+
+namespace Nindoryu.Application.Queries
+{
+    /// <summary>
+    /// 只读已习得技能条目 DTO。
+    /// </summary>
+    public sealed class SkillEntryDto
+    {
+        public string SkillId { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public ChakraElement Element { get; set; }
+        public SkillRank Rank { get; set; }
+        public int Level { get; set; }
+        public int Proficiency { get; set; }
+    }
+
+    /// <summary>
+    /// 只读修炼任务条目 DTO。
+    /// </summary>
+    public sealed class TrainingTaskDto
+    {
+        public TrainingType Type { get; set; }
+        public TrainingIntensity Intensity { get; set; }
+        public int RemainingDays { get; set; }
+        public EntityId MentorId { get; set; }
+        public string MentorName { get; set; } = string.Empty;
+        public string TargetSkillId { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 只读人物关系条目 DTO。
+    /// </summary>
+    public sealed class RelationshipEntryDto
+    {
+        public EntityId OtherCharacterId { get; set; }
+        public string OtherCharacterName { get; set; } = string.Empty;
+        public RelationshipKind Kind { get; set; }
+        public int Affinity { get; set; }
+        public bool IsMentor { get; set; }
+        public bool IsStudent { get; set; }
+        public long LastInteractionDay { get; set; }
+    }
+
+    /// <summary>
+    /// 只读角色传记条目 DTO。
+    /// </summary>
+    public sealed class BiographyEntryDto
+    {
+        public long OccurredDay { get; set; }
+        public GameDate OccurredDate { get; set; }
+        public string Category { get; set; } = string.Empty;
+        public string Summary { get; set; } = string.Empty;
+        public EntityId RelatedEntityId { get; set; }
+    }
+
+    /// <summary>
+    /// 只读角色简要卡片 DTO（用于忍族成员列表与小队选择）。
+    /// </summary>
+    public sealed class CharacterBriefDto
+    {
+        public EntityId Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public int AgeYears { get; set; }
+        public LifeStage LifeStage { get; set; }
+        public NinjaRank NinjaRank { get; set; }
+        public PowerRank PowerRank { get; set; }
+        public double PowerScore { get; set; }
+        public int Fatigue { get; set; }
+        public int InjurySeverity { get; set; }
+        public InjuryState InjuryLevel { get; set; }
+        public bool IsAlive { get; set; }
+        public bool IsOnMission { get; set; }
+        public EntityId ActiveMissionId { get; set; }
+        public int TrainingQueueCount { get; set; }
+        public bool CanTrain { get; set; }
+    }
+
+    /// <summary>
+    /// 只读角色完整面板 DTO（与领域实体完全解耦）。
+    /// </summary>
+    public sealed class CharacterSheetDto
+    {
+        public EntityId Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public bool IsAlive { get; set; }
+        public int AgeYears { get; set; }
+        public LifeStage LifeStage { get; set; }
+        public SocialIdentity SocialRole { get; set; }
+        public NinjaRank NinjaRank { get; set; }
+
+        public EntityId ClanId { get; set; }
+        public string ClanName { get; set; } = string.Empty;
+        public EntityId VillageId { get; set; }
+        public string VillageName { get; set; } = string.Empty;
+        public EntityId RegionId { get; set; }
+        public string RegionName { get; set; } = string.Empty;
+
+        public int Body { get; set; }
+        public int Agility { get; set; }
+        public int Mind { get; set; }
+        public int Perception { get; set; }
+        public int ChakraPool { get; set; }
+        public int ChakraControl { get; set; }
+        public int AttributeSum { get; set; }
+
+        public double TalentAverageScore { get; set; }
+        public TalentGrade TalentGrade { get; set; }
+        public ChakraElement PrimaryElement { get; set; }
+
+        public int MaxHp { get; set; }
+        public int MaxChakra { get; set; }
+        public int ChakraRegenPerTurn { get; set; }
+        public int PhysicalAttack { get; set; }
+        public int NinjutsuAttack { get; set; }
+        public int PhysicalDefense { get; set; }
+        public int NinjutsuDefense { get; set; }
+        public double Accuracy { get; set; }
+        public double Evasion { get; set; }
+        public double CritChance { get; set; }
+        public int ActionSpeed { get; set; }
+        public int MoveRange { get; set; }
+
+        public double PowerScore { get; set; }
+        public PowerRank PowerRank { get; set; }
+        public int CombatExperience { get; set; }
+        public long Wealth { get; set; }
+        public long TrainingProgress { get; set; }
+
+        public int Fatigue { get; set; }
+        public int InjurySeverity { get; set; }
+        public InjuryState InjuryLevel { get; set; }
+        public int Morale { get; set; }
+        public bool CanTrain { get; set; }
+        public bool IsOnMission { get; set; }
+        public EntityId ActiveMissionId { get; set; }
+
+        public IReadOnlyList<PersonalityTrait> Traits { get; set; } = new PersonalityTrait[0];
+        public int Bravery { get; set; }
+        public int Ambition { get; set; }
+        public int Loyalty { get; set; }
+        public int Sociability { get; set; }
+
+        public IReadOnlyList<SkillEntryDto> Skills { get; set; } = new SkillEntryDto[0];
+        public IReadOnlyList<TrainingTaskDto> TrainingQueue { get; set; } = new TrainingTaskDto[0];
+        public IReadOnlyList<RelationshipEntryDto> Relationships { get; set; } = new RelationshipEntryDto[0];
+        public IReadOnlyList<BiographyEntryDto> Biography { get; set; } = new BiographyEntryDto[0];
+    }
+
+    /// <summary>
+    /// 只读忍族仪表盘 DTO。
+    /// </summary>
+    public sealed class ClanDashboardDto
+    {
+        public EntityId ClanId { get; set; }
+        public string ClanName { get; set; } = string.Empty;
+        public EntityId VillageId { get; set; }
+        public string VillageName { get; set; } = string.Empty;
+        public EntityId LeaderCharacterId { get; set; }
+        public string LeaderName { get; set; } = string.Empty;
+        public EntityId HeirCharacterId { get; set; }
+        public string HeirName { get; set; } = string.Empty;
+        public long Wealth { get; set; }
+        public int Reputation { get; set; }
+        public int MemberCount { get; set; }
+        public int AliveMemberCount { get; set; }
+        public int IdleHealthyMemberCount { get; set; }
+        public int ActiveMissionCount { get; set; }
+        public int PendingBattleCount { get; set; }
+        public double TotalPowerScore { get; set; }
+        public IReadOnlyList<CharacterBriefDto> Members { get; set; } = new CharacterBriefDto[0];
+    }
+
+    /// <summary>
+    /// 只读任务板条目 DTO。
+    /// </summary>
+    public sealed class MissionBoardItemDto
+    {
+        public EntityId MissionId { get; set; }
+        public string TemplateId { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public MissionType Type { get; set; }
+        public MissionRank Rank { get; set; }
+        public MissionStatus Status { get; set; }
+        public MissionResolutionMode ResolutionMode { get; set; }
+
+        public EntityId IssuerVillageId { get; set; }
+        public string IssuerVillageName { get; set; } = string.Empty;
+        public EntityId TargetRegionId { get; set; }
+        public string TargetRegionName { get; set; } = string.Empty;
+        public EntityId AssignedClanId { get; set; }
+        public string AssignedClanName { get; set; } = string.Empty;
+
+        public IReadOnlyList<EntityId> AssignedCharacterIds { get; set; } = new EntityId[0];
+        public IReadOnlyList<string> AssignedCharacterNames { get; set; } = new string[0];
+
+        public int MinSquadSize { get; set; }
+        public int MaxSquadSize { get; set; }
+        public long PostedDay { get; set; }
+        public long ExpiryDay { get; set; }
+        public long StartDay { get; set; }
+        public int RemainingDays { get; set; }
+        public bool RequiresBattle { get; set; }
+        public int EnemyCount { get; set; }
+        public int EnemyBaseAttribute { get; set; }
+        public long WealthReward { get; set; }
+        public int ReputationReward { get; set; }
+        public int CombatExpReward { get; set; }
+        public int FatigueCost { get; set; }
+        public string OutcomeSummary { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 只读事件选项 DTO。
+    /// </summary>
+    public sealed class EventOptionDto
+    {
+        public string OptionId { get; set; } = string.Empty;
+        public string Label { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public long ClanWealthDelta { get; set; }
+        public long VillageTreasuryDelta { get; set; }
+        public int RegionSecurityDelta { get; set; }
+        public int ClanReputationDelta { get; set; }
+        public int CharacterMoraleDelta { get; set; }
+        public bool HasFollowUp { get; set; }
+        public int FollowUpDelayDays { get; set; }
+    }
+
+    /// <summary>
+    /// 只读待处理世界事件 DTO。
+    /// </summary>
+    public sealed class PendingWorldEventDto
+    {
+        public EntityId EventId { get; set; }
+        public string TemplateId { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public long TriggeredDay { get; set; }
+        public GameDate TriggeredDate { get; set; }
+        public EntityId RegionId { get; set; }
+        public string RegionName { get; set; } = string.Empty;
+        public EntityId VillageId { get; set; }
+        public string VillageName { get; set; } = string.Empty;
+        public EntityId ClanId { get; set; }
+        public string ClanName { get; set; } = string.Empty;
+        public EntityId CharacterId { get; set; }
+        public string CharacterName { get; set; } = string.Empty;
+        public IReadOnlyList<EventOptionDto> Options { get; set; } = new EventOptionDto[0];
+    }
+
+    /// <summary>
+    /// 只读世界历史条目 DTO。
+    /// </summary>
+    public sealed class HistoryEntryDto
+    {
+        public EntityId Id { get; set; }
+        public long OccurredDay { get; set; }
+        public GameDate OccurredDate { get; set; }
+        public string Category { get; set; } = string.Empty;
+        public string Summary { get; set; } = string.Empty;
+        public EntityId PrimaryEntityId { get; set; }
+        public EntityId SecondaryEntityId { get; set; }
+    }
+}

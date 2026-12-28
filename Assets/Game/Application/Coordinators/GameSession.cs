@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Nindoryu.Application.Commands;
 using Nindoryu.Application.Ports;
+using Nindoryu.Application.Queries;
 using Nindoryu.Core.Common;
 using Nindoryu.Core.EventBus;
 using Nindoryu.Core.GameTime;
@@ -55,6 +56,7 @@ namespace Nindoryu.Application.Coordinators
         public TerrainCatalog TerrainCatalog { get; private set; }
         public MissionCatalog MissionCatalog { get; private set; }
         public WorldEventCatalog EventCatalog { get; private set; }
+        public WorldQueryService Queries { get; private set; }
         public WorldState ActiveWorld { get; private set; }
 
         private TickScheduler _scheduler;
@@ -178,6 +180,7 @@ namespace Nindoryu.Application.Coordinators
         private void BindWorld(WorldState world)
         {
             ActiveWorld = world;
+            Queries = new WorldQueryService(world, BalanceConfig, SkillCatalog, MissionCatalog, EventCatalog);
             _scheduler = new TickScheduler(world.CurrentDate);
             _simulationEngine = new WorldSimulationEngine(world, BalanceConfig, EventBus, SkillCatalog, TerrainCatalog, MissionCatalog, EventCatalog);
             _simulationEngine.Attach(_scheduler);
@@ -190,6 +193,7 @@ namespace Nindoryu.Application.Coordinators
                 _simulationEngine.Detach(_scheduler);
             }
 
+            Queries = null;
             _simulationEngine = null;
             _scheduler = null;
         }

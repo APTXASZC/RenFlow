@@ -1,0 +1,475 @@
+using System;
+using System.Collections.Generic;
+using Nindoryu.Core.Common;
+using Nindoryu.Core.GameTime;
+using Nindoryu.Domain.Characters;
+using Nindoryu.Domain.Configs;
+using Nindoryu.Domain.Events;
+using Nindoryu.Domain.Missions;
+using Nindoryu.Domain.NinjaArts;
+using Nindoryu.Domain.Relationships;
+using Nindoryu.Domain.World;
+
+namespace Nindoryu.Application.Queries
+{
+    /// <summary>
+    /// 只读世界查询服务：统一向 Presentation/UI 与自动化测试返回与领域层解耦的快照 DTO，严禁泄露可变领域集合。
+    /// </summary>
+    public sealed class WorldQueryService
+    {
+        private readonly WorldState _world;
+        private readonly GlobalBalanceConfig _balance;
+        private readonly SkillCatalog _skills;
+        private readonly MissionCatalog _missions;
+        private readonly WorldEventCatalog _events;
+
+        public WorldQueryService(
+            WorldState world,
+            GlobalBalanceConfig balance,
+            SkillCatalog skills,
+            MissionCatalog missions,
+            WorldEventCatalog events)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            _balance = balance ?? throw new ArgumentNullException(nameof(balance));
+            _skills = skills;
+            _missions = missions;
+            _events = events;
+        }
+
+        public CharacterSheetDto GetCharacterSheet(EntityId characterId)
+        {
+            if (!_world.Characters.TryGetValue(characterId, out CharacterRecord ch))
+            {
+                return null;
+            }
+
+            int ageYears = ComputeAgeYears(ch.BirthDay);
+            LifeStage lifeStage = LifeStageRules.ResolveStage(ageYears);
+            DerivedCombatStats derived = CharacterStatCalculator.Calculate(ch.Attributes, _balance);
+            double skillQuality = SkillLearningService.ComputeCharacterSkillQualityScore(ch, _skills, _balance);
+            PowerEvaluation power = PowerRatingCalculator.Evaluate(ch, _balance, skillQuality);
+            EntityId activeMissionId = _world.Index.GetActiveMissionForCharacter(ch.Id);
+
+            List<PersonalityTrait> traits = new List<PersonalityTrait>(ch.Personality.Traits);
+            traits.Sort();
+
+            List<SkillEntryDto> skills = new List<SkillEntryDto>(ch.LearnedSkills.Count);
+            for (int i = 0; i < ch.LearnedSkills.Count; i++)
+            {
+                CharacterSkillState st = ch.LearnedSkills[i];
+                SkillConfig cfg = null;
+                if (_skills != null) _skills.TryGet(st.SkillId, out cfg);
+                skills.Add(new SkillEntryDto
+                {
+                    SkillId = st.SkillId,
+                    Name = cfg != null ? cfg.Name : st.SkillId,
+                    Element = cfg != null ? cfg.Element : ChakraElement.None,
+                    Rank = cfg != null ? cfg.Rank : SkillRank.E,
+                    Level = st.Level,
+                    Proficiency = st.Proficiency
+                });
+            }
+            skills.Sort((a, b) => string.CompareOrdinal(a.SkillId, b.SkillId));
+
+            List<TrainingTaskDto> trainingQueue = new List<TrainingTaskDto>(ch.TrainingQueue.Count);
+            for (int i = 0; i < ch.TrainingQueue.Count; i++)
+            {
+                TrainingTask t = ch.TrainingQueue[i];
+                trainingQueue.Add(new TrainingTaskDto
+                {
+                    Type = t.Type,
+                    Intensity = t.Intensity,
+                    RemainingDays = t.RemainingDays,
+                    MentorId = t.MentorId,
+                    MentorName = ResolveCharacterName(t.MentorId),
+                    TargetSkillId = t.TargetSkillId ?? string.Empty
+                });
+            }
+
+            IReadOnlyList<RelationshipRecord> relRecords = _world.Index.GetCharacterRelationships(_world, ch.Id);
+            List<RelationshipEntryDto> relationships = new List<RelationshipEntryDto>(relRecords.Count);
+            for (int i = 0; i < relRecords.Count; i++)
+            {
+                RelationshipRecord r = relRecords[i];
+                EntityId otherId = r.GetOther(ch.Id);
+                relationships.Add(new RelationshipEntryDto
+                {
+                    OtherCharacterId = otherId,
+                    OtherCharacterName = ResolveCharacterName(otherId),
+                    Kind = r.Kind,
+                    Affinity = r.Affinity,
+                    IsMentor = r.MentorId.IsValid && r.MentorId == otherId,
+                    IsStudent = r.MentorId.IsValid && r.MentorId == ch.Id,
+                    LastInteractionDay = r.LastInteractionDay
+                });
+            }
+
+            List<BiographyEntryDto> biography = new List<BiographyEntryDto>(ch.Biography.Count);
+            for (int i = 0; i < ch.Biography.Count; i++)
+            {
+                BiographyEntry entry = ch.Biography[i];
+                biography.Add(new BiographyEntryDto
+                {
+                    OccurredDay = entry.OccurredDay,
+                    OccurredDate = new GameDate(entry.OccurredDay),
+                    Category = entry.Category ?? string.Empty,
+                    Summary = entry.Summary ?? string.Empty,
+                    RelatedEntityId = entry.RelatedEntityId
+                });
+            }
+
+            return new CharacterSheetDto
+            {
+                Id = ch.Id,
+                Name = ch.Name,
+                IsAlive = ch.IsAlive,
+                AgeYears = ageYears,
+                LifeStage = lifeStage,
+                SocialRole = ch.SocialRole,
+                NinjaRank = ch.NinjaRank,
+
+                ClanId = ch.ClanId,
+                ClanName = ResolveClanName(ch.ClanId),
+                VillageId = ch.VillageId,
+                VillageName = ResolveVillageName(ch.VillageId),
+                RegionId = ch.RegionId,
+                RegionName = ResolveRegionName(ch.RegionId),
+
+                Body = ch.Attributes.Body,
+                Agility = ch.Attributes.Agility,
+                Mind = ch.Attributes.Mind,
+                Perception = ch.Attributes.Perception,
+                ChakraPool = ch.Attributes.ChakraPool,
+                ChakraControl = ch.Attributes.ChakraControl,
+                AttributeSum = ch.Attributes.Sum,
+
+                TalentAverageScore = ch.Talents.AverageScore,
+                TalentGrade = ch.Talents.GetOverallGrade(_balance),
+                PrimaryElement = ch.ChakraAffinities.PrimaryElement,
+
+                MaxHp = derived.MaxHp,
+                MaxChakra = derived.MaxChakra,
+                ChakraRegenPerTurn = derived.ChakraRegenPerTurn,
+                PhysicalAttack = derived.PhysicalAttack,
+                NinjutsuAttack = derived.NinjutsuAttack,
+                PhysicalDefense = derived.PhysicalDefense,
+                NinjutsuDefense = derived.NinjutsuDefense,
+                Accuracy = derived.Accuracy,
+                Evasion = derived.Evasion,
+                CritChance = derived.CritChance,
+                ActionSpeed = derived.ActionSpeed,
+                MoveRange = derived.MoveRange,
+
+                PowerScore = power.Score,
+                PowerRank = power.Rank,
+                CombatExperience = ch.CombatExperience,
+                Wealth = ch.Wealth,
+                TrainingProgress = ch.TrainingProgress,
+
+                Fatigue = ch.Condition.Fatigue,
+                InjurySeverity = ch.Condition.InjurySeverity,
+                InjuryLevel = ch.Condition.InjuryLevel,
+                Morale = ch.Condition.Morale,
+                CanTrain = ch.Condition.CanTrain(_balance),
+                IsOnMission = activeMissionId.IsValid,
+                ActiveMissionId = activeMissionId,
+
+                Traits = traits.AsReadOnly(),
+                Bravery = ch.Personality.Bravery,
+                Ambition = ch.Personality.Ambition,
+                Loyalty = ch.Personality.Loyalty,
+                Sociability = ch.Personality.Sociability,
+
+                Skills = skills.AsReadOnly(),
+                TrainingQueue = trainingQueue.AsReadOnly(),
+                Relationships = relationships.AsReadOnly(),
+                Biography = biography.AsReadOnly()
+            };
+        }
+
+        public ClanDashboardDto GetClanDashboard(EntityId clanId)
+        {
+            if (!_world.Clans.TryGetValue(clanId, out ClanRecord clan))
+            {
+                return null;
+            }
+
+            IReadOnlyList<EntityId> memberIds = _world.Index.GetClanMembers(clanId);
+            List<CharacterBriefDto> members = new List<CharacterBriefDto>(memberIds.Count);
+            int aliveCount = 0;
+            int idleHealthyCount = 0;
+            double totalPower = 0.0;
+
+            for (int i = 0; i < memberIds.Count; i++)
+            {
+                if (!_world.Characters.TryGetValue(memberIds[i], out CharacterRecord ch)) continue;
+
+                int ageYears = ComputeAgeYears(ch.BirthDay);
+                double skillQuality = SkillLearningService.ComputeCharacterSkillQualityScore(ch, _skills, _balance);
+                PowerEvaluation power = PowerRatingCalculator.Evaluate(ch, _balance, skillQuality);
+                EntityId activeMissionId = _world.Index.GetActiveMissionForCharacter(ch.Id);
+                bool canTrain = ch.Condition.CanTrain(_balance);
+
+                if (ch.IsAlive)
+                {
+                    aliveCount++;
+                    totalPower += power.Score;
+                    if (!activeMissionId.IsValid && canTrain && ch.Condition.Fatigue < _balance.FatigueWarningThreshold)
+                    {
+                        idleHealthyCount++;
+                    }
+                }
+
+                members.Add(new CharacterBriefDto
+                {
+                    Id = ch.Id,
+                    Name = ch.Name,
+                    AgeYears = ageYears,
+                    LifeStage = LifeStageRules.ResolveStage(ageYears),
+                    NinjaRank = ch.NinjaRank,
+                    PowerRank = power.Rank,
+                    PowerScore = power.Score,
+                    Fatigue = ch.Condition.Fatigue,
+                    InjurySeverity = ch.Condition.InjurySeverity,
+                    InjuryLevel = ch.Condition.InjuryLevel,
+                    IsAlive = ch.IsAlive,
+                    IsOnMission = activeMissionId.IsValid,
+                    ActiveMissionId = activeMissionId,
+                    TrainingQueueCount = ch.TrainingQueue.Count,
+                    CanTrain = canTrain
+                });
+            }
+
+            int activeMissionCount = 0;
+            int pendingBattleCount = 0;
+            List<EntityId> missionIds = WorldState.SortedKeys(_world.Missions);
+            for (int i = 0; i < missionIds.Count; i++)
+            {
+                MissionRecord m = _world.Missions[missionIds[i]];
+                if (m.AssignedClanId != clanId) continue;
+                if (m.Status == MissionStatus.InProgress) activeMissionCount++;
+                else if (m.Status == MissionStatus.PendingBattle)
+                {
+                    activeMissionCount++;
+                    pendingBattleCount++;
+                }
+            }
+
+            return new ClanDashboardDto
+            {
+                ClanId = clan.Id,
+                ClanName = clan.Name,
+                VillageId = clan.VillageId,
+                VillageName = ResolveVillageName(clan.VillageId),
+                LeaderCharacterId = clan.LeaderCharacterId,
+                LeaderName = ResolveCharacterName(clan.LeaderCharacterId),
+                HeirCharacterId = clan.HeirCharacterId,
+                HeirName = ResolveCharacterName(clan.HeirCharacterId),
+                Wealth = clan.Wealth,
+                Reputation = clan.Reputation,
+                MemberCount = members.Count,
+                AliveMemberCount = aliveCount,
+                IdleHealthyMemberCount = idleHealthyCount,
+                ActiveMissionCount = activeMissionCount,
+                PendingBattleCount = pendingBattleCount,
+                TotalPowerScore = totalPower,
+                Members = members.AsReadOnly()
+            };
+        }
+
+        public IReadOnlyList<MissionBoardItemDto> GetVillageMissionBoard(EntityId villageId, bool includeHistorical = false)
+        {
+            IReadOnlyList<EntityId> ids = _world.Index.GetVillageMissions(villageId);
+            List<MissionBoardItemDto> result = new List<MissionBoardItemDto>(ids.Count);
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (!_world.Missions.TryGetValue(ids[i], out MissionRecord m)) continue;
+                if (!includeHistorical &&
+                    (m.Status == MissionStatus.Completed || m.Status == MissionStatus.Failed || m.Status == MissionStatus.Expired))
+                {
+                    continue;
+                }
+                result.Add(MapMission(m));
+            }
+            return result.AsReadOnly();
+        }
+
+        public IReadOnlyList<MissionBoardItemDto> GetPendingBattleMissions()
+        {
+            List<EntityId> missionIds = WorldState.SortedKeys(_world.Missions);
+            List<MissionBoardItemDto> result = new List<MissionBoardItemDto>();
+            for (int i = 0; i < missionIds.Count; i++)
+            {
+                MissionRecord m = _world.Missions[missionIds[i]];
+                if (m.Status == MissionStatus.PendingBattle)
+                {
+                    result.Add(MapMission(m));
+                }
+            }
+            return result.AsReadOnly();
+        }
+
+        public IReadOnlyList<PendingWorldEventDto> GetUnresolvedEvents()
+        {
+            List<EntityId> eventIds = WorldState.SortedKeys(_world.ActiveEvents);
+            List<PendingWorldEventDto> result = new List<PendingWorldEventDto>();
+            for (int i = 0; i < eventIds.Count; i++)
+            {
+                ActiveWorldEventRecord ev = _world.ActiveEvents[eventIds[i]];
+                if (ev.IsResolved) continue;
+
+                string description = string.Empty;
+                List<EventOptionDto> options = new List<EventOptionDto>();
+                if (_events != null && _events.TryGet(ev.TemplateId, out WorldEventTemplateConfig tpl))
+                {
+                    description = tpl.Description;
+                    for (int o = 0; o < tpl.Options.Count; o++)
+                    {
+                        EventOptionConfig opt = tpl.Options[o];
+                        options.Add(new EventOptionDto
+                        {
+                            OptionId = opt.OptionId,
+                            Label = opt.Label,
+                            Description = opt.Description,
+                            ClanWealthDelta = opt.ClanWealthDelta,
+                            VillageTreasuryDelta = opt.VillageTreasuryDelta,
+                            RegionSecurityDelta = opt.RegionSecurityDelta,
+                            ClanReputationDelta = opt.ClanReputationDelta,
+                            CharacterMoraleDelta = opt.CharacterMoraleDelta,
+                            HasFollowUp = !string.IsNullOrEmpty(opt.FollowUpTemplateId),
+                            FollowUpDelayDays = opt.FollowUpDelayDays
+                        });
+                    }
+                }
+
+                result.Add(new PendingWorldEventDto
+                {
+                    EventId = ev.Id,
+                    TemplateId = ev.TemplateId,
+                    Title = ev.Title,
+                    Description = description,
+                    TriggeredDay = ev.TriggeredDay,
+                    TriggeredDate = new GameDate(ev.TriggeredDay),
+                    RegionId = ev.RegionId,
+                    RegionName = ResolveRegionName(ev.RegionId),
+                    VillageId = ev.VillageId,
+                    VillageName = ResolveVillageName(ev.VillageId),
+                    ClanId = ev.ClanId,
+                    ClanName = ResolveClanName(ev.ClanId),
+                    CharacterId = ev.CharacterId,
+                    CharacterName = ResolveCharacterName(ev.CharacterId),
+                    Options = options.AsReadOnly()
+                });
+            }
+
+            return result.AsReadOnly();
+        }
+
+        public IReadOnlyList<HistoryEntryDto> GetRecentHistory(int maxCount = 30)
+        {
+            if (maxCount <= 0 || _world.HistoryLog.Count == 0)
+            {
+                return Array.AsReadOnly(new HistoryEntryDto[0]);
+            }
+
+            int take = Math.Min(maxCount, _world.HistoryLog.Count);
+            List<HistoryEntryDto> result = new List<HistoryEntryDto>(take);
+            for (int i = _world.HistoryLog.Count - 1; i >= _world.HistoryLog.Count - take; i--)
+            {
+                HistoryRecord h = _world.HistoryLog[i];
+                result.Add(new HistoryEntryDto
+                {
+                    Id = h.Id,
+                    OccurredDay = h.OccurredDay,
+                    OccurredDate = new GameDate(h.OccurredDay),
+                    Category = h.Category ?? string.Empty,
+                    Summary = h.Summary ?? string.Empty,
+                    PrimaryEntityId = h.PrimaryEntityId,
+                    SecondaryEntityId = h.SecondaryEntityId
+                });
+            }
+
+            return result.AsReadOnly();
+        }
+
+        private MissionBoardItemDto MapMission(MissionRecord m)
+        {
+            int minSquad = 1;
+            int maxSquad = 4;
+            if (_missions != null && _missions.TryGet(m.TemplateId, out MissionTemplateConfig tpl))
+            {
+                minSquad = tpl.MinSquadSize;
+                maxSquad = tpl.MaxSquadSize;
+            }
+
+            List<EntityId> squadIds = new List<EntityId>(m.AssignedCharacterIds);
+            List<string> squadNames = new List<string>(squadIds.Count);
+            for (int i = 0; i < squadIds.Count; i++)
+            {
+                squadNames.Add(ResolveCharacterName(squadIds[i]));
+            }
+
+            return new MissionBoardItemDto
+            {
+                MissionId = m.Id,
+                TemplateId = m.TemplateId,
+                Title = m.Title,
+                Type = m.Type,
+                Rank = m.Rank,
+                Status = m.Status,
+                ResolutionMode = m.ResolutionMode,
+                IssuerVillageId = m.IssuerVillageId,
+                IssuerVillageName = ResolveVillageName(m.IssuerVillageId),
+                TargetRegionId = m.TargetRegionId,
+                TargetRegionName = ResolveRegionName(m.TargetRegionId),
+                AssignedClanId = m.AssignedClanId,
+                AssignedClanName = ResolveClanName(m.AssignedClanId),
+                AssignedCharacterIds = squadIds.AsReadOnly(),
+                AssignedCharacterNames = squadNames.AsReadOnly(),
+                MinSquadSize = minSquad,
+                MaxSquadSize = maxSquad,
+                PostedDay = m.PostedDay,
+                ExpiryDay = m.ExpiryDay,
+                StartDay = m.StartDay,
+                RemainingDays = m.RemainingDays,
+                RequiresBattle = m.RequiresBattle,
+                EnemyCount = m.EnemyCount,
+                EnemyBaseAttribute = m.EnemyBaseAttribute,
+                WealthReward = m.WealthReward,
+                ReputationReward = m.ReputationReward,
+                CombatExpReward = m.CombatExpReward,
+                FatigueCost = m.FatigueCost,
+                OutcomeSummary = m.OutcomeSummary ?? string.Empty
+            };
+        }
+
+        private int ComputeAgeYears(long birthDay)
+        {
+            int daysPerYear = _balance.DaysPerMonth * _balance.MonthsPerYear;
+            if (daysPerYear <= 0) daysPerYear = 360;
+            long ageDays = _world.CurrentDay - birthDay;
+            return ageDays <= 0 ? 0 : (int)(ageDays / daysPerYear);
+        }
+
+        private string ResolveCharacterName(EntityId id)
+        {
+            return id.IsValid && _world.Characters.TryGetValue(id, out CharacterRecord ch) ? ch.Name : string.Empty;
+        }
+
+        private string ResolveClanName(EntityId id)
+        {
+            return id.IsValid && _world.Clans.TryGetValue(id, out ClanRecord clan) ? clan.Name : string.Empty;
+        }
+
+        private string ResolveVillageName(EntityId id)
+        {
+            return id.IsValid && _world.Villages.TryGetValue(id, out VillageRecord village) ? village.Name : string.Empty;
+        }
+
+        private string ResolveRegionName(EntityId id)
+        {
+            return id.IsValid && _world.Regions.TryGetValue(id, out RegionRecord region) ? region.Name : string.Empty;
+        }
+    }
+}

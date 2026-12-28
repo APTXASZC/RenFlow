@@ -61,5 +61,22 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void WorldEventChain_CaravanRaid_OptionReallyMutatesWorldAndTriggersFollowUp() => _specs.WorldEventChain_CaravanRaid_OptionReallyMutatesWorldAndTriggersFollowUp();
         [Test] public void M2SocialAndEvents_SaveLoadRoundtrip_MatchesContinuousHash() => _specs.M2SocialAndEvents_SaveLoadRoundtrip_MatchesContinuousHash();
     }
+
+    public sealed class M2VerticalSliceEditModeTests
+    {
+        private M2VerticalSliceTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M2VerticalSliceTests(configDir);
+        }
+
+        [Test] public void WorldQueryService_ReturnsCompleteDetachedDtos_ForHeroClanBoardAndEvents() => _specs.WorldQueryService_ReturnsCompleteDetachedDtos_ForHeroClanBoardAndEvents();
+        [Test] public void MvpPlaythrough_TwoFullGameYears_ExercisesAllSystemsCleanlyWithZeroIntegrityErrors() => _specs.MvpPlaythrough_TwoFullGameYears_ExercisesAllSystemsCleanlyWithZeroIntegrityErrors();
+        [Test] public void MvpPlaythrough_SameSeed_Produces100PercentIdentical1YearHash() => _specs.MvpPlaythrough_SameSeed_Produces100PercentIdentical1YearHash();
+        [Test] public void GameSession_QueriesRebindCleanly_AfterSaveAndLoad() => _specs.GameSession_QueriesRebindCleanly_AfterSaveAndLoad();
+    }
 }
 #endif

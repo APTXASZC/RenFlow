@@ -51,10 +51,18 @@ namespace Nindoryu.HeadlessRunner
                 return RunBattleBenchmark(configDir, count, seed);
             }
 
+            if (HasFlag(args, "--mvp-playthrough"))
+            {
+                int years = ParseIntOption(args, "--years", 2);
+                int seed = ParseIntOption(args, "--seed", 20261228);
+                return RunMvpPlaythrough(configDir, repoRoot, years, seed);
+            }
+
             Console.WriteLine("Usage:");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --test");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --simulate [--seed 20261228] [--days 360] [--save-dir <dir>]");
             Console.WriteLine("  Nindoryu.HeadlessRunner.exe --battle-sim [--count 1000] [--seed 20260401]");
+            Console.WriteLine("  Nindoryu.HeadlessRunner.exe --mvp-playthrough [--years 2] [--seed 20261228]");
             return 2;
         }
 
@@ -75,6 +83,7 @@ namespace Nindoryu.HeadlessRunner
             PrintSuiteResults("M2-01 Training & Lifecycle", new M2TrainingLifecycleTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M2-02 Mission System", new M2MissionSystemTests(configDir).RunAll(), ref passed, ref failed);
             PrintSuiteResults("M2-03 Social, AI & Events", new M2SocialAndEventsTests(configDir).RunAll(), ref passed, ref failed);
+            PrintSuiteResults("M2-04 Vertical Slice & Queries", new M2VerticalSliceTests(configDir).RunAll(), ref passed, ref failed);
 
             totalSw.Stop();
 
@@ -167,6 +176,54 @@ namespace Nindoryu.HeadlessRunner
             }
 
             return 0;
+        }
+
+        private static int RunMvpPlaythrough(string configDir, string repoRoot, int years, int seed)
+        {
+            Console.WriteLine("=== Nindoryu M2 Vertical Slice MVP Playthrough ===");
+            Console.WriteLine("Years: " + years + ", Seed: " + seed);
+
+            string tempSaveDir = Path.Combine(repoRoot, "TestArtifacts", "MvpPlaythroughSaves_" + seed);
+            try
+            {
+                MvpPlaythroughService service = new MvpPlaythroughService();
+                MvpPlaythroughReport report = service.RunPlaythrough(
+                    new JsonConfigProvider(configDir),
+                    new FileSaveStorage(tempSaveDir),
+                    seed,
+                    years,
+                    verifyMidSaveReload: true);
+
+                Console.WriteLine("FinalDate:     " + report.FinalDate + " (Days=" + report.DaysSimulated + ")");
+                Console.WriteLine("Elapsed:       " + report.ElapsedMs + " ms");
+                Console.WriteLine("Missions:      Dispatched=" + report.MissionsDispatched +
+                                  ", Completed=" + report.MissionsCompleted +
+                                  ", Failed=" + report.MissionsFailed +
+                                  ", ManualBattles=" + report.ManualBattlesPlayed);
+                Console.WriteLine("Events/Train:  EventsResolved=" + report.EventsResolved +
+                                  ", TrainingTasksQueued=" + report.TrainingTasksQueued);
+                Console.WriteLine("Hero Growth:   Power " + report.HeroStartPowerScore.ToString("F1") + " (" + report.HeroStartRank + ") -> " +
+                                  report.HeroEndPowerScore.ToString("F1") + " (" + report.HeroEndRank + ")" +
+                                  ", AttrSum " + report.HeroStartAttrSum + " -> " + report.HeroEndAttrSum);
+                Console.WriteLine("Hero Social:   Biography=" + report.HeroBiographyCount +
+                                  ", Relationships=" + report.HeroRelationshipCount);
+                Console.WriteLine("Clan Finance:  Wealth " + report.ClanStartWealth + " -> " + report.ClanEndWealth +
+                                  ", Reputation " + report.ClanStartReputation + " -> " + report.ClanEndReputation);
+                Console.WriteLine("World Stats:   History=" + report.WorldHistoryCount +
+                                  ", Relationships=" + report.WorldRelationshipCount +
+                                  ", IntegrityErrors=" + report.IntegrityErrorCount);
+                Console.WriteLine("MidReload:     " + (report.MidRunSaveReloadMatched ? "OK (100% IDENTICAL)" : "MISMATCH!"));
+                Console.WriteLine("FinalHash:     " + report.FinalStateHash);
+
+                return (report.IntegrityErrorCount == 0 && report.MidRunSaveReloadMatched) ? 0 : 1;
+            }
+            finally
+            {
+                if (Directory.Exists(tempSaveDir))
+                {
+                    try { Directory.Delete(tempSaveDir, true); } catch { }
+                }
+            }
         }
 
         private static string LocateRepoRoot()
