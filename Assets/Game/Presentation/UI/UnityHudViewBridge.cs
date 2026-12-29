@@ -23,10 +23,20 @@ namespace Nindoryu.Presentation.UI
         public GameHudSnapshotDto CurrentSnapshot { get; private set; }
         public string LastFeedbackMessage { get; private set; } = string.Empty;
 
+        public bool ShowDebugOverlay
+        {
+            get => showDebugOverlay;
+            set => showDebugOverlay = value;
+        }
+
         private GameHudPresenter _presenter;
 
         private void Start()
         {
+            if (bootstrap == null)
+            {
+                bootstrap = GetComponent<GameBootstrap>();
+            }
             if (bootstrap == null)
             {
                 bootstrap = FindObjectOfType<GameBootstrap>();
@@ -55,9 +65,9 @@ namespace Nindoryu.Presentation.UI
 
         public void ShowCommandFeedback(CommandResult result)
         {
-            LastFeedbackMessage = result == null
-                ? string.Empty
-                : (result.Success ? "[OK] " + result.Message : "[FAIL:" + result.ErrorCode + "] " + result.Message);
+            LastFeedbackMessage = result.Success
+                ? "[OK] " + result.Message
+                : "[FAIL:" + result.ErrorCode + "] " + result.Message;
             CommandFeedbackReceived?.Invoke(result);
         }
 
@@ -92,7 +102,7 @@ namespace Nindoryu.Presentation.UI
 
             if (CurrentSnapshot.ManagedClan != null)
             {
-                GUILayout.Label("忍族: " + CurrentSnapshot.ManagedClan.Name + "  资金: " + CurrentSnapshot.ManagedClan.Wealth);
+                GUILayout.Label("忍族: " + CurrentSnapshot.ManagedClan.ClanName + "  资金: " + CurrentSnapshot.ManagedClan.Wealth);
             }
 
             GUILayout.Label("待办: 事件 " + CurrentSnapshot.PendingEventCount + " · 战棋 " + CurrentSnapshot.PendingBattleCount + " · 悬赏 " + CurrentSnapshot.ActiveBountyCount);

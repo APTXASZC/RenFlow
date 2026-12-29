@@ -397,12 +397,6 @@ namespace Nindoryu.Application.Queries
         public string VillageName { get; set; } = string.Empty;
         public EntityId RegionId { get; set; }
         public string RegionName { get; set; } = string.Empty;
-        public EntityId OrganizationId { get; set; }
-        public string OrganizationName { get; set; } = string.Empty;
-        public bool IsRogue { get; set; }
-        public long Bounty { get; set; }
-        public string SummonContractId { get; set; } = string.Empty;
-        public string SummonContractName { get; set; } = string.Empty;
         public EntityId LeaderCharacterId { get; set; }
         public string LeaderName { get; set; } = string.Empty;
         public long Treasury { get; set; }

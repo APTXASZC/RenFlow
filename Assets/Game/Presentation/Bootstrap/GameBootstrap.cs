@@ -44,6 +44,7 @@ namespace Nindoryu.Presentation.Bootstrap
         [SerializeField] private int initialHistoryYears = 0;
 
         public GameSession Session { get; private set; }
+        public JsonConfigProvider ConfigProvider { get; private set; }
         public float TimeScaleMultiplier { get; private set; }
         public bool IsPaused { get; private set; } = true;
 
@@ -51,38 +52,67 @@ namespace Nindoryu.Presentation.Bootstrap
 
         private void Awake()
         {
-            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            string configDir = ResolveConfigDirectory();
             string modsDir = Path.Combine(UnityEngine.Application.persistentDataPath, "Mods");
             string savesDir = Path.Combine(UnityEngine.Application.persistentDataPath, "Saves");
 
-            JsonConfigProvider configProvider = useModLoader
+            ConfigProvider = useModLoader
                 ? (JsonConfigProvider)new ModConfigProvider(configDir, modsDir)
                 : new JsonConfigProvider(configDir);
             FileSaveStorage saveStorage = new FileSaveStorage(savesDir, compressPayloads: useGzipSaves, compactJson: useGzipSaves);
             UnityGameLogger logger = new UnityGameLogger();
 
-            Session = new GameSession(configProvider, saveStorage, logger);
+            Session = new GameSession(ConfigProvider, saveStorage, logger);
+            StartNewWorldPreset(defaultSeed, useMacroWorld, initialHistoryYears);
+            TimeScaleMultiplier = 1.0f;
+        }
 
-            if (useMacroWorld)
+        public void StartNewWorldPreset(int seed, bool macroWorld, int historyYears)
+        {
+            if (Session == null || ConfigProvider == null) return;
+            defaultSeed = seed;
+            useMacroWorld = macroWorld;
+            initialHistoryYears = Mathf.Max(0, historyYears);
+
+            if (macroWorld)
             {
-                var macroCfg = configProvider.LoadMacroWorldGenerationConfig();
-                Session.StartNewWorldWithHistory(defaultSeed, macroCfg, initialHistoryYears);
+                Session.StartNewWorldWithHistory(seed, ConfigProvider.LoadMacroWorldGenerationConfig(), initialHistoryYears);
             }
             else if (initialHistoryYears > 0)
             {
-                Session.StartNewWorldWithHistory(defaultSeed, configProvider.LoadWorldGenerationConfig(), initialHistoryYears);
+                Session.StartNewWorldWithHistory(seed, ConfigProvider.LoadWorldGenerationConfig(), initialHistoryYears);
             }
             else
             {
-                Session.StartNewWorld(defaultSeed);
+                Session.StartNewWorld(seed);
             }
+        }
 
-            TimeScaleMultiplier = 1.0f;
+        public void SaveSlot(string slotName)
+        {
+            if (Session == null) return;
+            Session.SaveToSlot(slotName);
+        }
+
+        public void LoadSlot(string slotName)
+        {
+            if (Session == null) return;
+            Session.LoadFromSlot(slotName);
         }
 
         public GameHudPresenter CreateHudPresenter(IGameHudView view)
         {
             return new GameHudPresenter(Session, view);
+        }
+
+        private static string ResolveConfigDirectory()
+        {
+            string devPath = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            if (Directory.Exists(devPath))
+            {
+                return devPath;
+            }
+            return Path.Combine(UnityEngine.Application.streamingAssetsPath, "Configs");
         }
 
         private void Update()
