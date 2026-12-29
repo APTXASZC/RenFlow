@@ -39,6 +39,8 @@
 # Runtime local saves & test scratch
 /Saves/
 /TestArtifacts/
+/.codely-cli/
+/.vsconfig
 *.log
 .DS_Store
 Thumbs.db
