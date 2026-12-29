@@ -5,7 +5,8 @@
         "Nindoryu.Core",
         "Nindoryu.Domain",
         "Nindoryu.Application",
-        "Nindoryu.Infrastructure"
+        "Nindoryu.Infrastructure",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
