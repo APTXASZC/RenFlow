@@ -11,7 +11,7 @@
 | **M2** | 最小可玩垂直切片（一族一村 MVP） | 修炼队列、任务双模式（手动 SRPG/自动推演）、1 村 3 族、基础关系/传记、只读 UI 视图模型与 2 年闭环验收 | ✅ 已完成 |
 | **M3** | 忍族忍村深度经营与多视角权责 | 血统遗传与传代、派系继承、忍村五部门与经济报表、个人/族长/村务无缝切换与 NPC 委任 | ✅ 已完成 |
 | **M4** | 动态忍界、LOD 分级模拟与外交战争 | 20 年真实历史推演、80~150 区域大地图、三级 LOD 模拟、外交战争、GZip 压缩存储与性能压测 | ✅ 已完成 |
-| **M5** | 内容生态扩展与商业化品质打磨 | 忍术/血统/叛忍/通灵内容池、纸娃娃立绘与战斗演出、新手剧本、Mod 与跨版本存档测试 | 🚧 进行中 |
+| **M5** | 内容生态扩展与商业化品质打磨 | 忍术/血统/叛忍/通灵内容池、纸娃娃立绘与战斗演出、新手剧本、Mod 与跨版本存档测试 | ✅ 已完成 |
 
 ---
 
@@ -80,12 +80,12 @@
 - 存储压缩：明文 JSON **`4342.1 KB`** (`121 ms`) → GZip 紧凑存档 **`205.8 KB`** (`124 ms` / 读档 `202 ms`)，体积缩减 **`95.3%`**
 - 健康与确定性：完整性错误 **`0`**，单连通 **`True`**，年中与 GZip 读档哈希 **100% 一致**（`fe34c5422d17e28e40f94c00741d42997be0630646bceb140e72864a051fbfe8`）
 
-## M5 详细任务清单（进行中）
+## M5 详细任务清单（已验收）
 
 - [x] **M5-01** 叛忍/流浪组织系统（`EntityKind.Organization`、`RogueOrganizationRecord`、叛逃权限回收与自动继任、高恶名月度袭扰、悬赏追剿胜负守恒、秘境探索与 `events.json` 秘境事件链、只读查询 DTO 与存档集成，含 6 项单测，合计 **111/111** 全通）
 - [x] **M5-02** 忍术与血统内容池扩充（`skills_base.json` 13→25 项含 A/S 与 4 项血继秘术、`bloodlines.json` 5→8 种、`summons.json` 5 属性通灵兽、血统觉醒/契约门禁与纯 C# SRPG 通灵召唤/退场接口，含 6 项单测，合计 **117/117** 全通）
 - [x] **M5-03** Mod 内容覆盖加载器与跨版本存档迁移验收（`ModConfigProvider` 支持 `mod.json`/加载顺序/按主键 Upsert/`removeIds`/重复校验、`SaveMigrationPipeline` 升至 `v2` 并内置 `SaveMigrationV1ToV2` 兼容明文与 GZip 旧档，含 6 项单测，合计 **123/123** 全通）
-- [ ] **M5-04** Unity 表现层契约与桥接（只读 DTO 视图绑定模板、立绘/战斗表现桥接与发布自检清单）
+- [x] **M5-04** Unity 表现层契约与桥接（纯 C# `PortraitDescriptorBuilder`/`BattlePresentationBridge`/`GameHudPresenter`、Unity `GameBootstrap` 升级、`UnityHudViewBridge`/`UnityBattlePresentationBridge`/`UnityPortraitBridge` 与 `ReleaseChecklist.md`，含 6 项单测，合计 **129/129** 全通）
 
 ## 变更日志摘要
 - **2026-12-28**：完成 `Guide.md` 深度评审并确立 M0–M5 开发路线；完成 **M0 工程地基与纯 C# 无头模拟框架** 全部实现与 11 项自动化验收测试。
@@ -108,3 +108,4 @@
 - **2026-12-29**：完成 **M5-01**（`EntityKind.Organization`、`RogueOrganizationRecord`、`RogueAndRealmSystem` 叛逃/组织/悬赏/秘境探索、`RogueCommands`、`events.json` 秘境事件链、`WorldQueryService` 组织与悬赏榜 DTO 及存档往返），**111/111** 测试全通（`6451 ms`），零完整性错误与 360 日 smoke 哈希 100% 一致。
 - **2026-12-29**：完成 **M5-02**（`skills_base.json` 扩至 25 项含 5 个 A 级/2 个 S 级/4 个血继秘术/通灵术、`bloodlines.json` 扩至 8 种、`summons.json` 5 属性通灵契约、`SignSummonContract`/`LearnNinjaSkill` 命令、纯 C# `BattleEngine` 通灵召唤与退场接口及存档/查询集成），**117/117** 测试全通（`6536 ms`），零完整性错误与 360 日 smoke 哈希 100% 一致。
 - **2026-12-29**：完成 **M5-03**（`ModConfigProvider` 多 Mod 确定性覆盖/Upsert 加载器与 `SaveMigrationV1ToV2` 内置存档迁移器，`CurrentSchemaVersion` 升至 `2` 并透明兼容明文与 GZip 旧档），**123/123** 测试全通（`6670 ms`），零完整性错误与 360 日 smoke 哈希 100% 一致。
+- **2026-12-29**：完成 **M5-04**（纯 C# `PortraitDescriptorBuilder`、`BattlePresentationBridge`、`GameHudPresenter` 表现层契约与 Unity 薄桥接模板、零美术调试视图及 `Documentation/ReleaseChecklist.md`），**129/129** 测试全通，**M0–M5 全里程碑模拟内核圆满收官**。

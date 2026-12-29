@@ -1,5 +1,6 @@
 using System.IO;
 using Nindoryu.Application.Coordinators;
+using Nindoryu.Application.Presentation;
 using Nindoryu.Core.Logging;
 using Nindoryu.Infrastructure.Config;
 using Nindoryu.Infrastructure.Persistence;
@@ -37,6 +38,10 @@ namespace Nindoryu.Presentation.Bootstrap
     {
         [SerializeField] private int defaultSeed = 20261228;
         [SerializeField] private float secondsPerDayAt1x = 1.0f;
+        [SerializeField] private bool useModLoader = true;
+        [SerializeField] private bool useGzipSaves = true;
+        [SerializeField] private bool useMacroWorld = false;
+        [SerializeField] private int initialHistoryYears = 0;
 
         public GameSession Session { get; private set; }
         public float TimeScaleMultiplier { get; private set; }
@@ -47,15 +52,37 @@ namespace Nindoryu.Presentation.Bootstrap
         private void Awake()
         {
             string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            string modsDir = Path.Combine(UnityEngine.Application.persistentDataPath, "Mods");
             string savesDir = Path.Combine(UnityEngine.Application.persistentDataPath, "Saves");
 
-            JsonConfigProvider configProvider = new JsonConfigProvider(configDir);
-            FileSaveStorage saveStorage = new FileSaveStorage(savesDir);
+            JsonConfigProvider configProvider = useModLoader
+                ? (JsonConfigProvider)new ModConfigProvider(configDir, modsDir)
+                : new JsonConfigProvider(configDir);
+            FileSaveStorage saveStorage = new FileSaveStorage(savesDir, compressPayloads: useGzipSaves, compactJson: useGzipSaves);
             UnityGameLogger logger = new UnityGameLogger();
 
             Session = new GameSession(configProvider, saveStorage, logger);
-            Session.StartNewWorld(defaultSeed);
+
+            if (useMacroWorld)
+            {
+                var macroCfg = configProvider.LoadMacroWorldGenerationConfig();
+                Session.StartNewWorldWithHistory(defaultSeed, macroCfg, initialHistoryYears);
+            }
+            else if (initialHistoryYears > 0)
+            {
+                Session.StartNewWorldWithHistory(defaultSeed, configProvider.LoadWorldGenerationConfig(), initialHistoryYears);
+            }
+            else
+            {
+                Session.StartNewWorld(defaultSeed);
+            }
+
             TimeScaleMultiplier = 1.0f;
+        }
+
+        public GameHudPresenter CreateHudPresenter(IGameHudView view)
+        {
+            return new GameHudPresenter(Session, view);
         }
 
         private void Update()

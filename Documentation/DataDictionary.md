@@ -195,6 +195,14 @@
 | `ModConfigProvider` | 继承 `JsonConfigProvider`，覆盖 `ReadJsonObject(string)` | 支持目录 `Configs/<file>` 或 `<file>` 覆盖；目录数组文件（`skills_base`/`bloodlines`/`summons`/`missions`/`events`/`terrains`）支持按主键 Upsert 与可选 `removeIds` 移除；键值配置文件支持局部键覆盖；全部合并结果统一经父类强 Schema 与 `Validate()` 校验 |
 | `SaveMigrationV1ToV2` | `FromVersion=1` → `ToVersion=2` | `SaveMigrationPipeline` 默认构造自动注册；补全 `formatRevision`、`War`/`Organization` ID 计数器、`diplomacy`/`wars`/`organizations` 容器及角色 `organizationId`/`isRogue`/`bounty`/`summonContractId` 默认值，兼容明文与 GZip 压缩存档 |
 
+### 2.17 表现层契约与桥接 DTO（M5-04）
+| 类型 | 所在层 | 说明 |
+| ---- | ------ | ---- |
+| `PortraitAppearanceDescriptor` / `PortraitDescriptorBuilder` | `Application.Presentation`（纯 C#） | 基于只读 `CharacterSheetDto` 使用 FNV-1a 32 位确定性算法生成体型/发型/发色/瞳孔/服饰/护额/灵气/血统徽记/通灵徽记描述 |
+| `BattlePresentationBridge` / `BattlePresentationCue` / `BattleBoardSnapshotDto` | `Application.Presentation`（纯 C#） | 拦截 `BattleEngine` 移动/技能/AI/回合结束前后差异，派发有序 `BattleCueKind` 演出指令序列及只读棋盘快照 |
+| `GameHudPresenter` / `GameHudSnapshotDto` / `IGameHudView` | `Application.Presentation`（纯 C#） | 订阅 `EventBus` 推送聚合只读快照，所有操作经 `CommandDispatcher` 派发并反馈 `CommandResult`，支持幂等 `Dispose()` |
+| `UnityHudViewBridge` / `UnityBattlePresentationBridge` / `UnityPortraitBridge` | `Presentation`（Unity 薄层） | 对接 Unity 生命周期、按节奏消费战棋演出队列、提供零美术可交互 IMGUI 调试视图与立绘槽位映射事件 |
+
 ### 2.3 派生战斗属性与实力评估（运行时只读，不持久化）
 | 类型 | 关键字段 | 说明 |
 | ---- | -------- | ---- |

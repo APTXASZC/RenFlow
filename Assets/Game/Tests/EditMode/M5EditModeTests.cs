@@ -61,5 +61,24 @@ namespace Nindoryu.Tests.EditMode
         [Test] public void SaveMigration_LegacyV1CompressedGzipSave_MigratesTransparentlyToV2() => _specs.SaveMigration_LegacyV1CompressedGzipSave_MigratesTransparentlyToV2();
         [Test] public void SaveMigration_RejectsFutureVersion_AndStillDetectsTamperedV2Save() => _specs.SaveMigration_RejectsFutureVersion_AndStillDetectsTamperedV2Save();
     }
+
+    public sealed class M5PresentationBridgeEditModeTests
+    {
+        private M5PresentationBridgeTests _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            string configDir = Path.Combine(UnityEngine.Application.dataPath, "Game", "Content", "Configs");
+            _specs = new M5PresentationBridgeTests(configDir);
+        }
+
+        [Test] public void PortraitDescriptorBuilder_SynthesizesDeterministicPaperDoll_ForAwakenedBloodlinesAndRogues() => _specs.PortraitDescriptorBuilder_SynthesizesDeterministicPaperDoll_ForAwakenedBloodlinesAndRogues();
+        [Test] public void GameHudPresenter_SubscribesToEventBus_RefreshesReadOnlySnapshot_AndDisposesCleanly() => _specs.GameHudPresenter_SubscribesToEventBus_RefreshesReadOnlySnapshot_AndDisposesCleanly();
+        [Test] public void GameHudPresenter_DispatchesCommandsAndSurfacesPermissionFailuresToView() => _specs.GameHudPresenter_DispatchesCommandsAndSurfacesPermissionFailuresToView();
+        [Test] public void BattlePresentationBridge_TranslatesMoveSkillSummonAndDefeat_IntoOrderedCues() => _specs.BattlePresentationBridge_TranslatesMoveSkillSummonAndDefeat_IntoOrderedCues();
+        [Test] public void BattlePresentationBridge_AutoAiFullMatch_EmitsBattleEndedCue_AndMatchesEngineOutcome() => _specs.BattlePresentationBridge_AutoAiFullMatch_EmitsBattleEndedCue_AndMatchesEngineOutcome();
+        [Test] public void ReleaseSelfCheck_AllCatalogsSaveMigrationAndFullPlaythroughContract_Pass() => _specs.ReleaseSelfCheck_AllCatalogsSaveMigrationAndFullPlaythroughContract_Pass();
+    }
 }
 #endif
