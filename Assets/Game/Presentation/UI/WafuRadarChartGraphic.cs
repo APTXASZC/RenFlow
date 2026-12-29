@@ -7,6 +7,7 @@ namespace Nindoryu.Presentation.UI
     /// 纯 UGUI 矢量六维能力雷达图（MaskableGraphic，零贴图锯齿）。
     /// 支持三层暗墨参考蛛网、六向轴线、半透明填充多边形、鎏金描边与顶点圆点。
     /// </summary>
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class WafuRadarChartGraphic : MaskableGraphic
     {
         public Color WebColor = new Color(0.773f, 0.647f, 0.416f, 0.22f);

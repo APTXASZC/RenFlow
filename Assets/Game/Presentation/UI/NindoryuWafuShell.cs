@@ -968,7 +968,7 @@ namespace Nindoryu.Presentation.UI
                     Image radarBg = _ui.CreatePanel(radarHost, "Bg", WafuPalette.WithAlpha(WafuPalette.BgCanvas, 0.42f), _ui.CircleSprite, false, false);
                     WafuUiFactory.StretchFill(radarBg.rectTransform, 6f, 6f, 6f, 6f);
 
-                    GameObject chartGo = new GameObject("RadarChart", typeof(RectTransform), typeof(WafuRadarChartGraphic));
+                    GameObject chartGo = new GameObject("RadarChart", typeof(RectTransform), typeof(CanvasRenderer), typeof(WafuRadarChartGraphic));
                     chartGo.transform.SetParent(radarHost, false);
                     WafuUiFactory.StretchFill(chartGo.GetComponent<RectTransform>(), 8f, 8f, 8f, 8f);
                     _radarGraphic = chartGo.GetComponent<WafuRadarChartGraphic>();
