@@ -5,14 +5,15 @@ using UnityEngine;
 namespace Nindoryu.Presentation.Portraits
 {
     /// <summary>
-    /// 程序化和风纸娃娃立绘渲染器（256×320 Texture2D）。
-    /// 严格消费只读 PortraitAppearanceDescriptor，实时合成背景光环、发色发型、觉醒瞳色、服饰护额与叛忍划痕。
+    /// 东方暗黑幻想风格程序化半身立绘渲染器（384×512 高精度 3:4 Texture2D）。
+    /// 严格消费只读 PortraitAppearanceDescriptor，实时合成水墨元素雾气、家纹环阵、
+    /// 分层光影服饰、多段头发、觉醒血继瞳纹、金属护额与底部无缝暗墨渐隐。
     /// 复用单张纹理缓冲，避免频繁刷新造成显存泄漏。
     /// </summary>
     public sealed class ProceduralPortraitRenderer : IDisposable
     {
-        public const int Width = 256;
-        public const int Height = 320;
+        public const int Width = 384;
+        public const int Height = 512;
 
         private readonly Texture2D _texture;
         private readonly Color32[] _buffer;
@@ -34,12 +35,12 @@ namespace Nindoryu.Presentation.Portraits
             if (_disposed) throw new ObjectDisposedException(nameof(ProceduralPortraitRenderer));
             if (desc == null) return _texture;
 
-            Color hairColor = ParseHex(desc.HairColorHex, new Color(0.18f, 0.20f, 0.28f));
+            Color hairColor = ParseHex(desc.HairColorHex, new Color(0.16f, 0.19f, 0.27f));
             bool isElder = string.Equals(desc.BodyBuildTag, "Elder", StringComparison.Ordinal);
             bool isChild = string.Equals(desc.BodyBuildTag, "Child", StringComparison.Ordinal);
             if (isElder)
             {
-                hairColor = Color.Lerp(hairColor, new Color(0.84f, 0.86f, 0.90f), 0.52f);
+                hairColor = Color.Lerp(hairColor, new Color(0.84f, 0.86f, 0.90f), 0.56f);
             }
 
             Color auraColor = ResolveAuraColor(desc.AuraEffectTag);
@@ -47,191 +48,211 @@ namespace Nindoryu.Presentation.Portraits
             Color outfitMain = ResolveOutfitColor(desc.OutfitTag);
             Color outfitTrim = ResolveOutfitTrim(desc.OutfitTag, auraColor);
             Color eyeColor = ResolveEyeColor(desc.EyeStyleTag, auraColor);
+            Color gold = new Color(0.773f, 0.647f, 0.416f);
 
             float cx = Width * 0.5f;
-            float headCy = isChild ? 186f : 196f;
-            float headRx = isChild ? 44f : 42f;
-            float headRy = isChild ? 48f : 52f;
-            float shoulderTopY = isChild ? 128f : 134f;
-            float shoulderHalfW = isChild ? 78f : 96f;
+            float s = Width / 256f; // 1.5x 缩放基准
+            float headCy = (isChild ? 202f : 212f) * s;
+            float headRx = (isChild ? 44f : 42f) * s;
+            float headRy = (isChild ? 48f : 52f) * s;
+            float shoulderTopY = (isChild ? 142f : 148f) * s;
+            float shoulderHalfW = (isChild ? 84f : 104f) * s;
 
-            // 1. 背景渐变与和风圆形纹章 + 查克拉光环
-            Color bgTop = new Color(0.08f, 0.10f, 0.16f, 1f);
-            Color bgBot = new Color(0.04f, 0.05f, 0.08f, 1f);
+            // 1. 东方水墨雾气背景 + 克制家纹环阵
+            Color bgTop = new Color(0.055f, 0.086f, 0.133f, 1f);
+            Color bgMid = new Color(0.043f, 0.063f, 0.098f, 1f);
+            Color bgBot = new Color(0.067f, 0.106f, 0.161f, 1f);
+            int seedMod = Mathf.Abs(desc.VisualSeed) % 19;
+
             for (int y = 0; y < Height; y++)
             {
                 float vt = (float)y / (Height - 1);
-                Color baseCol = Color.Lerp(bgBot, bgTop, vt);
+                Color baseCol = vt > 0.35f ? Color.Lerp(bgMid, bgTop, (vt - 0.35f) / 0.65f) : Color.Lerp(bgBot, bgMid, vt / 0.35f);
                 for (int x = 0; x < Width; x++)
                 {
                     float dx = x - cx;
-                    float dy = y - 190f;
+                    float dy = y - 208f * s;
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
-
                     Color c = baseCol;
-                    // 柔光环
-                    float halo = Mathf.Exp(-(dist * dist) / (hasAura ? 9200f : 14000f));
-                    c = Color.Lerp(c, hasAura ? auraColor : new Color(0.55f, 0.45f, 0.28f), halo * (hasAura ? 0.42f : 0.16f));
 
-                    // 和风圆环纹章
-                    float ringDist = Mathf.Abs(dist - 88f);
-                    if (ringDist < 2.4f)
+                    // 克制水墨光晕（不过度发光）
+                    float mist = Mathf.Exp(-(dist * dist) / (hasAura ? 26000f : 34000f));
+                    Color mistCol = hasAura ? auraColor : gold;
+                    c = Color.Lerp(c, mistCol, mist * (hasAura ? 0.24f : 0.09f));
+
+                    // 斜向水墨笔触氛围
+                    float inkWave = Mathf.Sin((x * 0.032f) + (y * 0.018f) + seedMod) * 0.5f + 0.5f;
+                    float inkMask = Mathf.Clamp01(1f - dist / (190f * s));
+                    c = Color.Lerp(c, hasAura ? Color.Lerp(bgMid, auraColor, 0.45f) : new Color(0.11f, 0.16f, 0.24f), inkWave * inkMask * 0.18f);
+
+                    // 传统双环家纹线条
+                    float r1 = Mathf.Abs(dist - 94f * s);
+                    if (r1 < 1.8f)
                     {
-                        float ra = Mathf.Clamp01(1f - ringDist / 2.4f);
-                        c = Color.Lerp(c, hasAura ? auraColor : new Color(0.78f, 0.61f, 0.33f), ra * 0.36f);
+                        float a = Mathf.Clamp01(1f - r1 / 1.8f) * 0.28f;
+                        c = Color.Lerp(c, hasAura ? Color.Lerp(gold, auraColor, 0.45f) : gold, a);
                     }
-                    float outerRing = Mathf.Abs(dist - 96f);
-                    if (outerRing < 1.2f)
+                    float r2 = Mathf.Abs(dist - 106f * s);
+                    if (r2 < 1.1f)
                     {
-                        float ra = Mathf.Clamp01(1f - outerRing / 1.2f);
-                        c = Color.Lerp(c, new Color(0.78f, 0.61f, 0.33f), ra * 0.22f);
+                        float a = Mathf.Clamp01(1f - r2 / 1.1f) * 0.16f;
+                        c = Color.Lerp(c, gold, a);
                     }
 
-                    // 淡淡斜线光斑（水墨氛围）
-                    if (hasAura)
+                    // 细微漂浮灵尘
+                    if (hasAura && (((x * 13 + y * 31 + seedMod) & 1023) == 0))
                     {
-                        float wave = Mathf.Sin((x * 0.09f) + (y * 0.05f) + (desc.VisualSeed % 17)) * 0.5f + 0.5f;
-                        float edgeFade = Mathf.Clamp01(1f - dist / 145f);
-                        c = Color.Lerp(c, auraColor, wave * edgeFade * 0.12f);
+                        c = Color.Lerp(c, auraColor, 0.45f);
                     }
 
                     _buffer[y * Width + x] = c;
                 }
             }
 
-            // 2. 后发剪影（依据发型索引）
+            // 2. 背景细斜光影（克制东方屏风分割感）
+            DrawLine(28f, Height - 32f, 118f, Height - 122f, gold, 1.4f, 0.12f);
+            DrawLine(Width - 28f, 165f, Width - 120f, 255f, gold, 1.2f, 0.10f);
+
+            // 3. 后发剪影（分层体积感）
             int hairVariant = Mathf.Abs(desc.HairStyleIndex) % 6;
-            Color hairDark = Color.Lerp(hairColor, Color.black, 0.35f);
-            Color hairLight = Color.Lerp(hairColor, Color.white, 0.26f);
+            Color hairDark = Color.Lerp(hairColor, Color.black, 0.40f);
+            Color hairMid = hairColor;
+            Color hairLight = Color.Lerp(hairColor, new Color(0.95f, 0.92f, 0.88f), 0.28f);
 
             if (hairVariant == 1 || hairVariant == 3 || hairVariant == 4)
             {
-                // 长发/披肩侧发
-                DrawEllipse(cx, 178f, 56f, 78f, hairDark, 1f);
-                DrawEllipse(cx - 42f, 138f, 20f, 54f, hairDark, 1f);
-                DrawEllipse(cx + 42f, 138f, 20f, 54f, hairDark, 1f);
+                DrawEllipse(cx, 194f * s, 58f * s, 82f * s, hairDark, 1f);
+                DrawEllipse(cx - 44f * s, 146f * s, 21f * s, 62f * s, hairDark, 1f);
+                DrawEllipse(cx + 44f * s, 146f * s, 21f * s, 62f * s, hairDark, 1f);
             }
             if (hairVariant == 2)
             {
-                // 高马尾
-                DrawEllipse(cx + 38f, 256f, 28f, 16f, hairDark, 1f);
-                DrawEllipse(cx + 58f, 232f, 14f, 40f, hairDark, 1f);
+                DrawEllipse(cx + 40f * s, 268f * s, 30f * s, 16f * s, hairDark, 1f);
+                DrawEllipse(cx + 62f * s, 240f * s, 16f * s, 44f * s, hairDark, 1f);
             }
 
-            // 3. 躯干与服饰（高领/斗篷/上忍马甲）
+            // 4. 半身躯干与分层服饰（肩甲/羽织/高领/披风）
             bool isRogue = string.Equals(desc.OutfitTag, "RogueCloak", StringComparison.Ordinal);
             bool isLeader = string.Equals(desc.OutfitTag, "ClanLeaderRobes", StringComparison.Ordinal);
-            for (int y = 0; y <= (int)shoulderTopY + 12; y++)
+            bool isJonin = string.Equals(desc.OutfitTag, "JoninVest", StringComparison.Ordinal);
+
+            for (int y = 0; y <= (int)(shoulderTopY + 14f * s); y++)
             {
                 float ny = Mathf.Clamp01(y / shoulderTopY);
-                float halfW = Mathf.Lerp(shoulderHalfW + 18f, shoulderHalfW * 0.42f, Mathf.Pow(ny, 2.3f));
+                float halfW = Mathf.Lerp(shoulderHalfW + 22f * s, shoulderHalfW * 0.40f, Mathf.Pow(ny, 2.2f));
                 for (int x = 0; x < Width; x++)
                 {
-                    float dx = Mathf.Abs(x - cx);
-                    if (dx > halfW) continue;
+                    float dx = x - cx;
+                    float adx = Mathf.Abs(dx);
+                    if (adx > halfW) continue;
 
-                    float edge = Mathf.Clamp01((halfW - dx) * 0.7f);
-                    float light = Mathf.Clamp01(1f - dx / (halfW + 12f) * 0.45f);
-                    Color c = Color.Lerp(outfitMain * 0.72f, outfitMain * 1.12f, light);
+                    float edge = Mathf.Clamp01((halfW - adx) * 0.55f);
+                    // 左侧主光、右侧微冷阴影营造立体半身感
+                    float dirLight = Mathf.Clamp01(0.55f - dx / (halfW * 2.1f));
+                    float fold = Mathf.Sin(dx * 0.09f) * 0.06f;
+                    Color c = Color.Lerp(outfitMain * 0.62f, outfitMain * 1.18f, Mathf.Clamp01(dirLight + fold));
 
-                    // 领口 V 线 / 金边 / 叛忍红云纹饰
-                    if (dx < 26f && y > 40f && y < 126f)
+                    // 肩部边缘高光
+                    if (ny > 0.78f && adx > halfW * 0.45f)
                     {
-                        float vLine = Mathf.Abs(dx - (y - 54f) * 0.36f);
-                        if (vLine < 3.2f)
+                        c = Color.Lerp(c, hasAura ? Color.Lerp(outfitTrim, auraColor, 0.3f) : new Color(0.75f, 0.78f, 0.86f), 0.16f);
+                    }
+
+                    // 领口 V 型交襟
+                    if (adx < 30f * s && y > 38f * s && y < 142f * s)
+                    {
+                        float vLine = Mathf.Abs(adx - (y - 60f * s) * 0.36f);
+                        if (vLine < 3.6f * s)
                         {
-                            c = Color.Lerp(c, outfitTrim, 0.92f);
+                            c = Color.Lerp(c, outfitTrim, 0.90f);
                         }
                     }
 
-                    // 叛忍高立领红衬
-                    if (isRogue && y > 96f && dx < 44f && dx > 20f)
+                    // 叛忍立领红衬与暗纹
+                    if (isRogue && y > 106f * s && adx < 48f * s && adx > 20f * s)
                     {
-                        c = Color.Lerp(c, new Color(0.84f, 0.24f, 0.20f), 0.75f);
+                        c = Color.Lerp(c, new Color(0.776f, 0.365f, 0.333f), 0.78f);
                     }
-                    // 族长金边披肩
-                    if (isLeader && Mathf.Abs(dx - halfW * 0.65f) < 4.5f)
+                    // 族长金边礼装肩纹
+                    if (isLeader && Mathf.Abs(adx - halfW * 0.64f) < 4.5f * s)
                     {
-                        c = Color.Lerp(c, new Color(0.88f, 0.70f, 0.38f), 0.85f);
+                        c = Color.Lerp(c, gold, 0.82f);
+                    }
+                    // 上忍马甲分缝与口袋线条
+                    if (isJonin && y > 40f * s && y < 108f * s && Mathf.Abs(adx - 32f * s) < 2.2f)
+                    {
+                        c = Color.Lerp(c, new Color(0.10f, 0.14f, 0.12f), 0.65f);
                     }
 
                     BlendPixel(x, y, c, edge);
                 }
             }
 
-            // 4. 颈部与脸部轮廓
-            Color skin = isElder ? new Color(0.89f, 0.81f, 0.75f) : new Color(0.95f, 0.85f, 0.78f);
-            Color skinShadow = new Color(0.76f, 0.62f, 0.56f);
-            DrawRectRounded(cx - 17f, 118f, 34f, 44f, 8f, skinShadow);
+            // 5. 颈部与脸部轮廓（细腻瓷白/微暖肤色与下颌立体阴影）
+            Color skin = isElder ? new Color(0.88f, 0.80f, 0.74f) : new Color(0.95f, 0.86f, 0.79f);
+            Color skinShadow = new Color(0.74f, 0.60f, 0.54f);
+            Color skinRim = new Color(0.99f, 0.94f, 0.90f);
+
+            DrawRectRounded(cx - 17f * s, 130f * s, 34f * s, 50f * s, 8f * s, skinShadow);
             DrawEllipse(cx, headCy, headRx, headRy, skin, 1f);
-            // 下巴阴影弧
-            DrawEllipse(cx, headCy - 38f, 26f, 16f, skinShadow, 0.28f);
+            // 脸侧轻柔受光
+            DrawEllipse(cx - 12f * s, headCy + 8f * s, headRx * 0.55f, headRy * 0.55f, skinRim, 0.16f);
+            // 右侧与下颌阴影
+            DrawEllipse(cx + 18f * s, headCy - 18f * s, 26f * s, 28f * s, skinShadow, 0.14f);
+            DrawEllipse(cx, headCy - 38f * s, 26f * s, 15f * s, skinShadow, 0.24f);
 
-            // 腮侧淡墨阴影与耳部
-            DrawEllipse(cx - headRx + 1f, headCy - 4f, 7f, 13f, skinShadow, 0.9f);
-            DrawEllipse(cx + headRx - 1f, headCy - 4f, 7f, 13f, skinShadow, 0.9f);
+            // 耳部
+            DrawEllipse(cx - headRx + 1f * s, headCy - 4f * s, 7f * s, 13f * s, skinShadow, 0.90f);
+            DrawEllipse(cx + headRx - 1f * s, headCy - 4f * s, 7f * s, 13f * s, skinShadow, 0.90f);
 
-            // 5. 眉毛、眼睛（含血继觉醒特殊瞳纹）与鼻口
-            float eyeY = headCy - 2f;
-            DrawEye(cx - 17f, eyeY, eyeColor, desc.EyeStyleTag);
-            DrawEye(cx + 17f, eyeY, eyeColor, desc.EyeStyleTag);
+            // 6. 眉眼鼻口（精致二次元和风五官）
+            float eyeY = headCy - 2f * s;
+            DrawEye(cx - 17f * s, eyeY, eyeColor, desc.EyeStyleTag, s);
+            DrawEye(cx + 17f * s, eyeY, eyeColor, desc.EyeStyleTag, s);
 
-            // 眉毛
-            DrawLine(cx - 28f, eyeY + 12f, cx - 7f, eyeY + 10f, hairDark, 2.5f);
-            DrawLine(cx + 7f, eyeY + 10f, cx + 28f, eyeY + 12f, hairDark, 2.5f);
+            DrawLine(cx - 28f * s, eyeY + 13f * s, cx - 7f * s, eyeY + 10.5f * s, hairDark, 2.8f, 0.94f);
+            DrawLine(cx + 7f * s, eyeY + 10.5f * s, cx + 28f * s, eyeY + 13f * s, hairDark, 2.8f, 0.94f);
 
-            // 鼻影与神态微弧嘴
-            DrawLine(cx, eyeY - 7f, cx - 2f, eyeY - 16f, skinShadow, 1.4f);
-            DrawLine(cx - 9f, eyeY - 26f, cx + 9f, eyeY - 26f, new Color(0.55f, 0.34f, 0.32f), 1.6f);
+            // 鼻影与薄唇
+            DrawLine(cx, eyeY - 7f * s, cx - 2.2f * s, eyeY - 17f * s, skinShadow, 1.8f, 0.85f);
+            DrawLine(cx - 9f * s, eyeY - 27f * s, cx + 9f * s, eyeY - 27f * s, new Color(0.55f, 0.34f, 0.32f), 2.1f, 0.9f);
 
-            // 6. 护额与叛忍划痕
+            // 7. 护额（拉丝金属铭牌 + 铆钉 + 叛忍划痕）
             bool showHeadband = !string.Equals(desc.HeadbandTag, "None", StringComparison.Ordinal);
             bool isSlashed = string.Equals(desc.HeadbandTag, "SlashedHeadband", StringComparison.Ordinal);
             if (showHeadband)
             {
-                Color cloth = isRogue ? new Color(0.16f, 0.13f, 0.16f) : new Color(0.14f, 0.20f, 0.30f);
-                DrawRectRounded(cx - 46f, headCy + 19f, 92f, 18f, 4f, cloth);
-                // 金属铭牌
-                DrawRectRounded(cx - 25f, headCy + 20f, 50f, 16f, 3f, new Color(0.68f, 0.72f, 0.78f));
-                DrawRectRounded(cx - 23f, headCy + 22f, 46f, 12f, 2f, new Color(0.52f, 0.56f, 0.64f));
-                DrawLine(cx - 22f, headCy + 32f, cx + 22f, headCy + 32f, new Color(0.88f, 0.91f, 0.96f), 1.2f);
-                // 铭牌中心微纹
-                DrawEllipse(cx, headCy + 28f, 5f, 3.5f, isRogue ? new Color(0.84f, 0.24f, 0.20f) : auraColor, 0.7f);
+                Color cloth = isRogue ? new Color(0.14f, 0.11f, 0.14f) : new Color(0.12f, 0.18f, 0.27f);
+                DrawRectRounded(cx - 46f * s, headCy + 19f * s, 92f * s, 18f * s, 4f * s, cloth);
+                DrawRectRounded(cx - 25f * s, headCy + 20f * s, 50f * s, 16f * s, 3f * s, new Color(0.68f, 0.72f, 0.78f));
+                DrawRectRounded(cx - 23f * s, headCy + 22f * s, 46f * s, 12f * s, 2f * s, new Color(0.46f, 0.51f, 0.59f));
+                DrawLine(cx - 22f * s, headCy + 32f * s, cx + 22f * s, headCy + 32f * s, new Color(0.88f, 0.91f, 0.96f), 1.5f, 0.8f);
+                // 两侧小铆钉
+                DrawEllipse(cx - 20f * s, headCy + 28f * s, 1.5f * s, 1.5f * s, new Color(0.84f, 0.87f, 0.92f), 0.9f);
+                DrawEllipse(cx + 20f * s, headCy + 28f * s, 1.5f * s, 1.5f * s, new Color(0.84f, 0.87f, 0.92f), 0.9f);
+                // 中心徽记
+                DrawEllipse(cx, headCy + 28f * s, 4.8f * s, 3.3f * s, isRogue ? new Color(0.776f, 0.365f, 0.333f) : (hasAura ? auraColor : gold), 0.8f);
                 if (isSlashed)
                 {
-                    DrawLine(cx - 18f, headCy + 22f, cx + 18f, headCy + 34f, new Color(0.12f, 0.08f, 0.08f), 2.8f);
-                    DrawLine(cx - 18f, headCy + 21f, cx + 18f, headCy + 33f, new Color(0.88f, 0.22f, 0.20f), 1.1f);
+                    DrawLine(cx - 19f * s, headCy + 22f * s, cx + 19f * s, headCy + 34f * s, new Color(0.08f, 0.05f, 0.06f), 3.6f, 0.96f);
+                    DrawLine(cx - 19f * s, headCy + 21f * s, cx + 19f * s, headCy + 33f * s, new Color(0.78f, 0.32f, 0.29f), 1.4f, 0.85f);
                 }
             }
 
-            // 7. 前额碎发与发顶轮廓
-            DrawHairCrownAndBangs(cx, headCy, hairColor, hairLight, hairDark, hairVariant, desc.VisualSeed);
+            // 8. 多段前发与顶发高光
+            DrawHairCrownAndBangs(cx, headCy, hairMid, hairLight, hairDark, hairVariant, desc.VisualSeed, s);
 
-            // 8. 觉醒血继纹章 / 通灵角标发光点
-            if (!string.IsNullOrEmpty(desc.BloodlineCrestId))
+            // 9. 底部无缝暗墨渐隐（让名称、身份与状态自然漂浮在立绘下半部，消除生硬矩形切割）
+            Color vigTarget = new Color(0.067f, 0.106f, 0.161f, 1f);
+            int vigHeight = Mathf.RoundToInt(Height * 0.26f);
+            for (int y = 0; y < vigHeight; y++)
             {
-                DrawEllipse(Width - 26f, Height - 26f, 10f, 10f, auraColor, 0.9f);
-                DrawEllipse(Width - 26f, Height - 26f, 5f, 5f, Color.white, 0.9f);
-            }
-            if (!string.IsNullOrEmpty(desc.SummonBadgeId))
-            {
-                DrawEllipse(26f, Height - 26f, 9f, 9f, new Color(0.88f, 0.70f, 0.40f), 0.9f);
-                DrawEllipse(26f, Height - 26f, 4.5f, 4.5f, new Color(0.15f, 0.12f, 0.08f), 0.9f);
-            }
-
-            // 9. 细腻内框与底部金线
-            Color frameGold = new Color(0.78f, 0.61f, 0.33f);
-            for (int x = 0; x < Width; x++)
-            {
-                BlendPixel(x, 0, frameGold, 0.75f);
-                BlendPixel(x, 1, frameGold, 0.45f);
-                BlendPixel(x, 2, hasAura ? auraColor : frameGold, 0.35f);
-                BlendPixel(x, Height - 1, frameGold, 0.45f);
-            }
-            for (int y = 0; y < Height; y++)
-            {
-                BlendPixel(0, y, frameGold, 0.35f);
-                BlendPixel(Width - 1, y, frameGold, 0.35f);
+                float t = 1f - ((float)y / vigHeight);
+                float alpha = t * t * 0.96f;
+                for (int x = 0; x < Width; x++)
+                {
+                    BlendPixel(x, y, vigTarget, alpha);
+                }
             }
 
             _texture.SetPixels32(_buffer);
@@ -239,65 +260,59 @@ namespace Nindoryu.Presentation.Portraits
             return _texture;
         }
 
-        private void DrawHairCrownAndBangs(float cx, float headCy, Color hair, Color highlight, Color dark, int variant, int seed)
+        private void DrawHairCrownAndBangs(float cx, float headCy, Color hair, Color highlight, Color dark, int variant, int seed, float s)
         {
-            // 发顶基础冠部
-            DrawEllipse(cx, headCy + 42f, 49f, 28f, hair, 1f);
-            DrawEllipse(cx - 38f, headCy + 16f, 16f, 34f, hair, 1f);
-            DrawEllipse(cx + 38f, headCy + 16f, 16f, 34f, hair, 1f);
+            DrawEllipse(cx, headCy + 42f * s, 50f * s, 29f * s, hair, 1f);
+            DrawEllipse(cx - 38f * s, headCy + 16f * s, 16f * s, 36f * s, hair, 1f);
+            DrawEllipse(cx + 38f * s, headCy + 16f * s, 16f * s, 36f * s, hair, 1f);
 
-            // 顶部尖刺发簇
             int spikes = variant == 0 || variant == 5 ? 7 : 5;
             for (int i = 0; i < spikes; i++)
             {
                 float t = spikes > 1 ? (float)i / (spikes - 1) : 0.5f;
-                float bx = cx + Mathf.Lerp(-44f, 44f, t);
-                float jitter = (((seed >> (i % 8)) & 3) - 1.5f) * 4f;
-                float tipY = headCy + 76f + (1f - Mathf.Abs(t - 0.5f) * 1.4f) * 18f + jitter;
-                DrawTriangle(bx - 15f, headCy + 40f, bx + 15f, headCy + 40f, bx + (t - 0.5f) * 24f, tipY, i % 2 == 0 ? hair : dark);
+                float bx = cx + Mathf.Lerp(-44f, 44f, t) * s;
+                float jitter = (((seed >> (i % 8)) & 3) - 1.5f) * 4f * s;
+                float tipY = headCy + (76f + (1f - Mathf.Abs(t - 0.5f) * 1.4f) * 18f) * s + jitter;
+                DrawTriangle(bx - 16f * s, headCy + 40f * s, bx + 16f * s, headCy + 40f * s, bx + (t - 0.5f) * 24f * s, tipY, i % 2 == 0 ? hair : dark);
             }
 
-            // 前额刘海
             int bangs = variant == 4 ? 4 : 5;
             for (int i = 0; i < bangs; i++)
             {
                 float t = bangs > 1 ? (float)i / (bangs - 1) : 0.5f;
-                float bx = cx + Mathf.Lerp(-32f, 32f, t);
-                float tipY = headCy + (i == 2 ? 12f : 16f) + ((variant == 4 && i == 2) ? 10f : 0f);
-                DrawTriangle(bx - 11f, headCy + 46f, bx + 11f, headCy + 46f, bx + (t - 0.5f) * 8f, tipY, i % 2 == 0 ? hair : dark);
+                float bx = cx + Mathf.Lerp(-32f, 32f, t) * s;
+                float tipY = headCy + (i == 2 ? 12f : 16f) * s + ((variant == 4 && i == 2) ? 10f * s : 0f);
+                DrawTriangle(bx - 11f * s, headCy + 46f * s, bx + 11f * s, headCy + 46f * s, bx + (t - 0.5f) * 8f * s, tipY, i % 2 == 0 ? hair : dark);
             }
 
-            // 高光发丝
-            DrawLine(cx - 24f, headCy + 54f, cx - 6f, headCy + 58f, highlight, 2.2f);
-            DrawLine(cx + 8f, headCy + 58f, cx + 26f, headCy + 53f, highlight, 2.2f);
+            // 克制发顶天使环高光
+            DrawLine(cx - 25f * s, headCy + 54f * s, cx - 6f * s, headCy + 59f * s, highlight, 2.8f, 0.78f);
+            DrawLine(cx + 8f * s, headCy + 59f * s, cx + 26f * s, headCy + 53f * s, highlight, 2.5f, 0.65f);
         }
 
-        private void DrawEye(float ex, float ey, Color iris, string styleTag)
+        private void DrawEye(float ex, float ey, Color iris, string styleTag, float s)
         {
-            // 眼白
-            DrawEllipse(ex, ey, 11.5f, 6.8f, new Color(0.96f, 0.96f, 0.98f), 1f);
-            // 虹膜
-            DrawEllipse(ex, ey, 6.2f, 6.0f, iris, 1f);
-            // 特殊血继瞳纹
+            DrawEllipse(ex, ey, 11.5f * s, 6.8f * s, new Color(0.95f, 0.96f, 0.98f), 1f);
+            DrawEllipse(ex, ey, 6.4f * s, 6.1f * s, iris, 1f);
+            DrawEllipse(ex, ey - 2.0f * s, 4.4f * s, 2.8f * s, Color.Lerp(iris, Color.white, 0.35f), 0.45f);
+
             if (string.Equals(styleTag, "StarPupil", StringComparison.Ordinal))
             {
-                DrawLine(ex - 4.5f, ey, ex + 4.5f, ey, Color.white, 1.3f);
-                DrawLine(ex, ey - 4.5f, ex, ey + 4.5f, Color.white, 1.3f);
+                DrawLine(ex - 4.8f * s, ey, ex + 4.8f * s, ey, Color.white, 1.5f, 0.95f);
+                DrawLine(ex, ey - 4.8f * s, ex, ey + 4.8f * s, Color.white, 1.5f, 0.95f);
             }
             else if (string.Equals(styleTag, "CrimsonIris", StringComparison.Ordinal))
             {
-                DrawEllipse(ex, ey, 3.2f, 3.2f, new Color(0.14f, 0.03f, 0.03f), 1f);
-                DrawEllipse(ex - 3.6f, ey + 2.2f, 1.3f, 1.3f, new Color(0.12f, 0.02f, 0.02f), 1f);
+                DrawEllipse(ex, ey, 3.2f * s, 3.2f * s, new Color(0.14f, 0.03f, 0.03f), 1f);
+                DrawEllipse(ex - 3.6f * s, ey + 2.2f * s, 1.4f * s, 1.4f * s, new Color(0.12f, 0.02f, 0.02f), 1f);
             }
             else
             {
-                DrawEllipse(ex, ey, 2.8f, 3.0f, new Color(0.06f, 0.07f, 0.11f), 1f);
+                DrawEllipse(ex, ey, 2.9f * s, 3.1f * s, new Color(0.05f, 0.07f, 0.11f), 1f);
             }
 
-            // 眼神高光
-            DrawEllipse(ex - 2.3f, ey + 2.4f, 1.9f, 1.9f, Color.white, 0.95f);
-            // 上眼睑墨线
-            DrawLine(ex - 12f, ey + 4.2f, ex + 12f, ey + 4.2f, new Color(0.08f, 0.07f, 0.10f), 2.4f);
+            DrawEllipse(ex - 2.4f * s, ey + 2.5f * s, 2.0f * s, 2.0f * s, Color.white, 0.95f);
+            DrawLine(ex - 12.5f * s, ey + 4.3f * s, ex + 12.5f * s, ey + 4.3f * s, new Color(0.08f, 0.07f, 0.10f), 3.1f, 0.98f);
         }
 
         private void DrawEllipse(float cx, float cy, float rx, float ry, Color col, float alpha)
@@ -349,7 +364,7 @@ namespace Nindoryu.Presentation.Portraits
             }
         }
 
-        private void DrawLine(float x0, float y0, float x1, float y1, Color col, float thickness)
+        private void DrawLine(float x0, float y0, float x1, float y1, Color col, float thickness, float alpha = 1f)
         {
             int minX = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(x0, x1) - thickness - 1f));
             int maxX = Mathf.Min(Width - 1, Mathf.CeilToInt(Mathf.Max(x0, x1) + thickness + 1f));
@@ -372,7 +387,7 @@ namespace Nindoryu.Presentation.Portraits
                     float d = Mathf.Sqrt((x - px) * (x - px) + (y - py) * (y - py));
                     if (d < halfT + 0.8f)
                     {
-                        BlendPixel(x, y, col, Mathf.Clamp01((halfT + 0.8f - d)));
+                        BlendPixel(x, y, col, Mathf.Clamp01(halfT + 0.8f - d) * alpha);
                     }
                 }
             }
@@ -426,43 +441,43 @@ namespace Nindoryu.Presentation.Portraits
 
         private static Color ResolveAuraColor(string auraTag)
         {
-            if (string.IsNullOrEmpty(auraTag)) return new Color(0.24f, 0.52f, 0.96f);
-            if (auraTag.Contains("Flame")) return new Color(0.88f, 0.30f, 0.22f);
-            if (auraTag.Contains("Gale")) return new Color(0.20f, 0.72f, 0.50f);
-            if (auraTag.Contains("Thunder")) return new Color(0.65f, 0.48f, 0.92f);
-            if (auraTag.Contains("Earth")) return new Color(0.82f, 0.58f, 0.26f);
-            if (auraTag.Contains("Tide")) return new Color(0.24f, 0.62f, 0.94f);
-            return new Color(0.86f, 0.68f, 0.36f);
+            if (string.IsNullOrEmpty(auraTag)) return new Color(0.31f, 0.53f, 0.78f);
+            if (auraTag.Contains("Flame")) return new Color(0.776f, 0.365f, 0.333f);
+            if (auraTag.Contains("Gale")) return new Color(0.286f, 0.651f, 0.541f);
+            if (auraTag.Contains("Thunder")) return new Color(0.573f, 0.467f, 0.784f);
+            if (auraTag.Contains("Earth")) return new Color(0.773f, 0.647f, 0.416f);
+            if (auraTag.Contains("Tide")) return new Color(0.310f, 0.525f, 0.776f);
+            return new Color(0.773f, 0.647f, 0.416f);
         }
 
         private static Color ResolveOutfitColor(string outfitTag)
         {
             switch (outfitTag)
             {
-                case "RogueCloak": return new Color(0.11f, 0.09f, 0.12f);
-                case "ClanLeaderRobes": return new Color(0.22f, 0.14f, 0.16f);
-                case "JoninVest": return new Color(0.18f, 0.27f, 0.23f);
-                case "CivilianGarb": return new Color(0.28f, 0.27f, 0.25f);
-                default: return new Color(0.14f, 0.18f, 0.26f);
+                case "RogueCloak": return new Color(0.11f, 0.10f, 0.13f);
+                case "ClanLeaderRobes": return new Color(0.20f, 0.15f, 0.17f);
+                case "JoninVest": return new Color(0.16f, 0.23f, 0.21f);
+                case "CivilianGarb": return new Color(0.24f, 0.24f, 0.26f);
+                default: return new Color(0.13f, 0.18f, 0.26f);
             }
         }
 
         private static Color ResolveOutfitTrim(string outfitTag, Color aura)
         {
-            if (string.Equals(outfitTag, "RogueCloak", StringComparison.Ordinal)) return new Color(0.84f, 0.25f, 0.22f);
-            if (string.Equals(outfitTag, "ClanLeaderRobes", StringComparison.Ordinal)) return new Color(0.88f, 0.70f, 0.38f);
-            return Color.Lerp(aura, new Color(0.86f, 0.72f, 0.44f), 0.5f);
+            if (string.Equals(outfitTag, "RogueCloak", StringComparison.Ordinal)) return new Color(0.776f, 0.365f, 0.333f);
+            if (string.Equals(outfitTag, "ClanLeaderRobes", StringComparison.Ordinal)) return new Color(0.773f, 0.647f, 0.416f);
+            return Color.Lerp(aura, new Color(0.773f, 0.647f, 0.416f), 0.55f);
         }
 
         private static Color ResolveEyeColor(string eyeTag, Color aura)
         {
             switch (eyeTag)
             {
-                case "StarPupil": return new Color(0.72f, 0.52f, 0.98f);
-                case "CrimsonIris": return new Color(0.88f, 0.20f, 0.20f);
-                case "FrostIris": return new Color(0.32f, 0.84f, 0.96f);
-                case "ThunderIris": return new Color(0.95f, 0.80f, 0.26f);
-                default: return Color.Lerp(aura, new Color(0.32f, 0.54f, 0.84f), 0.4f);
+                case "StarPupil": return new Color(0.573f, 0.467f, 0.784f);
+                case "CrimsonIris": return new Color(0.78f, 0.28f, 0.26f);
+                case "FrostIris": return new Color(0.38f, 0.72f, 0.88f);
+                case "ThunderIris": return new Color(0.84f, 0.70f, 0.36f);
+                default: return Color.Lerp(aura, new Color(0.45f, 0.60f, 0.80f), 0.4f);
             }
         }
 

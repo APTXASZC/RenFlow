@@ -184,8 +184,9 @@ namespace Nindoryu.Presentation.UI
             // 左侧棋盘框
             Image boardFrame = _ui.CreatePanel(bodyRow, "BoardFrame", WafuPalette.BgInset, _ui.RoundedCardSprite, true, false);
             WafuUiFactory.SetLayout(boardFrame.gameObject, flexW: 1f, flexH: 1f, minH: 420f);
-            Image boardBorder = _ui.CreatePanel(boardFrame.transform, "Border", WafuPalette.BorderGold, _ui.RoundedBorderSprite, true, false);
+            Image boardBorder = _ui.CreatePanel(boardFrame.transform, "Border", WafuPalette.Hairline, _ui.RoundedBorderSprite, true, false);
             WafuUiFactory.StretchFill(boardBorder.rectTransform);
+            WafuUiFactory.IgnoreLayout(boardBorder.gameObject);
 
             RectTransform aspectHolder = _ui.CreateContainer(boardFrame.transform, "BoardAspect");
             WafuUiFactory.StretchFill(aspectHolder, 10f, 10f, 10f, 10f);
@@ -203,9 +204,9 @@ namespace Nindoryu.Presentation.UI
             grid.cellSize = new Vector2(68f, 68f);
 
             // 右侧战术与日志面板
-            Image sideFrame = _ui.CreatePanel(bodyRow, "TacticalPanel", WafuPalette.BgCard, _ui.RoundedCardSprite, true, false);
+            Image sideFrame = _ui.CreatePanel(bodyRow, "TacticalPanel", WafuPalette.BgSecondary, _ui.RoundedCardSprite, true, false);
             WafuUiFactory.SetLayout(sideFrame.gameObject, minW: 360f, prefW: 360f, flexH: 1f);
-            Image sideBorder = _ui.CreatePanel(sideFrame.transform, "Border", WafuPalette.BorderSubtle, _ui.RoundedBorderSprite, true, false);
+            Image sideBorder = _ui.CreatePanel(sideFrame.transform, "Border", WafuPalette.Hairline, _ui.RoundedBorderSprite, true, false);
             WafuUiFactory.StretchFill(sideBorder.rectTransform);
             WafuUiFactory.IgnoreLayout(sideBorder.gameObject);
 

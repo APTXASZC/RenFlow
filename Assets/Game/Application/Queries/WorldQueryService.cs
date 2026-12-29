@@ -83,10 +83,17 @@ namespace Nindoryu.Application.Queries
                 {
                     SkillId = st.SkillId,
                     Name = cfg != null ? cfg.Name : st.SkillId,
+                    Description = cfg != null ? (cfg.Description ?? string.Empty) : string.Empty,
+                    SkillType = cfg != null ? cfg.SkillType : SkillType.Ninjutsu,
                     Element = cfg != null ? cfg.Element : ChakraElement.None,
                     Rank = cfg != null ? cfg.Rank : SkillRank.E,
                     Level = st.Level,
-                    Proficiency = st.Proficiency
+                    Proficiency = st.Proficiency,
+                    ChakraCost = cfg != null ? cfg.ChakraCost : 0,
+                    Cooldown = cfg != null ? cfg.Cooldown : 0,
+                    MinRange = cfg != null ? cfg.MinRange : 0,
+                    MaxRange = cfg != null ? cfg.MaxRange : 1,
+                    AreaShape = cfg != null ? cfg.AreaShape : AreaShape.Single
                 });
             }
             skills.Sort((a, b) => string.CompareOrdinal(a.SkillId, b.SkillId));
@@ -175,6 +182,12 @@ namespace Nindoryu.Application.Queries
                 TalentAverageScore = ch.Talents.AverageScore,
                 TalentGrade = ch.Talents.GetOverallGrade(_balance),
                 PrimaryElement = ch.ChakraAffinities.PrimaryElement,
+                BodyPotential = ch.Talents.BodyPotential,
+                ChakraPotential = ch.Talents.ChakraPotential,
+                NinjutsuPotential = ch.Talents.NinjutsuPotential,
+                TaijutsuPotential = ch.Talents.TaijutsuPotential,
+                GenjutsuPotential = ch.Talents.GenjutsuPotential,
+                CombatPotential = ch.Talents.CombatPotential,
 
                 BloodlineId = blState.BloodlineId ?? BloodlineCatalog.CommonBloodlineId,
                 BloodlineName = blCfg != null ? blCfg.Name : (blState.BloodlineId ?? BloodlineCatalog.CommonBloodlineId),
@@ -1131,9 +1144,18 @@ namespace Nindoryu.Application.Queries
                 {
                     SkillId = sk.SkillId,
                     Name = sk.Name,
+                    Description = sk.Description ?? string.Empty,
                     Rank = sk.Rank,
                     SkillType = sk.SkillType,
                     Element = sk.Element,
+                    ChakraCost = sk.ChakraCost,
+                    Cooldown = sk.Cooldown,
+                    MinRange = sk.MinRange,
+                    MaxRange = sk.MaxRange,
+                    AreaShape = sk.AreaShape,
+                    RequiredBody = sk.RequiredBody,
+                    RequiredMind = sk.RequiredMind,
+                    RequiredChakraControl = sk.RequiredChakraControl,
                     RequiredBloodlineId = sk.RequiredBloodlineId ?? string.Empty,
                     RequiresSummonContract = sk.RequiresSummonContract,
                     CanLearn = SkillLearningService.CanLearn(ch, sk)

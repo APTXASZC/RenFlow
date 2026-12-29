@@ -121,8 +121,9 @@ namespace Nindoryu.Presentation.UI
             // 地图卡片容器
             Image mapCard = _ui.CreatePanel(leftCol, "MapCard", WafuPalette.BgInset, _ui.RoundedCardSprite, true, false);
             WafuUiFactory.SetLayout(mapCard.gameObject, flexW: 1f, flexH: 1f, minH: 420f);
-            Image mapBorder = _ui.CreatePanel(mapCard.transform, "Border", WafuPalette.BorderGold, _ui.RoundedBorderSprite, true, false);
+            Image mapBorder = _ui.CreatePanel(mapCard.transform, "Border", WafuPalette.Hairline, _ui.RoundedBorderSprite, true, false);
             WafuUiFactory.StretchFill(mapBorder.rectTransform);
+            WafuUiFactory.IgnoreLayout(mapBorder.gameObject);
 
             // 保持地图纵横比的内部容器
             RectTransform mapAspectHolder = _ui.CreateContainer(mapCard.transform, "MapAspect");
@@ -153,10 +154,11 @@ namespace Nindoryu.Presentation.UI
             CreateLegendItem(legend.transform, "点击节点查看情报与规划路线", WafuPalette.TextMuted);
 
             // 右侧：情报与行动抽屉
-            Image sideFrame = _ui.CreatePanel(transform, "MapIntelDrawer", WafuPalette.BgCard, _ui.RoundedCardSprite, true, false);
+            Image sideFrame = _ui.CreatePanel(transform, "MapIntelDrawer", WafuPalette.BgSecondary, _ui.RoundedCardSprite, true, false);
             WafuUiFactory.SetLayout(sideFrame.gameObject, minW: 340f, prefW: 340f, flexH: 1f);
-            Image sideBorder = _ui.CreatePanel(sideFrame.transform, "Border", WafuPalette.BorderSubtle, _ui.RoundedBorderSprite, true, false);
+            Image sideBorder = _ui.CreatePanel(sideFrame.transform, "Border", WafuPalette.Hairline, _ui.RoundedBorderSprite, true, false);
             WafuUiFactory.StretchFill(sideBorder.rectTransform);
+            WafuUiFactory.IgnoreLayout(sideBorder.gameObject);
 
             ScrollRect intelScroll = _ui.CreateScrollView(sideFrame.transform, "IntelScroll", spacing: 10f, padding: 12);
             WafuUiFactory.StretchFill(intelScroll.GetComponent<RectTransform>());

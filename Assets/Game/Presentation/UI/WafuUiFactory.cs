@@ -8,68 +8,9 @@ using UnityEngine.UI;
 namespace Nindoryu.Presentation.UI
 {
     /// <summary>
-    /// 《忍道流》和风暗墨朱金（Wafu Ink & Vermilion）色板常量。
-    /// </summary>
-    public static class WafuPalette
-    {
-        public static readonly Color BgCanvas = Hex("#0B0E14");
-        public static readonly Color BgTopBar = Hex("#101521");
-        public static readonly Color BgRail = Hex("#0E131D");
-        public static readonly Color BgCard = Hex("#161C28");
-        public static readonly Color BgCardElevated = Hex("#1C2434");
-        public static readonly Color BgInset = Hex("#0D121A");
-        public static readonly Color BgHover = Hex("#242E42");
-
-        public static readonly Color BorderSubtle = new Color(0.18f, 0.23f, 0.32f, 0.92f);
-        public static readonly Color BorderGold = new Color(0.78f, 0.61f, 0.33f, 0.72f);
-        public static readonly Color BorderVermilion = new Color(0.84f, 0.27f, 0.23f, 0.85f);
-
-        public static readonly Color AccentVermilion = Hex("#D6453A");
-        public static readonly Color AccentVermilionDark = Hex("#8C2822");
-        public static readonly Color AccentGold = Hex("#E0B366");
-        public static readonly Color AccentGoldDim = new Color(0.88f, 0.70f, 0.40f, 0.20f);
-        public static readonly Color GoodJade = Hex("#2DB47C");
-        public static readonly Color GoodJadeDim = new Color(0.18f, 0.71f, 0.49f, 0.18f);
-        public static readonly Color ChakraBlue = Hex("#3B82F6");
-        public static readonly Color ChakraBlueDim = new Color(0.23f, 0.51f, 0.96f, 0.20f);
-        public static readonly Color WarnAmber = Hex("#E59A38");
-        public static readonly Color BadCrimson = Hex("#DC4A4A");
-        public static readonly Color BadCrimsonDim = new Color(0.86f, 0.29f, 0.29f, 0.20f);
-        public static readonly Color VioletMystic = Hex("#9B72CF");
-
-        public static readonly Color TextPrimary = Hex("#F2EFE9");
-        public static readonly Color TextSecondary = Hex("#B8C1D1");
-        public static readonly Color TextMuted = Hex("#7F8A9E");
-
-        public static readonly Color[] CountryColors =
-        {
-            Hex("#D6453A"), // 火/炎
-            Hex("#2FA37C"), // 风/岚
-            Hex("#9B72CF"), // 雷/霆
-            Hex("#C88A3B"), // 土/岩
-            Hex("#3B82F6")  // 水/潮
-        };
-
-        public static Color Hex(string hex, float alpha = 1f)
-        {
-            if (ColorUtility.TryParseHtmlString(hex, out Color c))
-            {
-                c.a = alpha;
-                return c;
-            }
-            return new Color(1f, 1f, 1f, alpha);
-        }
-
-        public static Color WithAlpha(Color color, float alpha)
-        {
-            color.a = alpha;
-            return color;
-        }
-    }
-
-    /// <summary>
-    /// 纯代码和风 UGUI 工厂：零外部 Prefab 依赖，生成抗锯齿圆角 9-slice 精灵、渐变底图、中文字体与常用控件。
-    /// 统一托管创建的纹理与精灵生命周期，Dispose 时安全销毁。
+    /// 纯代码东方暗黑幻想 UGUI 组件工厂。
+    /// 零外部 Prefab 依赖，统一提供字体、抗锯齿圆角 9-slice 精灵、程序化单色图标库、
+    /// 低边框层级卡片、带悬浮提示的属性条、下划线分段标签、搜索输入框与动效挂接。
     /// </summary>
     public sealed class WafuUiFactory : IDisposable
     {
@@ -77,23 +18,33 @@ namespace Nindoryu.Presentation.UI
         private bool _disposed;
 
         public Font MainFont { get; private set; }
+        public WafuIconFactory Icons { get; private set; }
         public Sprite RoundedCardSprite { get; private set; }
         public Sprite RoundedPillSprite { get; private set; }
         public Sprite RoundedPillBorderSprite { get; private set; }
         public Sprite RoundedBorderSprite { get; private set; }
         public Sprite SolidSprite { get; private set; }
         public Sprite VerticalGradientSprite { get; private set; }
+        public Sprite BottomVignetteSprite { get; private set; }
         public Sprite CircleSprite { get; private set; }
 
         public WafuUiFactory()
         {
             MainFont = ResolveChineseFont();
+            Icons = new WafuIconFactory();
             SolidSprite = CreateSolidSprite();
-            RoundedCardSprite = CreateRoundedRectSprite(64, 10f, 1.5f, false);
+            RoundedCardSprite = CreateRoundedRectSprite(64, 10f, 1.4f, false);
             RoundedPillSprite = CreateRoundedRectSprite(48, 15f, 1.2f, false);
-            RoundedPillBorderSprite = CreateRoundedRectSprite(48, 15f, 1.8f, true);
-            RoundedBorderSprite = CreateRoundedRectSprite(64, 10f, 2.0f, true);
-            VerticalGradientSprite = CreateVerticalGradientSprite(4, 64, new Color(0.11f, 0.14f, 0.21f, 1f), new Color(0.043f, 0.055f, 0.078f, 1f));
+            RoundedPillBorderSprite = CreateRoundedRectSprite(48, 15f, 1.6f, true);
+            RoundedBorderSprite = CreateRoundedRectSprite(64, 10f, 1.6f, true);
+            VerticalGradientSprite = CreateVerticalGradientSprite(
+                4, 64,
+                WafuPalette.Hex("#111B29"),
+                WafuPalette.Hex("#0B1018"));
+            BottomVignetteSprite = CreateVerticalGradientSprite(
+                4, 64,
+                new Color(0.067f, 0.106f, 0.161f, 0.0f),
+                new Color(0.067f, 0.106f, 0.161f, 0.96f));
             CircleSprite = CreateCircleSprite(64);
         }
 
@@ -175,8 +126,8 @@ namespace Nindoryu.Presentation.UI
                         alpha = Mathf.Clamp01(alpha - innerAlpha);
                     }
 
-                    // 细微顶部受光提升质感
-                    float shade = outlineOnly ? 1f : Mathf.Lerp(0.95f, 1.0f, (float)y / size);
+                    // 极其克制的顶部受光层级感
+                    float shade = outlineOnly ? 1f : Mathf.Lerp(0.96f, 1.0f, (float)y / size);
                     byte v = (byte)Mathf.RoundToInt(Mathf.Clamp01(shade) * 255f);
                     byte a = (byte)Mathf.RoundToInt(alpha * 255f);
                     pixels[y * size + x] = new Color32(v, v, v, a);
@@ -297,6 +248,14 @@ namespace Nindoryu.Presentation.UI
             return rt;
         }
 
+        public static void IgnoreLayout(GameObject go)
+        {
+            if (go == null) return;
+            LayoutElement le = go.GetComponent<LayoutElement>();
+            if (le == null) le = go.AddComponent<LayoutElement>();
+            le.ignoreLayout = true;
+        }
+
         public Image CreatePanel(Transform parent, string name, Color color, Sprite sprite = null, bool sliced = true, bool raycast = false)
         {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -309,6 +268,14 @@ namespace Nindoryu.Presentation.UI
             return img;
         }
 
+        public Image CreateIcon(Transform parent, Sprite sprite, Color tint, float size = 18f)
+        {
+            Image img = CreatePanel(parent, "Icon", tint, sprite, false, false);
+            img.preserveAspect = true;
+            SetLayout(img.gameObject, minW: size, prefW: size, minH: size, prefH: size);
+            return img;
+        }
+
         public RectTransform CreateContainer(Transform parent, string name)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
@@ -316,24 +283,19 @@ namespace Nindoryu.Presentation.UI
             return go.GetComponent<RectTransform>();
         }
 
-        public static void IgnoreLayout(GameObject go)
-        {
-            if (go == null) return;
-            LayoutElement le = go.GetComponent<LayoutElement>();
-            if (le == null) le = go.AddComponent<LayoutElement>();
-            le.ignoreLayout = true;
-        }
-
         /// <summary>
-        /// 创建带 1px 细腻描边与内边距的圆角卡片，返回卡片内部 VerticalLayoutGroup 内容容器。
+        /// 创建以明暗色阶（Tonal Elevation）为主的圆角面板卡片，默认不叠加冗余粗边框。
+        /// 仅在显式传入 border 时才绘制细线描边。
         /// </summary>
-        public RectTransform CreateCard(Transform parent, string name, Color? bg = null, Color? border = null, int padding = 16, float spacing = 8f, bool autoFitHeight = false)
+        public RectTransform CreateCard(Transform parent, string name, Color? bg = null, Color? border = null, int padding = 14, float spacing = 8f, bool autoFitHeight = false)
         {
-            Image outer = CreatePanel(parent, name, bg ?? WafuPalette.BgCard, RoundedCardSprite, true, false);
-            Image frame = CreatePanel(outer.transform, "Border", border ?? WafuPalette.BorderSubtle, RoundedBorderSprite, true, false);
-            StretchFill(frame.rectTransform);
-            LayoutElement frameLe = frame.gameObject.AddComponent<LayoutElement>();
-            frameLe.ignoreLayout = true;
+            Image outer = CreatePanel(parent, name, bg ?? WafuPalette.BgPanel, RoundedCardSprite, true, false);
+            if (border.HasValue && border.Value.a > 0.01f)
+            {
+                Image frame = CreatePanel(outer.transform, "Border", border.Value, RoundedBorderSprite, true, false);
+                StretchFill(frame.rectTransform);
+                IgnoreLayout(frame.gameObject);
+            }
 
             VerticalLayoutGroup vlg = outer.gameObject.AddComponent<VerticalLayoutGroup>();
             vlg.padding = new RectOffset(padding, padding, padding, padding);
@@ -420,8 +382,8 @@ namespace Nindoryu.Presentation.UI
             Color normalBg,
             Color textColor,
             UnityAction onClick,
-            int fontSize = 14,
-            float height = 34f,
+            int fontSize = WafuType.Label,
+            float height = WafuSpace.BtnMd,
             float prefWidth = -1f,
             Color? borderColor = null,
             bool pill = false)
@@ -430,9 +392,9 @@ namespace Nindoryu.Presentation.UI
             Button btn = bg.gameObject.AddComponent<Button>();
             btn.targetGraphic = bg;
 
-            Color hover = Color.Lerp(normalBg, Color.white, 0.14f);
-            Color press = Color.Lerp(normalBg, Color.black, 0.22f);
-            Color disabled = new Color(normalBg.r * 0.55f, normalBg.g * 0.55f, normalBg.b * 0.55f, 0.5f);
+            Color hover = Color.Lerp(normalBg, Color.white, 0.10f);
+            Color press = Color.Lerp(normalBg, Color.black, 0.18f);
+            Color disabled = new Color(normalBg.r * 0.55f, normalBg.g * 0.55f, normalBg.b * 0.55f, 0.48f);
             ColorBlock cb = btn.colors;
             cb.normalColor = normalBg;
             cb.highlightedColor = hover;
@@ -451,23 +413,52 @@ namespace Nindoryu.Presentation.UI
             }
 
             Text txt = CreateText(bg.transform, "Label", label, fontSize, textColor, FontStyle.Bold, TextAnchor.MiddleCenter, false);
-            StretchFill(txt.rectTransform, 10f, 2f, 10f, 2f);
+            StretchFill(txt.rectTransform, 10f, 1f, 10f, 1f);
 
             if (onClick != null)
             {
                 btn.onClick.AddListener(onClick);
             }
 
+            bg.gameObject.AddComponent<WafuInteractiveFeedback>();
             float targetW = prefWidth >= 0f ? prefWidth : -1f;
             SetLayout(bg.gameObject, minW: targetW >= 0f ? targetW : -1f, prefW: targetW, minH: height, prefH: height);
             return btn;
         }
 
-        public RectTransform CreateBadge(Transform parent, string text, Color bg, Color fg, int fontSize = 12)
+        /// <summary>
+        /// 创建克制的下划线式分段页签按钮（替代笨重方框按钮组）。
+        /// </summary>
+        public Button CreateSegmentedTabButton(Transform parent, string name, string label, bool active, UnityAction onClick, int fontSize = WafuType.Label, float height = 34f)
+        {
+            Image hit = CreatePanel(parent, name, active ? WafuPalette.WithAlpha(WafuPalette.AccentGold, 0.08f) : new Color(0f, 0f, 0f, 0f), SolidSprite, false, true);
+            Button btn = hit.gameObject.AddComponent<Button>();
+            btn.targetGraphic = hit;
+
+            Text txt = CreateText(hit.transform, "Label", label, fontSize, active ? WafuPalette.AccentGold : WafuPalette.TextSecondary, active ? FontStyle.Bold : FontStyle.Normal, TextAnchor.MiddleCenter, false);
+            StretchFill(txt.rectTransform, 8f, 2f, 8f, 2f);
+
+            Image underline = CreatePanel(hit.transform, "Underline", active ? WafuPalette.AccentGold : Color.clear, SolidSprite, false, false);
+            underline.rectTransform.anchorMin = new Vector2(0.08f, 0f);
+            underline.rectTransform.anchorMax = new Vector2(0.92f, 0f);
+            underline.rectTransform.pivot = new Vector2(0.5f, 0f);
+            underline.rectTransform.sizeDelta = new Vector2(0f, 2f);
+            IgnoreLayout(underline.gameObject);
+
+            if (onClick != null)
+            {
+                btn.onClick.AddListener(onClick);
+            }
+
+            SetLayout(hit.gameObject, flexW: 1f, minH: height, prefH: height);
+            return btn;
+        }
+
+        public RectTransform CreateBadge(Transform parent, string text, Color bg, Color fg, int fontSize = WafuType.Micro)
         {
             Image img = CreatePanel(parent, "Badge_" + text, bg, RoundedPillSprite, true, false);
             HorizontalLayoutGroup hlg = img.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(10, 10, 3, 3);
+            hlg.padding = new RectOffset(9, 9, 2, 2);
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
@@ -482,10 +473,10 @@ namespace Nindoryu.Presentation.UI
             return img.rectTransform;
         }
 
-        public RectTransform CreateProgressBar(Transform parent, string label, float ratio, string rightText, Color fillColor, float barHeight = 8f, int fontSize = 13)
+        public RectTransform CreateProgressBar(Transform parent, string label, float ratio, string rightText, Color fillColor, float barHeight = 7f, int fontSize = WafuType.Caption)
         {
             RectTransform row = CreateContainer(parent, "Bar_" + label);
-            VerticalLayoutGroup vlg = AddVerticalLayout(row.gameObject, 4f);
+            VerticalLayoutGroup vlg = AddVerticalLayout(row.gameObject, 3f);
             vlg.childForceExpandWidth = true;
 
             RectTransform top = CreateContainer(row, "Top");
@@ -510,6 +501,92 @@ namespace Nindoryu.Presentation.UI
             return row;
         }
 
+        /// <summary>
+        /// 高级属性行：统一单色图标 + 标签 + 精致进度条 + 数值突出 + 成长 +N 徽章 + 悬浮详细解释。
+        /// </summary>
+        public RectTransform CreateStatRow(
+            Transform parent,
+            Sprite icon,
+            string label,
+            string valueText,
+            float ratio,
+            Color barColor,
+            string tooltipTitle = null,
+            string tooltipBody = null,
+            int delta = 0)
+        {
+            Image rowBg = CreatePanel(parent, "Stat_" + label, WafuPalette.WithAlpha(WafuPalette.BgPanel, 0.55f), RoundedCardSprite, true, !string.IsNullOrEmpty(tooltipBody));
+            SetLayout(rowBg.gameObject, minH: 34f, prefH: 34f);
+
+            HorizontalLayoutGroup hlg = AddHorizontalLayout(rowBg.gameObject, 8f, new RectOffset(10, 10, 4, 4), TextAnchor.MiddleLeft, false, false);
+            hlg.childForceExpandWidth = false;
+
+            if (icon != null)
+            {
+                CreateIcon(rowBg.transform, icon, barColor, 16f);
+            }
+
+            Text lbl = CreateText(rowBg.transform, "Label", label, WafuType.Caption, WafuPalette.TextSecondary, FontStyle.Normal, TextAnchor.MiddleLeft, false);
+            SetLayout(lbl.gameObject, minW: 78f, prefW: 86f);
+
+            Image track = CreatePanel(rowBg.transform, "Track", WafuPalette.BgInset, RoundedPillSprite, true, false);
+            SetLayout(track.gameObject, flexW: 1f, minH: 6f, prefH: 6f);
+            float clamped = Mathf.Clamp01(ratio);
+            Image fill = CreatePanel(track.transform, "Fill", barColor, RoundedPillSprite, true, false);
+            RectTransform frt = fill.rectTransform;
+            frt.anchorMin = Vector2.zero;
+            frt.anchorMax = new Vector2(Mathf.Max(clamped, 0.001f), 1f);
+            frt.offsetMin = Vector2.zero;
+            frt.offsetMax = Vector2.zero;
+            fill.enabled = clamped > 0.001f;
+
+            if (delta > 0)
+            {
+                CreateBadge(rowBg.transform, "+" + delta, WafuPalette.GoodJadeDim, WafuPalette.GoodJade, 10);
+            }
+
+            Text val = CreateText(rowBg.transform, "Val", valueText, WafuType.Label, WafuPalette.TextPrimary, FontStyle.Bold, TextAnchor.MiddleRight, false);
+            SetLayout(val.gameObject, minW: 54f, prefW: 58f);
+
+            if (!string.IsNullOrEmpty(tooltipBody))
+            {
+                WafuTooltipTrigger tt = rowBg.gameObject.AddComponent<WafuTooltipTrigger>();
+                tt.Title = tooltipTitle ?? label;
+                tt.Body = tooltipBody;
+            }
+
+            return rowBg.rectTransform;
+        }
+
+        public InputField CreateSearchInput(Transform parent, string placeholder, string initialValue, UnityAction<string> onChanged, float height = 30f)
+        {
+            Image bg = CreatePanel(parent, "SearchInput", WafuPalette.BgInset, RoundedCardSprite, true, true);
+            Image border = CreatePanel(bg.transform, "Border", WafuPalette.BorderSubtle, RoundedBorderSprite, true, false);
+            StretchFill(border.rectTransform);
+            IgnoreLayout(border.gameObject);
+
+            InputField input = bg.gameObject.AddComponent<InputField>();
+            input.targetGraphic = bg;
+            input.lineType = InputField.LineType.SingleLine;
+
+            Text textComp = CreateText(bg.transform, "Text", initialValue ?? string.Empty, WafuType.Caption, WafuPalette.TextPrimary, FontStyle.Normal, TextAnchor.MiddleLeft, false);
+            StretchFill(textComp.rectTransform, 10f, 2f, 10f, 2f);
+
+            Text phComp = CreateText(bg.transform, "Placeholder", placeholder, WafuType.Caption, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleLeft, false);
+            StretchFill(phComp.rectTransform, 10f, 2f, 10f, 2f);
+
+            input.textComponent = textComp;
+            input.placeholder = phComp;
+            input.text = initialValue ?? string.Empty;
+            if (onChanged != null)
+            {
+                input.onValueChanged.AddListener(onChanged);
+            }
+
+            SetLayout(bg.gameObject, flexW: 1f, minH: height, prefH: height);
+            return input;
+        }
+
         public void CreateDivider(Transform parent, Color? color = null, float height = 1f)
         {
             Image line = CreatePanel(parent, "Divider", color ?? WafuPalette.BorderSubtle, SolidSprite, false, false);
@@ -521,30 +598,30 @@ namespace Nindoryu.Presentation.UI
             RectTransform row = CreateContainer(parent, "Sec_" + title);
             AddHorizontalLayout(row.gameObject, 8f, null, TextAnchor.MiddleLeft, false, false);
 
-            Image bar = CreatePanel(row, "Bar", accent ?? WafuPalette.AccentVermilion, RoundedPillSprite, true, false);
-            SetLayout(bar.gameObject, minW: 4f, prefW: 4f, minH: 18f, prefH: 18f);
+            Image bar = CreatePanel(row, "Bar", accent ?? WafuPalette.AccentGold, RoundedPillSprite, true, false);
+            SetLayout(bar.gameObject, minW: 3f, prefW: 3f, minH: 15f, prefH: 15f);
 
-            Text t = CreateText(row, "Title", title, 16, WafuPalette.TextPrimary, FontStyle.Bold, TextAnchor.MiddleLeft, false);
+            Text t = CreateText(row, "Title", title, WafuType.Body, WafuPalette.TextPrimary, FontStyle.Bold, TextAnchor.MiddleLeft, false);
             SetLayout(t.gameObject, flexW: 1f);
 
             if (!string.IsNullOrEmpty(subtitle))
             {
-                CreateText(row, "Sub", subtitle, 12, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleRight, false);
+                CreateText(row, "Sub", subtitle, WafuType.Caption, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleRight, false);
             }
         }
 
         public void CreateKpiTile(Transform parent, string label, string value, Color accent)
         {
-            RectTransform card = CreateCard(parent, "Kpi_" + label, WafuPalette.BgCardElevated, WafuPalette.BorderSubtle, padding: 12, spacing: 4f, autoFitHeight: false);
-            SetLayout(card.gameObject, flexW: 1f, minH: 72f, prefH: 72f);
+            RectTransform card = CreateCard(parent, "Kpi_" + label, WafuPalette.BgPanel, null, padding: 12, spacing: 4f, autoFitHeight: false);
+            SetLayout(card.gameObject, flexW: 1f, minH: 74f, prefH: 74f);
 
-            Image topAccent = CreatePanel(card, "Accent", accent, RoundedPillSprite, true, false);
-            SetLayout(topAccent.gameObject, minH: 3f, prefH: 3f);
-            CreateText(card, "Label", label, 12, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleLeft, false);
-            CreateText(card, "Val", value, 20, WafuPalette.TextPrimary, FontStyle.Bold, TextAnchor.MiddleLeft, false);
+            Image topAccent = CreatePanel(card, "Accent", WafuPalette.WithAlpha(accent, 0.85f), RoundedPillSprite, true, false);
+            SetLayout(topAccent.gameObject, minH: 2f, prefH: 2f);
+            CreateText(card, "Label", label, WafuType.Caption, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleLeft, false);
+            CreateText(card, "Val", value, WafuType.H2, WafuPalette.TextPrimary, FontStyle.Bold, TextAnchor.MiddleLeft, false);
         }
 
-        public ScrollRect CreateScrollView(Transform parent, string name, float spacing = 12f, int padding = 4)
+        public ScrollRect CreateScrollView(Transform parent, string name, float spacing = 10f, int padding = 2)
         {
             GameObject rootGo = new GameObject(name, typeof(RectTransform), typeof(ScrollRect), typeof(Image));
             rootGo.transform.SetParent(parent, false);
@@ -605,6 +682,11 @@ namespace Nindoryu.Presentation.UI
         {
             if (_disposed) return;
             _disposed = true;
+            if (Icons != null)
+            {
+                Icons.Dispose();
+                Icons = null;
+            }
             for (int i = 0; i < _ownedAssets.Count; i++)
             {
                 if (_ownedAssets[i] != null)

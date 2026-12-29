@@ -21,10 +21,17 @@ namespace Nindoryu.Application.Queries
     {
         public string SkillId { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public SkillType SkillType { get; set; }
         public ChakraElement Element { get; set; }
         public SkillRank Rank { get; set; }
         public int Level { get; set; }
         public int Proficiency { get; set; }
+        public int ChakraCost { get; set; }
+        public int Cooldown { get; set; }
+        public int MinRange { get; set; }
+        public int MaxRange { get; set; }
+        public AreaShape AreaShape { get; set; }
     }
 
     /// <summary>
@@ -131,6 +138,12 @@ namespace Nindoryu.Application.Queries
         public double TalentAverageScore { get; set; }
         public TalentGrade TalentGrade { get; set; }
         public ChakraElement PrimaryElement { get; set; }
+        public int BodyPotential { get; set; }
+        public int ChakraPotential { get; set; }
+        public int NinjutsuPotential { get; set; }
+        public int TaijutsuPotential { get; set; }
+        public int GenjutsuPotential { get; set; }
+        public int CombatPotential { get; set; }
 
         public string BloodlineId { get; set; } = string.Empty;
         public string BloodlineName { get; set; } = string.Empty;
@@ -657,9 +670,18 @@ namespace Nindoryu.Application.Queries
     {
         public string SkillId { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
         public SkillRank Rank { get; set; }
         public SkillType SkillType { get; set; }
         public ChakraElement Element { get; set; }
+        public int ChakraCost { get; set; }
+        public int Cooldown { get; set; }
+        public int MinRange { get; set; }
+        public int MaxRange { get; set; }
+        public AreaShape AreaShape { get; set; }
+        public int RequiredBody { get; set; }
+        public int RequiredMind { get; set; }
+        public int RequiredChakraControl { get; set; }
         public string RequiredBloodlineId { get; set; } = string.Empty;
         public bool RequiresSummonContract { get; set; }
         public bool CanLearn { get; set; }
