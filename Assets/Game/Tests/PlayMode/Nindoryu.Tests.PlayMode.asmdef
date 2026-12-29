@@ -2,6 +2,7 @@
     "name": "Nindoryu.Tests.PlayMode",
     "rootNamespace": "Nindoryu.Tests.PlayMode",
     "references": [
+        "UnityEngine.TestRunner",
         "Nindoryu.Core",
         "Nindoryu.Domain",
         "Nindoryu.Application",
