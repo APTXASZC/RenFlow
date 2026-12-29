@@ -54,6 +54,7 @@ namespace Nindoryu.Presentation.UI
         private RectTransform _labelOverlay;
         private RectTransform _intelContent;
         private RectTransform _toolbarModeRow;
+        private Texture2D _parchmentTex;
 
         private MapColorMode _colorMode = MapColorMode.Country;
         private EntityId _selectedRegionId = EntityId.None;
@@ -62,11 +63,12 @@ namespace Nindoryu.Presentation.UI
         private WorldRouteDto _activeRoute;
         private WorldMapDto _cachedMap;
 
-        public void Initialize(WafuUiFactory ui, GameSession session, Action<CommandResult> onCommandResult)
+        public void Initialize(WafuUiFactory ui, GameSession session, Action<CommandResult> onCommandResult, Texture2D parchmentTex = null)
         {
             _ui = ui;
             _session = session;
             _onCommandResult = onCommandResult;
+            _parchmentTex = parchmentTex;
 
             if (_mapTexture == null)
             {
@@ -351,12 +353,23 @@ namespace Nindoryu.Presentation.UI
                         else if (nIdx != idx) isSubBorder = true;
                     }
 
-                    // 淡淡暗墨底调与轻微棋盘肌理
+                    // 宣纸暗墨肌理 + 水墨波纹（若挂载了真实羊皮纸纹理则优先融合）
                     Color tint = Color.Lerp(oceanBase, rColors[idx], 0.34f);
-                    float grain = (((bx * 37 + by * 17) & 15) / 15f - 0.5f) * 0.025f;
+                    float grain;
+                    if (_parchmentTex != null)
+                    {
+                        Color pc = _parchmentTex.GetPixelBilinear((bx * 2f) / TexWidth, (by * 2f) / TexHeight);
+                        grain = (pc.r - 0.12f) * 0.25f;
+                    }
+                    else
+                    {
+                        float fbm = Mathf.Sin(bx * 0.045f + by * 0.025f) * 0.5f + Mathf.Cos(bx * 0.018f - by * 0.052f) * 0.5f;
+                        float speck = (((bx * 37 + by * 17) & 15) / 15f - 0.5f) * 0.03f;
+                        grain = fbm * 0.024f + speck;
+                    }
                     tint.r = Mathf.Clamp01(tint.r + grain);
-                    tint.g = Mathf.Clamp01(tint.g + grain);
-                    tint.b = Mathf.Clamp01(tint.b + grain);
+                    tint.g = Mathf.Clamp01(tint.g + grain * 0.92f);
+                    tint.b = Mathf.Clamp01(tint.b + grain * 0.80f);
 
                     if (isCountryBorder)
                     {
@@ -533,7 +546,7 @@ namespace Nindoryu.Presentation.UI
                 RectTransform badges = _ui.CreateContainer(card, "Badges");
                 _ui.AddHorizontalLayout(badges.gameObject, 6f, null, TextAnchor.MiddleLeft, false, false);
                 _ui.CreateBadge(badges, sel.CountryName, WafuPalette.WithAlpha(countryCol, 0.25f), WafuPalette.TextPrimary, 11);
-                _ui.CreateBadge(badges, sel.Terrain.ToString(), WafuPalette.BgInset, WafuPalette.TextSecondary, 11);
+                _ui.CreateBadge(badges, WafuDisplayLocalization.Terrain(sel.Terrain), WafuPalette.BgInset, WafuPalette.TextSecondary, 11);
                 _ui.CreateBadge(badges, sel.Climate.ToDisplayName(), WafuPalette.BgInset, WafuPalette.TextSecondary, 11);
 
                 _ui.CreateText(card, "Owner", "归属忍村: <color=#F2EFE9>" + sel.OwnerVillageName + "</color>", 13, WafuPalette.TextMuted);

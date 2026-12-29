@@ -83,9 +83,11 @@ namespace Nindoryu.Presentation.UI
         private UnityBattlePresentationBridge _battleSink;
 
         private WafuUiFactory _ui;
+        private WafuArtLoader _art;
         private ProceduralPortraitRenderer _portraitRenderer;
         private RectTransform _canvasRoot;
         private WafuTooltipSystem _tooltipSystem;
+        private WafuRadarChartGraphic _radarGraphic;
 
         // 顶部栏引用
         private Text _topWorldTitle;
@@ -162,13 +164,14 @@ namespace Nindoryu.Presentation.UI
             }
 
             _ui = new WafuUiFactory();
+            _art = new WafuArtLoader();
             _portraitRenderer = new ProceduralPortraitRenderer();
 
             BuildChrome();
 
             if (_bootstrap != null && _bootstrap.Session != null)
             {
-                _worldMapView.Initialize(_ui, _bootstrap.Session, DispatchResultFeedback);
+                _worldMapView.Initialize(_ui, _bootstrap.Session, DispatchResultFeedback, _art.WorldMapParchmentTexture);
                 _battleBoardView.Initialize(_ui, _bootstrap.Session, _battleSink, DispatchResultFeedback);
                 _presenter = _bootstrap.CreateHudPresenter(this);
             }
@@ -185,6 +188,11 @@ namespace Nindoryu.Presentation.UI
             {
                 _portraitRenderer.Dispose();
                 _portraitRenderer = null;
+            }
+            if (_art != null)
+            {
+                _art.Dispose();
+                _art = null;
             }
             if (_canvasRoot != null)
             {
@@ -206,7 +214,18 @@ namespace Nindoryu.Presentation.UI
             if (snapshot.HeroPortrait != null)
             {
                 if (_portraitBridge != null) _portraitBridge.Apply(snapshot.HeroPortrait);
-                if (_portraitRenderer != null) _portraitRenderer.RenderPortrait(snapshot.HeroPortrait);
+                Texture2D pTex = _art != null
+                    ? _art.ResolvePortrait(snapshot.HeroPortrait, _portraitRenderer)
+                    : _portraitRenderer.RenderPortrait(snapshot.HeroPortrait);
+                if (_heroPortraitRaw != null && pTex != null)
+                {
+                    _heroPortraitRaw.texture = pTex;
+                    AspectRatioFitter arf = _heroPortraitRaw.GetComponent<AspectRatioFitter>();
+                    if (arf != null && pTex.height > 0)
+                    {
+                        arf.aspectRatio = (float)pTex.width / pTex.height;
+                    }
+                }
             }
             if (snapshot.ManagedVillage != null)
             {
@@ -266,9 +285,37 @@ namespace Nindoryu.Presentation.UI
         {
             _canvasRoot = _ui.CreateCanvasRoot("[NindoryuWafuCanvas]");
 
-            // 主背景（东方暗墨深蓝渐变）
-            Image bg = _ui.CreatePanel(_canvasRoot, "Backdrop", Color.white, _ui.VerticalGradientSprite, false, false);
-            WafuUiFactory.StretchFill(bg.rectTransform);
+            // 主背景：真实手绘隐村暗景 + 克制暗墨压暗层 + 宣纸纹理 + 漂浮暗金微尘
+            Image baseFill = _ui.CreatePanel(_canvasRoot, "BackdropBase", WafuPalette.BgCanvas, _ui.SolidSprite, false, false);
+            WafuUiFactory.StretchFill(baseFill.rectTransform);
+
+            if (_art != null && _art.MainBackgroundTexture != null)
+            {
+                GameObject bgRawGo = new GameObject("SanctuaryBg", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+                bgRawGo.transform.SetParent(_canvasRoot, false);
+                RawImage bgRaw = bgRawGo.GetComponent<RawImage>();
+                bgRaw.texture = _art.MainBackgroundTexture;
+                bgRaw.color = new Color(1f, 1f, 1f, 0.56f);
+                bgRaw.raycastTarget = false;
+                WafuUiFactory.StretchFill(bgRaw.rectTransform);
+                AspectRatioFitter bgArf = bgRawGo.GetComponent<AspectRatioFitter>();
+                bgArf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                bgArf.aspectRatio = (float)_art.MainBackgroundTexture.width / Mathf.Max(1, _art.MainBackgroundTexture.height);
+            }
+
+            Image veil = _ui.CreatePanel(_canvasRoot, "AtmosphericVeil", new Color(0.043f, 0.063f, 0.094f, 0.52f), _ui.SolidSprite, false, false);
+            WafuUiFactory.StretchFill(veil.rectTransform);
+
+            if (_art != null && _art.WashiGrainSprite != null)
+            {
+                Image grain = _ui.CreatePanel(_canvasRoot, "WashiGrain", new Color(1f, 1f, 1f, 0.65f), _art.WashiGrainSprite, false, false);
+                grain.type = Image.Type.Tiled;
+                WafuUiFactory.StretchFill(grain.rectTransform);
+            }
+
+            RectTransform motesLayer = _ui.CreateContainer(_canvasRoot, "AmbientMotes");
+            WafuUiFactory.StretchFill(motesLayer);
+            motesLayer.gameObject.AddComponent<WafuAmbientMotes>().Initialize(_ui, 24);
 
             // 顶部极细鎏金饰线
             Image topLine = _ui.CreatePanel(_canvasRoot, "TopAccentLine", WafuPalette.WithAlpha(WafuPalette.AccentGold, 0.72f), _ui.SolidSprite, false, false);
@@ -542,29 +589,37 @@ namespace Nindoryu.Presentation.UI
             uhlg.childForceExpandHeight = true;
 
             // —— 中央人物展示与属性柱 ——
-            Image centerCol = _ui.CreatePanel(upperRow, "CharacterShowcase", WafuPalette.BgSecondary, _ui.RoundedCardSprite, true, false);
-            WafuUiFactory.SetLayout(centerCol.gameObject, flexW: 0.49f, flexH: 1f, minW: 420f);
-            VerticalLayoutGroup cVlg = _ui.AddVerticalLayout(centerCol.gameObject, 8f, new RectOffset(0, 0, 0, 10), TextAnchor.UpperLeft, true, false);
+            Image centerCol = _ui.CreatePanel(upperRow, "CharacterShowcase", WafuPalette.WithAlpha(WafuPalette.BgSecondary, 0.88f), _ui.RoundedCardSprite, true, false);
+            WafuUiFactory.SetLayout(centerCol.gameObject, flexW: 0.49f, flexH: 1f, minW: 440f);
+            VerticalLayoutGroup cVlg = _ui.AddVerticalLayout(centerCol.gameObject, 6f, new RectOffset(0, 0, 0, 8), TextAnchor.UpperLeft, true, false);
             cVlg.childForceExpandHeight = false;
 
-            // 独立立绘舞台（无多余方框，底部渐隐承载人物名牌与状态）
-            Image stage = _ui.CreatePanel(centerCol.transform, "PortraitStage", WafuPalette.BgCanvas, _ui.RoundedCardSprite, true, false);
-            WafuUiFactory.SetLayout(stage.gameObject, flexH: 0.56f, minH: 290f);
+            // 独立立绘舞台（完整半身像不裁切头顶 + 呼吸微动 + 鎏金角饰 + 底部渐隐承载人物名牌）
+            Image stage = _ui.CreatePanel(centerCol.transform, "PortraitStage", WafuPalette.WithAlpha(WafuPalette.BgCanvas, 0.72f), _ui.RoundedCardSprite, true, false);
+            WafuUiFactory.SetLayout(stage.gameObject, flexH: 0.59f, minH: 310f);
             stage.gameObject.AddComponent<RectMask2D>();
 
-            GameObject rawGo = new GameObject("PortraitRaw", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+            GameObject rawGo = new GameObject("PortraitRaw", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter), typeof(WafuPortraitBreath));
             rawGo.transform.SetParent(stage.transform, false);
             _heroPortraitRaw = rawGo.GetComponent<RawImage>();
             _heroPortraitRaw.texture = _portraitRenderer.Texture;
+            _heroPortraitRaw.raycastTarget = false;
             WafuUiFactory.StretchFill(_heroPortraitRaw.rectTransform, 0f, 0f, 0f, 0f);
             AspectRatioFitter pArf = rawGo.GetComponent<AspectRatioFitter>();
-            pArf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            pArf.aspectRatio = (float)ProceduralPortraitRenderer.Width / ProceduralPortraitRenderer.Height;
+            pArf.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            pArf.aspectRatio = 0.75f;
+
+            // 精致鎏金和风四角饰纹
+            if (_art != null && _art.CornerOrnamentSprite != null)
+            {
+                AddCornerOrnament(stage.transform, new Vector2(0f, 1f), new Vector2(8f, -8f), 0f);
+                AddCornerOrnament(stage.transform, new Vector2(1f, 1f), new Vector2(-8f, -8f), -90f);
+            }
 
             // 底部暗墨无缝渐隐层
             Image vig = _ui.CreatePanel(stage.transform, "BottomVignette", Color.white, _ui.BottomVignetteSprite, false, false);
             vig.rectTransform.anchorMin = new Vector2(0f, 0f);
-            vig.rectTransform.anchorMax = new Vector2(1f, 0.46f);
+            vig.rectTransform.anchorMax = new Vector2(1f, 0.42f);
             vig.rectTransform.offsetMin = Vector2.zero;
             vig.rectTransform.offsetMax = Vector2.zero;
 
@@ -594,17 +649,17 @@ namespace Nindoryu.Presentation.UI
             _heroBottomOverlay.sizeDelta = new Vector2(-28f, 108f);
             _ui.AddVerticalLayout(_heroBottomOverlay.gameObject, 4f, null, TextAnchor.LowerLeft, true, false);
 
-            // 底部 4 标签属性区
+            // 底部 4 标签属性区（紧凑零截断）
             _attrTabRow = _ui.CreateContainer(centerCol.transform, "AttrTabRow");
             _ui.AddHorizontalLayout(_attrTabRow.gameObject, 2f, new RectOffset(12, 12, 0, 0), TextAnchor.MiddleLeft, true, false);
-            WafuUiFactory.SetLayout(_attrTabRow.gameObject, minH: 32f, prefH: 32f);
+            WafuUiFactory.SetLayout(_attrTabRow.gameObject, minH: 30f, prefH: 30f);
 
-            ScrollRect attrScroll = _ui.CreateScrollView(centerCol.transform, "AttrScroll", spacing: 5f, padding: 12);
-            WafuUiFactory.SetLayout(attrScroll.gameObject, flexH: 0.44f, minH: 130f);
+            ScrollRect attrScroll = _ui.CreateScrollView(centerCol.transform, "AttrScroll", spacing: 4f, padding: 10);
+            WafuUiFactory.SetLayout(attrScroll.gameObject, flexH: 0.41f, minH: 195f);
             _attrListContent = attrScroll.content;
 
             // —— 右侧战术操作台（修炼与动态 / 忍术秘卷 / 通灵与血脉） ——
-            Image rightCol = _ui.CreatePanel(upperRow, "TacticalDeck", WafuPalette.BgPanel, _ui.RoundedCardSprite, true, false);
+            Image rightCol = _ui.CreatePanel(upperRow, "TacticalDeck", WafuPalette.WithAlpha(WafuPalette.BgPanel, 0.88f), _ui.RoundedCardSprite, true, false);
             WafuUiFactory.SetLayout(rightCol.gameObject, flexW: 0.51f, flexH: 1f, minW: 430f);
             VerticalLayoutGroup rVlg = _ui.AddVerticalLayout(rightCol.gameObject, 8f, new RectOffset(14, 14, 10, 12), TextAnchor.UpperLeft, true, false);
             rVlg.childForceExpandHeight = false;
@@ -624,9 +679,9 @@ namespace Nindoryu.Presentation.UI
             _skillCodex.Initialize(_ui, cmd => _presenter?.Dispatch(cmd));
             codexHost.gameObject.SetActive(false);
 
-            // 底部编年史停靠坞（128px）
-            Image dock = _ui.CreatePanel(host, "ChronicleDock", WafuPalette.BgSecondary, _ui.RoundedCardSprite, true, false);
-            WafuUiFactory.SetLayout(dock.gameObject, minH: 126f, prefH: 132f);
+            // 底部紧凑编年史播报条（40px，消灭大面积空黑框，完整档案一键直达）
+            Image dock = _ui.CreatePanel(host, "ChronicleTickerBar", WafuPalette.WithAlpha(WafuPalette.BgSecondary, 0.90f), _ui.RoundedCardSprite, true, false);
+            WafuUiFactory.SetLayout(dock.gameObject, minH: 40f, prefH: 40f);
             Image dockHair = _ui.CreatePanel(dock.transform, "TopHair", WafuPalette.Hairline, _ui.SolidSprite, false, false);
             dockHair.rectTransform.anchorMin = new Vector2(0f, 1f);
             dockHair.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -634,16 +689,31 @@ namespace Nindoryu.Presentation.UI
             dockHair.rectTransform.sizeDelta = new Vector2(0f, 1f);
             WafuUiFactory.IgnoreLayout(dockHair.gameObject);
 
-            VerticalLayoutGroup dVlg = _ui.AddVerticalLayout(dock.gameObject, 4f, new RectOffset(14, 14, 6, 8), TextAnchor.UpperLeft, true, false);
-            dVlg.childForceExpandHeight = false;
+            HorizontalLayoutGroup dHlg = _ui.AddHorizontalLayout(dock.gameObject, 8f, new RectOffset(12, 12, 4, 4), TextAnchor.MiddleLeft, false, false);
+            dHlg.childForceExpandWidth = false;
 
             _chronicleTabRow = _ui.CreateContainer(dock.transform, "ChronicleHeader");
-            _ui.AddHorizontalLayout(_chronicleTabRow.gameObject, 6f, null, TextAnchor.MiddleLeft, false, false);
-            WafuUiFactory.SetLayout(_chronicleTabRow.gameObject, minH: 26f, prefH: 26f);
+            _ui.AddHorizontalLayout(_chronicleTabRow.gameObject, 2f, null, TextAnchor.MiddleLeft, false, false);
+            WafuUiFactory.SetLayout(_chronicleTabRow.gameObject, minW: 196f, prefW: 204f, minH: 26f, prefH: 26f);
 
-            ScrollRect cScroll = _ui.CreateScrollView(dock.transform, "ChronicleScroll", spacing: 3f, padding: 2);
-            WafuUiFactory.SetLayout(cScroll.gameObject, flexH: 1f, minH: 70f);
-            _chronicleContent = cScroll.content;
+            _chronicleContent = _ui.CreateContainer(dock.transform, "ChronicleTickerText");
+            _ui.AddHorizontalLayout(_chronicleContent.gameObject, 8f, null, TextAnchor.MiddleLeft, false, false);
+            WafuUiFactory.SetLayout(_chronicleContent.gameObject, flexW: 1f, minH: 26f, prefH: 26f);
+
+            _ui.CreateButton(dock.transform, "OpenHist", "完整档案 →", Color.clear, WafuPalette.AccentGold, () => SwitchTab(ShellTab.History), WafuType.Micro, 26f, 96f);
+        }
+
+        private void AddCornerOrnament(Transform parent, Vector2 anchor, Vector2 offset, float rotZ)
+        {
+            if (_art == null || _art.CornerOrnamentSprite == null) return;
+            Image c = _ui.CreatePanel(parent, "Corner", WafuPalette.WithAlpha(WafuPalette.AccentGold, 0.72f), _art.CornerOrnamentSprite, false, false);
+            RectTransform rt = c.rectTransform;
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = anchor;
+            rt.anchoredPosition = offset;
+            rt.sizeDelta = new Vector2(26f, 26f);
+            rt.localEulerAngles = new Vector3(0f, 0f, rotZ);
         }
 
         private void BuildFooterBar()
@@ -817,14 +887,14 @@ namespace Nindoryu.Presentation.UI
             CharacterSheetDto h = _snapshot.HeroSheet;
             if (h == null) return;
 
-            // 左上：血继觉醒与属性徽标
+            // 左上：血继觉醒与属性徽标（100% 中文）
             WafuUiFactory.ClearChildren(_heroTopLeftBadges);
             Color elemCol = WafuPalette.GetElementColor(h.PrimaryElement);
-            _ui.CreateBadge(_heroTopLeftBadges, h.PrimaryElement.ToString(), WafuPalette.WithAlpha(elemCol, 0.24f), elemCol, 11);
+            _ui.CreateBadge(_heroTopLeftBadges, WafuDisplayLocalization.Element(h.PrimaryElement), WafuPalette.WithAlpha(elemCol, 0.28f), WafuPalette.TextPrimary, 11);
             if (!string.IsNullOrEmpty(h.BloodlineName))
             {
                 string blText = h.BloodlineName + " " + h.BloodlinePurity + "%" + (h.IsBloodlineAwakened ? " · 觉醒" : string.Empty);
-                _ui.CreateBadge(_heroTopLeftBadges, blText, h.IsBloodlineAwakened ? WafuPalette.AccentGoldDim : WafuPalette.WithAlpha(WafuPalette.BgSecondary, 0.85f), h.IsBloodlineAwakened ? WafuPalette.AccentGold : WafuPalette.TextSecondary, 11);
+                _ui.CreateBadge(_heroTopLeftBadges, blText, h.IsBloodlineAwakened ? WafuPalette.AccentGoldDim : WafuPalette.WithAlpha(WafuPalette.BgSecondary, 0.88f), h.IsBloodlineAwakened ? WafuPalette.AccentGold : WafuPalette.TextSecondary, 11);
             }
 
             // 右上：实力评级徽章
@@ -856,8 +926,8 @@ namespace Nindoryu.Presentation.UI
             }
 
             string identity = h.IsRogue
-                ? ("叛忍 · " + h.OrganizationName + " · 悬赏 " + h.Bounty + " · " + h.AgeYears + "岁")
-                : (h.VillageName + " · " + h.ClanName + " · " + h.NinjaRank + " · " + h.AgeYears + "岁 (" + h.LifeStage + ")");
+                ? ("叛忍 · " + h.OrganizationName + " · 悬赏 " + h.Bounty + "两 · " + h.AgeYears + "岁")
+                : (h.VillageName + " · " + h.ClanName + " · " + WafuDisplayLocalization.NinjaRank(h.NinjaRank) + " · " + h.AgeYears + "岁 (" + WafuDisplayLocalization.LifeStage(h.LifeStage) + ")");
             _ui.CreateText(_heroBottomOverlay, "Identity", identity, WafuType.Label, WafuPalette.TextSecondary, FontStyle.Normal, TextAnchor.MiddleLeft, false);
 
             RectTransform pills = _ui.CreateContainer(_heroBottomOverlay, "StatusPills");
@@ -888,19 +958,40 @@ namespace Nindoryu.Presentation.UI
             switch (_attrTab)
             {
                 case HeroAttrTab.Base:
-                    _ui.CreateStatRow(_attrListContent, _ui.Icons.Get(WafuIconId.Body), "体魄/力量", h.Body.ToString(), h.Body / 100f, WafuPalette.AccentVermilion,
-                        "体魄 (力量与体质)", "影响生命上限、体术攻击、物理防御与高强度修炼耐受度。", Math.Max(0, h.Body - _baseline.Body));
-                    _ui.CreateStatRow(_attrListContent, _ui.Icons.Get(WafuIconId.Agility), "敏捷/速度", h.Agility.ToString(), h.Agility / 100f, WafuPalette.GoodJade,
-                        "敏捷 (速度与灵巧)", "决定战棋 CT 行动条速度、闪避率与先手优势。", Math.Max(0, h.Agility - _baseline.Agility));
-                    _ui.CreateStatRow(_attrListContent, _ui.Icons.Get(WafuIconId.Mind), "精神/意志", h.Mind.ToString(), h.Mind / 100f, WafuPalette.MysticViolet,
-                        "精神 (意志与悟性)", "提升忍术/幻术威力、精神防御与高阶通灵契约资格。", Math.Max(0, h.Mind - _baseline.Mind));
-                    _ui.CreateStatRow(_attrListContent, _ui.Icons.Get(WafuIconId.Perception), "感知", h.Perception.ToString(), h.Perception / 100f, WafuPalette.AccentGold,
-                        "感知", "影响命中率、暴击几率、潜行反制与秘境探索收益。", Math.Max(0, h.Perception - _baseline.Perception));
-                    _ui.CreateStatRow(_attrListContent, _ui.Icons.Get(WafuIconId.Chakra), "查克拉量", h.ChakraPool.ToString(), h.ChakraPool / 100f, WafuPalette.ChakraBlue,
-                        "查克拉量 (耐力储备)", "决定战斗查克拉上限与每回合自然回复量。", Math.Max(0, h.ChakraPool - _baseline.ChakraPool));
-                    _ui.CreateStatRow(_attrListContent, _ui.Icons.Get(WafuIconId.Control), "控制力", h.ChakraControl.ToString(), h.ChakraControl / 100f, WafuPalette.Hex("#6EA8DC"),
-                        "查克拉控制力", "降低施术消耗、提升忍术精准度与 S 级忍术研习资格。", Math.Max(0, h.ChakraControl - _baseline.ChakraControl));
-                    _ui.CreateText(_attrListContent, "SumNote", "六维总和 <color=#C5A56A>" + h.AttributeSum + "</color>  ·  综合天赋 <color=#E5E8ED>" + h.TalentGrade.ToDisplayName() + "</color>  ·  移动力 " + h.MoveRange + " 格", WafuType.Micro, WafuPalette.TextMuted);
+                    RectTransform split = _ui.CreateContainer(_attrListContent, "BaseSplit");
+                    HorizontalLayoutGroup shlg = _ui.AddHorizontalLayout(split.gameObject, 12f, null, TextAnchor.MiddleLeft, false, false);
+                    shlg.childForceExpandHeight = false;
+
+                    // 左侧矢量六维雷达图（一屏全显，一眼看出偏向）
+                    RectTransform radarHost = _ui.CreateContainer(split, "RadarHost");
+                    WafuUiFactory.SetLayout(radarHost.gameObject, minW: 162f, prefW: 168f, minH: 158f, prefH: 162f);
+                    Image radarBg = _ui.CreatePanel(radarHost, "Bg", WafuPalette.WithAlpha(WafuPalette.BgCanvas, 0.42f), _ui.CircleSprite, false, false);
+                    WafuUiFactory.StretchFill(radarBg.rectTransform, 6f, 6f, 6f, 6f);
+
+                    GameObject chartGo = new GameObject("RadarChart", typeof(RectTransform), typeof(WafuRadarChartGraphic));
+                    chartGo.transform.SetParent(radarHost, false);
+                    WafuUiFactory.StretchFill(chartGo.GetComponent<RectTransform>(), 8f, 8f, 8f, 8f);
+                    _radarGraphic = chartGo.GetComponent<WafuRadarChartGraphic>();
+                    _radarGraphic.SetValues(h.Body / 100f, h.Agility / 100f, h.Mind / 100f, h.Perception / 100f, h.ChakraPool / 100f, h.ChakraControl / 100f);
+
+                    AddRadarVertexLabel(radarHost, "体", new Vector2(0.5f, 0.96f), WafuPalette.AccentVermilion);
+                    AddRadarVertexLabel(radarHost, "敏", new Vector2(0.92f, 0.72f), WafuPalette.GoodJade);
+                    AddRadarVertexLabel(radarHost, "精", new Vector2(0.92f, 0.28f), WafuPalette.MysticViolet);
+                    AddRadarVertexLabel(radarHost, "感", new Vector2(0.5f, 0.04f), WafuPalette.AccentGold);
+                    AddRadarVertexLabel(radarHost, "查", new Vector2(0.08f, 0.28f), WafuPalette.ChakraBlue);
+                    AddRadarVertexLabel(radarHost, "控", new Vector2(0.08f, 0.72f), WafuPalette.Hex("#6EA8DC"));
+
+                    // 右侧紧凑六维数值行（零裁切全显）
+                    RectTransform statCol = _ui.CreateContainer(split, "StatStack");
+                    WafuUiFactory.SetLayout(statCol.gameObject, flexW: 1f);
+                    _ui.AddVerticalLayout(statCol.gameObject, 3f);
+                    CreateCompactBaseStat(statCol, WafuIconId.Body, "体魄", h.Body, WafuPalette.AccentVermilion, "体魄 (力量与体质)", "影响生命上限、体术攻击、物理防御与高强度修炼耐受度。", Math.Max(0, h.Body - _baseline.Body));
+                    CreateCompactBaseStat(statCol, WafuIconId.Agility, "敏捷", h.Agility, WafuPalette.GoodJade, "敏捷 (速度与灵巧)", "决定战棋 CT 行动条速度、闪避率与先手优势。", Math.Max(0, h.Agility - _baseline.Agility));
+                    CreateCompactBaseStat(statCol, WafuIconId.Mind, "精神", h.Mind, WafuPalette.MysticViolet, "精神 (意志与悟性)", "提升忍术/幻术威力、精神防御与高阶通灵契约资格。", Math.Max(0, h.Mind - _baseline.Mind));
+                    CreateCompactBaseStat(statCol, WafuIconId.Perception, "感知", h.Perception, WafuPalette.AccentGold, "感知", "影响命中率、暴击几率、潜行反制与秘境探索收益。", Math.Max(0, h.Perception - _baseline.Perception));
+                    CreateCompactBaseStat(statCol, WafuIconId.Chakra, "查克拉", h.ChakraPool, WafuPalette.ChakraBlue, "查克拉量", "决定战斗查克拉上限与每回合自然回复量。", Math.Max(0, h.ChakraPool - _baseline.ChakraPool));
+                    CreateCompactBaseStat(statCol, WafuIconId.Control, "控制力", h.ChakraControl, WafuPalette.Hex("#6EA8DC"), "查克拉控制力", "降低施术消耗、提升忍术精准度与 S 级忍术研习资格。", Math.Max(0, h.ChakraControl - _baseline.ChakraControl));
+                    _ui.CreateText(_attrListContent, "SumNote", "六维总和 <color=#C5A56A>" + h.AttributeSum + "</color>   ·   综合天赋 <color=#E5E8ED>" + h.TalentGrade.ToDisplayName() + "</color>   ·   移动力 " + h.MoveRange + " 格", WafuType.Micro, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleCenter);
                     break;
 
                 case HeroAttrTab.Combat:
@@ -946,11 +1037,27 @@ namespace Nindoryu.Presentation.UI
                         _ui.AddHorizontalLayout(trRow.gameObject, 6f, null, TextAnchor.MiddleLeft, false, false);
                         for (int i = 0; i < h.Traits.Count; i++)
                         {
-                            _ui.CreateBadge(trRow, h.Traits[i].ToString(), WafuPalette.AccentGoldDim, WafuPalette.AccentGold, 10);
+                            _ui.CreateBadge(trRow, WafuDisplayLocalization.PersonalityTrait(h.Traits[i]), WafuPalette.AccentGoldDim, WafuPalette.AccentGold, 10);
                         }
                     }
                     break;
             }
+        }
+
+        private void AddRadarVertexLabel(Transform host, string label, Vector2 anchor, Color col)
+        {
+            Text t = _ui.CreateText(host, "RV_" + label, label, 11, col, FontStyle.Bold, TextAnchor.MiddleCenter, false);
+            RectTransform rt = t.rectTransform;
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(20f, 16f);
+        }
+
+        private void CreateCompactBaseStat(Transform parent, WafuIconId icon, string label, int value, Color color, string ttTitle, string ttBody, int delta)
+        {
+            RectTransform r = _ui.CreateStatRow(parent, _ui.Icons.Get(icon), label, value.ToString(), value / 100f, color, ttTitle, ttBody, delta);
+            WafuUiFactory.SetLayout(r.gameObject, minH: 25f, prefH: 25f);
         }
 
         private void AddAttrTab(string label, HeroAttrTab tab, CharacterSheetDto h)
@@ -1016,7 +1123,7 @@ namespace Nindoryu.Presentation.UI
                     WafuUiFactory.SetLayout(tRow.gameObject, minH: 30f, prefH: 30f);
                     _ui.AddHorizontalLayout(tRow.gameObject, 8f, new RectOffset(10, 10, 2, 2), TextAnchor.MiddleLeft, false, false);
                     _ui.CreateBadge(tRow.transform, i == 0 ? "进行中" : "队列", i == 0 ? WafuPalette.GoodJadeDim : WafuPalette.BgInset, i == 0 ? WafuPalette.GoodJade : WafuPalette.TextMuted, 10);
-                    Text tTxt = _ui.CreateText(tRow.transform, "N", t.Type + " · " + t.Intensity, WafuType.Caption, WafuPalette.TextPrimary, FontStyle.Normal, TextAnchor.MiddleLeft, false);
+                    Text tTxt = _ui.CreateText(tRow.transform, "N", WafuDisplayLocalization.TrainingType(t.Type) + " · " + WafuDisplayLocalization.TrainingIntensity(t.Intensity), WafuType.Caption, WafuPalette.TextPrimary, FontStyle.Normal, TextAnchor.MiddleLeft, false);
                     WafuUiFactory.SetLayout(tTxt.gameObject, flexW: 1f);
                     _ui.CreateText(tRow.transform, "D", "剩 " + t.RemainingDays + " 日", WafuType.Micro, WafuPalette.AccentGold, FontStyle.Bold, TextAnchor.MiddleRight, false);
                 }
@@ -1083,8 +1190,8 @@ namespace Nindoryu.Presentation.UI
                     Image mr = _ui.CreatePanel(msCard, "MQ_" + m.MissionId, WafuPalette.BgPanel, _ui.RoundedCardSprite, true, false);
                     WafuUiFactory.SetLayout(mr.gameObject, minH: 38f, prefH: 38f);
                     _ui.AddHorizontalLayout(mr.gameObject, 8f, new RectOffset(10, 8, 4, 4), TextAnchor.MiddleLeft, false, false);
-                    _ui.CreateBadge(mr.transform, m.Rank.ToString(), WafuPalette.AccentVermilionDim, WafuPalette.AccentVermilion, 10);
-                    Text mt = _ui.CreateText(mr.transform, "T", m.Title + " <color=#68778C>· " + m.WealthReward + "两</color>", WafuType.Caption, WafuPalette.TextPrimary, FontStyle.Normal, TextAnchor.MiddleLeft, false);
+                    _ui.CreateBadge(mr.transform, m.Rank.ToString(), WafuPalette.AccentVermilion, WafuPalette.TextPrimary, 10);
+                    Text mt = _ui.CreateText(mr.transform, "T", m.Title + " <color=#9AA8BA>· " + m.WealthReward + "两</color>", WafuType.Caption, WafuPalette.TextPrimary, FontStyle.Normal, TextAnchor.MiddleLeft, false);
                     WafuUiFactory.SetLayout(mt.gameObject, flexW: 1f);
                     if (m.Status == MissionStatus.Available)
                     {
@@ -1100,6 +1207,23 @@ namespace Nindoryu.Presentation.UI
                     }
                 }
             }
+
+            // 忍界焦点与快捷导航（平衡右侧下方空间，呈现真实上下文）
+            RectTransform focusCard = _ui.CreateCard(_rightOpsContent, "FocusCard", WafuPalette.BgSecondary, null, padding: 12, spacing: 8f);
+            _ui.CreateSectionTitle(focusCard, "当前驻地与快捷调度", string.IsNullOrEmpty(h.RegionName) ? "忍界" : h.RegionName, WafuPalette.AccentGold);
+            _ui.CreateText(focusCard, "FocusInfo",
+                "所属忍村: <color=#E5E8ED>" + (string.IsNullOrEmpty(h.VillageName) ? "无" : h.VillageName) + "</color>   ·   家族忠诚: <color=#49A68A>" + h.ClanLoyalty + "</color>" +
+                "\n已修忍术: <color=#C5A56A>" + h.Skills.Count + " 项</color>   ·   实战经验: <color=#E5E8ED>" + h.CombatExperience + "</color>",
+                WafuType.Caption, WafuPalette.TextSecondary);
+            RectTransform qLinks = _ui.CreateContainer(focusCard, "QLinks");
+            _ui.AddHorizontalLayout(qLinks.gameObject, 8f, null, TextAnchor.MiddleLeft, true, false);
+            _ui.CreateButton(qLinks, "ToMap", "查看大地图", WafuPalette.BgElevated, WafuPalette.ChakraBlue, () => SwitchTab(ShellTab.WorldMap), WafuType.Caption, 30f);
+            _ui.CreateButton(qLinks, "ToBattle", "战棋演武场", WafuPalette.BgElevated, WafuPalette.AccentVermilion, () => SwitchTab(ShellTab.Battle), WafuType.Caption, 30f);
+            _ui.CreateButton(qLinks, "ToSkills", "研习忍术", WafuPalette.BgElevated, WafuPalette.AccentGold, () =>
+            {
+                _rightTab = HeroRightTab.Skills;
+                RefreshRightDeck(h);
+            }, WafuType.Caption, 30f);
         }
 
         private void BuildRightSummonTab(CharacterSheetDto h)
@@ -1107,7 +1231,7 @@ namespace Nindoryu.Presentation.UI
             RectTransform blCard = _ui.CreateCard(_rightOpsContent, "BlCard", WafuPalette.BgSecondary, WafuPalette.BorderGold, padding: 14, spacing: 6f);
             _ui.CreateSectionTitle(blCard, "血继传承与状态", h.IsBloodlineAwakened ? "已觉醒" : "未觉醒", WafuPalette.AccentGold);
             _ui.CreateText(blCard, "BlDesc",
-                "主血统: <color=#E5E8ED>" + h.BloodlineName + "</color> (" + h.BloodlineTier + ")   ·   纯度 <color=#C5A56A>" + h.BloodlinePurity + "%</color>" +
+                "主血统: <color=#E5E8ED>" + h.BloodlineName + "</color> (" + WafuDisplayLocalization.BloodlineTier(h.BloodlineTier) + ")   ·   纯度 <color=#C5A56A>" + h.BloodlinePurity + "%</color>" +
                 (string.IsNullOrEmpty(h.RecessiveBloodlineId) ? string.Empty : "\n隐性血统: " + h.RecessiveBloodlineId),
                 WafuType.Caption, WafuPalette.TextSecondary);
 
@@ -1139,26 +1263,27 @@ namespace Nindoryu.Presentation.UI
         private void RefreshChronicleDock(CharacterSheetDto h)
         {
             WafuUiFactory.ClearChildren(_chronicleTabRow);
-            AddChronicleTab("生平记录", ChronicleTab.Bio, h);
-            AddChronicleTab("成长记录", ChronicleTab.Growth, h);
-            AddChronicleTab("忍界大事", ChronicleTab.World, h);
-            RectTransform sp = _ui.CreateContainer(_chronicleTabRow, "Sp");
-            WafuUiFactory.SetLayout(sp.gameObject, flexW: 1f);
-            _ui.CreateButton(_chronicleTabRow, "OpenHist", "展开完整档案 →", Color.clear, WafuPalette.AccentGold, () => SwitchTab(ShellTab.History), WafuType.Micro, 22f, 108f);
+            AddChronicleTab("生平", ChronicleTab.Bio, h);
+            AddChronicleTab("成长", ChronicleTab.Growth, h);
+            AddChronicleTab("忍界", ChronicleTab.World, h);
 
             WafuUiFactory.ClearChildren(_chronicleContent);
             if (_chronicleTab == ChronicleTab.World)
             {
-                IReadOnlyList<HistoryEntryDto> hist = _bootstrap.Session.Queries.GetRecentHistory(14);
-                for (int i = hist.Count - 1; i >= 0; i--)
+                IReadOnlyList<HistoryEntryDto> hist = _bootstrap.Session.Queries.GetRecentHistory(1);
+                if (hist.Count > 0)
                 {
-                    CreateTimelineRow(_chronicleContent, hist[i].OccurredDate.ToString(), hist[i].Category, hist[i].Summary, WafuPalette.AccentGold);
+                    CreateTimelineRow(_chronicleContent, hist[hist.Count - 1].OccurredDate.ToString(), hist[hist.Count - 1].Category, hist[hist.Count - 1].Summary, WafuPalette.AccentGold);
+                }
+                else
+                {
+                    _ui.CreateText(_chronicleContent, "Empty", "暂无忍界重大事件记录。", WafuType.Caption, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleLeft, false);
                 }
             }
             else
             {
-                int count = 0;
-                for (int i = h.Biography.Count - 1; i >= 0 && count < 12; i--)
+                bool found = false;
+                for (int i = h.Biography.Count - 1; i >= 0; i--)
                 {
                     BiographyEntryDto b = h.Biography[i];
                     if (_chronicleTab == ChronicleTab.Growth &&
@@ -1172,11 +1297,12 @@ namespace Nindoryu.Presentation.UI
                         continue;
                     }
                     CreateTimelineRow(_chronicleContent, b.OccurredDate.ToString(), b.Category, b.Summary, _chronicleTab == ChronicleTab.Growth ? WafuPalette.GoodJade : WafuPalette.ChakraBlue);
-                    count++;
+                    found = true;
+                    break;
                 }
-                if (count == 0)
+                if (!found)
                 {
-                    _ui.CreateText(_chronicleContent, "EmptyBio", "暂无对应记录，继续修炼或推进时间以书写新的忍界传记。", WafuType.Micro, WafuPalette.TextMuted);
+                    _ui.CreateText(_chronicleContent, "EmptyBio", "暂无对应记录，继续修炼或推进时间以书写新的忍界传记。", WafuType.Caption, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleLeft, false);
                 }
             }
         }
@@ -1187,17 +1313,18 @@ namespace Nindoryu.Presentation.UI
             {
                 _chronicleTab = tab;
                 RefreshChronicleDock(h);
-            }, WafuType.Caption, 26f);
-            WafuUiFactory.SetLayout(btn.gameObject, minW: 82f, prefW: 86f, flexW: 0f);
+            }, WafuType.Micro, 26f);
+            WafuUiFactory.SetLayout(btn.gameObject, minW: 56f, prefW: 62f, flexW: 0f);
         }
 
         private void CreateTimelineRow(Transform parent, string date, string category, string summary, Color tagCol)
         {
             RectTransform row = _ui.CreateContainer(parent, "TL_" + date);
             _ui.AddHorizontalLayout(row.gameObject, 8f, null, TextAnchor.MiddleLeft, false, false);
-            _ui.CreateText(row, "Date", date, WafuType.Micro, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleLeft, false).rectTransform.sizeDelta = new Vector2(88f, 18f);
-            _ui.CreateBadge(row, string.IsNullOrEmpty(category) ? "记事" : category, WafuPalette.WithAlpha(tagCol, 0.16f), tagCol, 10);
-            Text txt = _ui.CreateText(row, "Sum", summary, WafuType.Caption, WafuPalette.TextSecondary, FontStyle.Normal, TextAnchor.MiddleLeft, true);
+            Text dt = _ui.CreateText(row, "Date", date, WafuType.Micro, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleLeft, false);
+            WafuUiFactory.SetLayout(dt.gameObject, minW: 86f, prefW: 88f);
+            _ui.CreateBadge(row, WafuDisplayLocalization.BioCategory(category), WafuPalette.WithAlpha(tagCol, 0.20f), tagCol, 10);
+            Text txt = _ui.CreateText(row, "Sum", summary, WafuType.Caption, WafuPalette.TextPrimary, FontStyle.Normal, TextAnchor.MiddleLeft, true);
             WafuUiFactory.SetLayout(txt.gameObject, flexW: 1f);
         }
 
@@ -1242,10 +1369,10 @@ namespace Nindoryu.Presentation.UI
                     Image row = _ui.CreatePanel(mCard, "M_" + m.MissionId, WafuPalette.BgPanel, _ui.RoundedCardSprite, true, false);
                     WafuUiFactory.SetLayout(row.gameObject, minH: 46f, prefH: 46f);
                     _ui.AddHorizontalLayout(row.gameObject, 10f, new RectOffset(12, 12, 6, 6), TextAnchor.MiddleLeft, false, false);
-                    _ui.CreateBadge(row.transform, m.Rank.ToString(), WafuPalette.AccentVermilionDim, WafuPalette.AccentVermilion, 11);
-                    Text titleT = _ui.CreateText(row.transform, "Title", m.Title + "  <color=#68778C>· 赏金 " + m.WealthReward + " 两</color>", WafuType.Body, WafuPalette.TextPrimary, FontStyle.Bold, TextAnchor.MiddleLeft, false);
+                    _ui.CreateBadge(row.transform, m.Rank.ToString(), WafuPalette.AccentVermilion, WafuPalette.TextPrimary, 11);
+                    Text titleT = _ui.CreateText(row.transform, "Title", m.Title + "  <color=#9AA8BA>· 赏金 " + m.WealthReward + " 两</color>", WafuType.Body, WafuPalette.TextPrimary, FontStyle.Bold, TextAnchor.MiddleLeft, false);
                     WafuUiFactory.SetLayout(titleT.gameObject, flexW: 1f);
-                    _ui.CreateBadge(row.transform, m.Status.ToString(), WafuPalette.BgInset, WafuPalette.TextSecondary, 11);
+                    _ui.CreateBadge(row.transform, WafuDisplayLocalization.MissionStatus(m.Status), WafuPalette.BgInset, WafuPalette.TextSecondary, 11);
 
                     if (m.Status == MissionStatus.Available && _snapshot.HeroSheet != null)
                     {
@@ -1347,7 +1474,7 @@ namespace Nindoryu.Presentation.UI
                 Image row = _ui.CreatePanel(roster, "Mem_" + m.Id, WafuPalette.BgPanel, _ui.RoundedCardSprite, true, false);
                 WafuUiFactory.SetLayout(row.gameObject, minH: 48f, prefH: 48f);
                 _ui.AddHorizontalLayout(row.gameObject, 10f, new RectOffset(12, 12, 6, 6), TextAnchor.MiddleLeft, false, false);
-                _ui.CreateBadge(row.transform, m.ClanRole.ToString(), m.ClanRole == ClanRole.Leader ? WafuPalette.AccentGoldDim : WafuPalette.BgInset, m.ClanRole == ClanRole.Leader ? WafuPalette.AccentGold : WafuPalette.TextSecondary, 11);
+                _ui.CreateBadge(row.transform, WafuDisplayLocalization.ClanRole(m.ClanRole), m.ClanRole == ClanRole.Leader ? WafuPalette.AccentGoldDim : WafuPalette.BgInset, m.ClanRole == ClanRole.Leader ? WafuPalette.AccentGold : WafuPalette.TextSecondary, 11);
                 Text n = _ui.CreateText(row.transform, "N", m.Name + "  <color=#68778C>" + m.AgeYears + "岁 · 战力 " + m.PowerRank + " · 忠诚 " + m.ClanLoyalty + "</color>", WafuType.Label, WafuPalette.TextPrimary, FontStyle.Bold, TextAnchor.MiddleLeft, false);
                 WafuUiFactory.SetLayout(n.gameObject, flexW: 1f);
                 _ui.CreateButton(row.transform, "Allow", "发100津贴", WafuPalette.BgElevated, WafuPalette.AccentGold, () => _presenter.Dispatch(new GrantClanAllowanceCommand(clan.ClanId, m.Id, 100)), WafuType.Caption, 30f, 84f);
@@ -1475,7 +1602,7 @@ namespace Nindoryu.Presentation.UI
                     for (int i = 0; i < arch.Distribution.Count; i++)
                     {
                         BloodlineCountDto d = arch.Distribution[i];
-                        _ui.CreateProgressBar(blArch, d.BloodlineName + " (" + d.Tier + ")", (float)d.TotalCount / denom, d.TotalCount + " 人 (觉醒 " + d.AwakenedCount + ")", WafuPalette.MysticViolet, 7f, WafuType.Caption);
+                        _ui.CreateProgressBar(blArch, d.BloodlineName + " (" + WafuDisplayLocalization.BloodlineTier(d.Tier) + ")", (float)d.TotalCount / denom, d.TotalCount + " 人 (觉醒 " + d.AwakenedCount + ")", WafuPalette.MysticViolet, 7f, WafuType.Caption);
                     }
                 }
             }
