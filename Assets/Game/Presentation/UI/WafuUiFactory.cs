@@ -79,6 +79,7 @@ namespace Nindoryu.Presentation.UI
         public Font MainFont { get; private set; }
         public Sprite RoundedCardSprite { get; private set; }
         public Sprite RoundedPillSprite { get; private set; }
+        public Sprite RoundedPillBorderSprite { get; private set; }
         public Sprite RoundedBorderSprite { get; private set; }
         public Sprite SolidSprite { get; private set; }
         public Sprite VerticalGradientSprite { get; private set; }
@@ -90,6 +91,7 @@ namespace Nindoryu.Presentation.UI
             SolidSprite = CreateSolidSprite();
             RoundedCardSprite = CreateRoundedRectSprite(64, 10f, 1.5f, false);
             RoundedPillSprite = CreateRoundedRectSprite(48, 15f, 1.2f, false);
+            RoundedPillBorderSprite = CreateRoundedRectSprite(48, 15f, 1.8f, true);
             RoundedBorderSprite = CreateRoundedRectSprite(64, 10f, 2.0f, true);
             VerticalGradientSprite = CreateVerticalGradientSprite(4, 64, new Color(0.11f, 0.14f, 0.21f, 1f), new Color(0.043f, 0.055f, 0.078f, 1f));
             CircleSprite = CreateCircleSprite(64);
@@ -114,7 +116,17 @@ namespace Nindoryu.Presentation.UI
                 return osFont;
             }
 
-            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            try
+            {
+                Font legacy = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                if (legacy != null) return legacy;
+            }
+            catch
+            {
+                // 回退至 Arial.ttf
+            }
+
+            return Resources.GetBuiltinResource<Font>("Arial.ttf");
         }
 
         private Sprite CreateSolidSprite()
@@ -304,10 +316,18 @@ namespace Nindoryu.Presentation.UI
             return go.GetComponent<RectTransform>();
         }
 
+        public static void IgnoreLayout(GameObject go)
+        {
+            if (go == null) return;
+            LayoutElement le = go.GetComponent<LayoutElement>();
+            if (le == null) le = go.AddComponent<LayoutElement>();
+            le.ignoreLayout = true;
+        }
+
         /// <summary>
         /// 创建带 1px 细腻描边与内边距的圆角卡片，返回卡片内部 VerticalLayoutGroup 内容容器。
         /// </summary>
-        public RectTransform CreateCard(Transform parent, string name, Color? bg = null, Color? border = null, int padding = 16, float spacing = 8f, bool autoFitHeight = true)
+        public RectTransform CreateCard(Transform parent, string name, Color? bg = null, Color? border = null, int padding = 16, float spacing = 8f, bool autoFitHeight = false)
         {
             Image outer = CreatePanel(parent, name, bg ?? WafuPalette.BgCard, RoundedCardSprite, true, false);
             Image frame = CreatePanel(outer.transform, "Border", border ?? WafuPalette.BorderSubtle, RoundedBorderSprite, true, false);
@@ -425,8 +445,9 @@ namespace Nindoryu.Presentation.UI
 
             if (borderColor.HasValue)
             {
-                Image border = CreatePanel(bg.transform, "Border", borderColor.Value, pill ? RoundedPillSprite : RoundedBorderSprite, true, false);
+                Image border = CreatePanel(bg.transform, "Border", borderColor.Value, pill ? RoundedPillBorderSprite : RoundedBorderSprite, true, false);
                 StretchFill(border.rectTransform);
+                IgnoreLayout(border.gameObject);
             }
 
             Text txt = CreateText(bg.transform, "Label", label, fontSize, textColor, FontStyle.Bold, TextAnchor.MiddleCenter, false);

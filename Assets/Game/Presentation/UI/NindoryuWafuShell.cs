@@ -188,6 +188,7 @@ namespace Nindoryu.Presentation.UI
             topDivider.rectTransform.anchorMax = new Vector2(1f, 0f);
             topDivider.rectTransform.pivot = new Vector2(0.5f, 0f);
             topDivider.rectTransform.sizeDelta = new Vector2(0f, 1f);
+            WafuUiFactory.IgnoreLayout(topDivider.gameObject);
 
             HorizontalLayoutGroup topHlg = _ui.AddHorizontalLayout(topBar.gameObject, 10f, new RectOffset(18, 18, 8, 8), TextAnchor.MiddleLeft, false, false);
             topHlg.childForceExpandWidth = false;
@@ -255,6 +256,7 @@ namespace Nindoryu.Presentation.UI
             railRightBorder.rectTransform.anchorMax = new Vector2(1f, 1f);
             railRightBorder.rectTransform.pivot = new Vector2(1f, 0.5f);
             railRightBorder.rectTransform.sizeDelta = new Vector2(1f, 0f);
+            WafuUiFactory.IgnoreLayout(railRightBorder.gameObject);
 
             VerticalLayoutGroup railVlg = _ui.AddVerticalLayout(rail.gameObject, 6f, new RectOffset(12, 12, 16, 14), TextAnchor.UpperLeft, true, false);
             railVlg.childForceExpandHeight = false;
@@ -318,6 +320,7 @@ namespace Nindoryu.Presentation.UI
             fTopLine.rectTransform.anchorMax = new Vector2(1f, 1f);
             fTopLine.rectTransform.pivot = new Vector2(0.5f, 1f);
             fTopLine.rectTransform.sizeDelta = new Vector2(0f, 1f);
+            WafuUiFactory.IgnoreLayout(fTopLine.gameObject);
 
             _ui.AddHorizontalLayout(footer.gameObject, 10f, new RectOffset(18, 18, 4, 4), TextAnchor.MiddleLeft, false, false);
             _feedbackDot = _ui.CreatePanel(footer.transform, "Dot", WafuPalette.GoodJade, _ui.CircleSprite, false, false);
@@ -341,6 +344,7 @@ namespace Nindoryu.Presentation.UI
             activeBar.rectTransform.pivot = new Vector2(0f, 0.5f);
             activeBar.rectTransform.anchoredPosition = new Vector2(2f, 0f);
             activeBar.rectTransform.sizeDelta = new Vector2(4f, 0f);
+            WafuUiFactory.IgnoreLayout(activeBar.gameObject);
 
             HorizontalLayoutGroup hlg = _ui.AddHorizontalLayout(bg.gameObject, 8f, new RectOffset(16, 12, 0, 0), TextAnchor.MiddleLeft, false, false);
             hlg.childForceExpandWidth = false;
@@ -500,11 +504,14 @@ namespace Nindoryu.Presentation.UI
             RectTransform portraitCard = _ui.CreateCard(leftCol, "PortraitCard", WafuPalette.BgCard, WafuPalette.BorderGold, padding: 14, spacing: 10f);
             Image pFrame = _ui.CreatePanel(portraitCard, "Frame", WafuPalette.BgInset, _ui.RoundedCardSprite, true, false);
             WafuUiFactory.SetLayout(pFrame.gameObject, minH: 340f, prefH: 340f);
-            GameObject rawGo = new GameObject("PortraitRaw", typeof(RectTransform), typeof(RawImage));
+            GameObject rawGo = new GameObject("PortraitRaw", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
             rawGo.transform.SetParent(pFrame.transform, false);
             RawImage raw = rawGo.GetComponent<RawImage>();
             raw.texture = _portraitRenderer.Texture;
             WafuUiFactory.StretchFill(raw.rectTransform, 6f, 6f, 6f, 6f);
+            AspectRatioFitter pArf = rawGo.GetComponent<AspectRatioFitter>();
+            pArf.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            pArf.aspectRatio = (float)ProceduralPortraitRenderer.Width / ProceduralPortraitRenderer.Height;
 
             RectTransform nameRow = _ui.CreateContainer(portraitCard, "NameRow");
             _ui.AddHorizontalLayout(nameRow.gameObject, 8f, null, TextAnchor.MiddleLeft, false, false);
@@ -856,6 +863,7 @@ namespace Nindoryu.Presentation.UI
                 _ui.CreateText(infoCol, "Head", "部长: " + (string.IsNullOrEmpty(d.HeadName) ? "空缺" : d.HeadName), 11, WafuPalette.TextMuted, FontStyle.Normal, TextAnchor.MiddleLeft, false);
                 RectTransform barWrap = _ui.CreateContainer(row.transform, "EffBar");
                 WafuUiFactory.SetLayout(barWrap.gameObject, flexW: 1f);
+                _ui.AddVerticalLayout(barWrap.gameObject, 0f);
                 _ui.CreateProgressBar(barWrap, "部门效率", d.EfficiencyPercent / 150f, d.EfficiencyPercent + "%", WafuPalette.GoodJade, 8f, 12);
                 _ui.CreateButton(row.transform, "Up", "升级 (" + d.NextUpgradeCost + ")", WafuPalette.BgCard, WafuPalette.AccentGold, () =>
                 {

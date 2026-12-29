@@ -207,6 +207,7 @@ namespace Nindoryu.Presentation.UI
             WafuUiFactory.SetLayout(sideFrame.gameObject, minW: 360f, prefW: 360f, flexH: 1f);
             Image sideBorder = _ui.CreatePanel(sideFrame.transform, "Border", WafuPalette.BorderSubtle, _ui.RoundedBorderSprite, true, false);
             WafuUiFactory.StretchFill(sideBorder.rectTransform);
+            WafuUiFactory.IgnoreLayout(sideBorder.gameObject);
 
             VerticalLayoutGroup sideVlg = _ui.AddVerticalLayout(sideFrame.gameObject, 10f, new RectOffset(12, 12, 12, 12), TextAnchor.UpperLeft, true, false);
             sideVlg.childForceExpandHeight = false;
@@ -440,7 +441,7 @@ namespace Nindoryu.Presentation.UI
                 Color border = isCurrent ? WafuPalette.AccentGold : (u.Team == BattleTeam.Player ? WafuPalette.ChakraBlueDim : WafuPalette.BadCrimsonDim);
                 Image chip = _ui.CreatePanel(_turnOrderRow, "CT_" + i, bg, _ui.RoundedPillSprite, true, false);
                 WafuUiFactory.SetLayout(chip.gameObject, minW: 78f, prefW: 86f, minH: 28f, prefH: 28f);
-                Image b = _ui.CreatePanel(chip.transform, "Border", border, _ui.RoundedPillSprite, true, false);
+                Image b = _ui.CreatePanel(chip.transform, "Border", border, _ui.RoundedPillBorderSprite, true, false);
                 WafuUiFactory.StretchFill(b.rectTransform);
                 Text t = _ui.CreateText(chip.transform, "N", (u.IsSummon ? "灵·" : string.Empty) + u.Name, 12, isCurrent ? WafuPalette.TextPrimary : WafuPalette.TextSecondary, isCurrent ? FontStyle.Bold : FontStyle.Normal, TextAnchor.MiddleCenter, false);
                 WafuUiFactory.StretchFill(t.rectTransform, 6f, 0f, 6f, 0f);
@@ -565,6 +566,7 @@ namespace Nindoryu.Presentation.UI
                     WafuUiFactory.SetLayout(card.gameObject, minH: 48f, prefH: 48f);
                     Image border = _ui.CreatePanel(card.transform, "Border", selected ? WafuPalette.BorderGold : WafuPalette.BorderSubtle, _ui.RoundedBorderSprite, true, false);
                     WafuUiFactory.StretchFill(border.rectTransform);
+                    WafuUiFactory.IgnoreLayout(border.gameObject);
                     Button btn = card.gameObject.AddComponent<Button>();
                     btn.targetGraphic = card;
                     btn.onClick.AddListener(() =>
